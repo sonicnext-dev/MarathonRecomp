@@ -3,92 +3,77 @@
 #include <api/Marathon.h>
 #include <utils/i_json_serializable.h>
 
-#define MAKE_BITFLAG64(bit) 1ULL << bit
-
 enum CsdFlags : uint64_t
 {
-    CSD_ALIGN_CENTER = 0,
-    CSD_ALIGN_TOP = MAKE_BITFLAG64(0),
-    CSD_ALIGN_LEFT = MAKE_BITFLAG64(1),
-    CSD_ALIGN_BOTTOM = MAKE_BITFLAG64(2),
-    CSD_ALIGN_RIGHT = MAKE_BITFLAG64(3),
+    CSD_ALIGN_CENTER = (0 << 0),
+    CSD_ALIGN_TOP = (1 << 0),
+    CSD_ALIGN_LEFT = (1 << 1),
+    CSD_ALIGN_BOTTOM = (1 << 2),
+    CSD_ALIGN_RIGHT = (1 << 3),
     CSD_ALIGN_TOP_LEFT = CSD_ALIGN_TOP | CSD_ALIGN_LEFT,
     CSD_ALIGN_TOP_RIGHT = CSD_ALIGN_TOP | CSD_ALIGN_RIGHT,
     CSD_ALIGN_BOTTOM_LEFT = CSD_ALIGN_BOTTOM | CSD_ALIGN_LEFT,
     CSD_ALIGN_BOTTOM_RIGHT = CSD_ALIGN_BOTTOM | CSD_ALIGN_RIGHT,
-
-    CSD_STRETCH_HORIZONTAL = MAKE_BITFLAG64(4),
-    CSD_STRETCH_VERTICAL = MAKE_BITFLAG64(5),
-    CSD_STRETCH = CSD_STRETCH_HORIZONTAL | CSD_STRETCH_VERTICAL,
-
-    CSD_EXTEND_LEFT = MAKE_BITFLAG64(6),
-    CSD_EXTEND_RIGHT = MAKE_BITFLAG64(7),
-    CSD_EXTEND = CSD_EXTEND_LEFT | CSD_EXTEND_RIGHT,
-
-    CSD_STORE_LEFT_CORNER = MAKE_BITFLAG64(8),
-    CSD_STORE_RIGHT_CORNER = MAKE_BITFLAG64(9),
-
-    CSD_SKIP = MAKE_BITFLAG64(10),
-
-    CSD_OFFSET_SCALE_LEFT = MAKE_BITFLAG64(11),
-    CSD_OFFSET_SCALE_RIGHT = MAKE_BITFLAG64(12),
-
-    CSD_POSITION_MODIFIER = MAKE_BITFLAG64(13),
-    CSD_UV_MODIFIER = MAKE_BITFLAG64(14),
-    CSD_COLOR_MODIFIER = MAKE_BITFLAG64(15),
-
-    // TODO: these should be bit flags inside CsdVertexModifierGroup.
-    CSD_REPEAT_LEFT = MAKE_BITFLAG64(16),
-    CSD_REPEAT_RIGHT = MAKE_BITFLAG64(17),
-    CSD_REPEAT_UP = MAKE_BITFLAG64(18),
-    CSD_REPEAT_DOWN = MAKE_BITFLAG64(19),
-
-    // TODO: these could be set up to work without repeat too.
-    CSD_REPEAT_FLIP_HORIZONTAL = MAKE_BITFLAG64(20),
-    CSD_REPEAT_FLIP_VERTICAL = MAKE_BITFLAG64(21),
-
-    // TODO: this could be a boolean inside CsdVertexModifierGroup.
-    CSD_REPEAT_EXTEND = MAKE_BITFLAG64(22),
-
-    // TODO: these could be removed and each CsdVertexModifierGroup have a set of flags instead.
-    CSD_REPEAT_POSITION_MODIFIER = MAKE_BITFLAG64(23),
-    CSD_REPEAT_UV_MODIFIER = MAKE_BITFLAG64(24),
-    CSD_REPEAT_COLOR_MODIFIER = MAKE_BITFLAG64(25),
-
-    CSD_CORNER_EXTRACT = MAKE_BITFLAG64(26),
-
-    CSD_RADARMAP = MAKE_BITFLAG64(27),
-
-    CSD_POD_BASE = MAKE_BITFLAG64(28),
-    CSD_POD_CLONE = MAKE_BITFLAG64(29),
-
-    CSD_MULTIPLAYER = MAKE_BITFLAG64(30),
-
-    CSD_CHEVRON = MAKE_BITFLAG64(31),
-
-    CSD_SCENE_DISABLE_MOTION = MAKE_BITFLAG64(32),
-
-    CSD_EVENT = MAKE_BITFLAG64(33),
-
-    CSD_CRI_LOGO = MAKE_BITFLAG64(34),
-
-    CSD_BUTTON_WINDOW = MAKE_BITFLAG64(35),
-
-    CSD_CROP_TO_FIT = MAKE_BITFLAG64(36),
-    CSD_CROP_TO_WIDESCREEN = MAKE_BITFLAG64(37),
-
-    CSD_3D = MAKE_BITFLAG64(38),
-
-    CSD_ALIGN_IGNORE_PREFERENCE_H = MAKE_BITFLAG64(39),
-    CSD_ALIGN_IGNORE_PREFERENCE_V = MAKE_BITFLAG64(40),
+    CSD_ALIGN_IGNORE_PREFERENCE_H = (1 << 4),
+    CSD_ALIGN_IGNORE_PREFERENCE_V = (1 << 5),
     CSD_ALIGN_IGNORE_PREFERENCE = CSD_ALIGN_IGNORE_PREFERENCE_H | CSD_ALIGN_IGNORE_PREFERENCE_V,
 
-    CSD_LIFE_COUNTER = MAKE_BITFLAG64(41),
+    CSD_STRETCH_H = (1 << 6),
+    CSD_STRETCH_V = (1 << 7),
+    CSD_STRETCH = CSD_STRETCH_H | CSD_STRETCH_V,
 
-    CSD_SPECIAL_FLAGS = CSD_RADARMAP | CSD_BUTTON_WINDOW | CSD_LIFE_COUNTER
+    CSD_EXTEND_LEFT = (1 << 8),
+    CSD_EXTEND_RIGHT = (1 << 9),
+    CSD_EXTEND_UP = (1 << 10),
+    CSD_EXTEND_DOWN = (1 << 11),
+    CSD_EXTEND_H = CSD_EXTEND_LEFT | CSD_EXTEND_RIGHT,
+    CSD_EXTEND_V = CSD_EXTEND_UP | CSD_EXTEND_DOWN,
+    CSD_EXTEND = CSD_EXTEND_H | CSD_EXTEND_V,
+
+    CSD_REPEAT_LEFT = (1 << 12),
+    CSD_REPEAT_RIGHT = (1 << 13),
+    CSD_REPEAT_UP = (1 << 14),
+    CSD_REPEAT_DOWN = (1 << 15),
+    CSD_REPEAT_H = CSD_REPEAT_LEFT | CSD_REPEAT_RIGHT,
+    CSD_REPEAT_V = CSD_REPEAT_UP | CSD_REPEAT_DOWN,
+    CSD_REPEAT_ALL = CSD_REPEAT_H | CSD_REPEAT_V,
+
+    CSD_CORNER_EXTRACT = (1 << 16),
+    CSD_STORE_CORNER_LEFT = (1 << 17),
+    CSD_STORE_CORNER_RIGHT = (1 << 18),
+
+    CSD_OFFSET_SCALE_LEFT = (1 << 19),
+    CSD_OFFSET_SCALE_RIGHT = (1 << 20),
+
+    CSD_POSITION_MODIFIER = (1 << 21),
+    CSD_UV_MODIFIER = (1 << 22),
+    CSD_COLOR_MODIFIER = (1 << 23),
+
+    CSD_FLIP_H = (1 << 24),
+    CSD_FLIP_V = (1 << 25),
+    CSD_FLIP = CSD_FLIP_H | CSD_FLIP_V,
+
+    CSD_CROP_TO_FIT = (1 << 26),
+    CSD_CROP_TO_WIDESCREEN = (1 << 27),
+
+    CSD_MULTIPLAYER = (1 << 28),
+    CSD_EVENT = (1 << 29),
+
+    CSD_3D = (1 << 30),
+    CSD_BUTTON_WINDOW = (1U << 31),
+    CSD_CHEVRON = (1ULL << 32),
+    CSD_CRI_LOGO = (1ULL << 33),
+    CSD_LIFE_COUNTER = (1ULL << 34),
+    CSD_POD_BASE = (1ULL << 35),
+    CSD_POD_CLONE = (1ULL << 36),
+    CSD_RADARMAP = (1ULL << 37),
+    CSD_RETAINED_SPECIAL_FLAGS = CSD_BUTTON_WINDOW | CSD_RADARMAP | CSD_LIFE_COUNTER,
+
+    CSD_SCENE_DISABLE_MOTION = (1ULL << 38),
+    CSD_SKIP = (1ULL << 39)
 };
 
-extern std::map<uint64_t, const char*> g_CsdFlagNames;
+extern std::map<uint64_t, const char*> g_CsdFlagsNames;
 
 enum CsdVertexID
 {
@@ -284,7 +269,7 @@ public:
 class CsdAlignmentModifier : public IJsonSerializable
 {
 public:
-    uint64_t Mask{};
+    uint64_t Flags{};
 
     CsdVertexModifierGroup Base{};
     CsdVertexModifierGroup Repeat{};
@@ -294,19 +279,23 @@ public:
 
     bool IsDefault() const
     {
-        return Mask == 0 && Base.IsDefault() && Repeat.IsDefault();
+        return Flags == 0 &&
+               Base.IsDefault() &&
+               Repeat.IsDefault();
     }
 
     bool operator==(const CsdAlignmentModifier& in_rOther) const
     {
-        return Mask == in_rOther.Mask && Base == in_rOther.Base && Repeat == in_rOther.Repeat;
+        return Flags == in_rOther.Flags &&
+               Base == in_rOther.Base &&
+               Repeat == in_rOther.Repeat;
     }
 };
 
 class CsdAlignmentModifierGroup : public IJsonSerializable
 {
 public:
-    uint64_t Mask{};
+    uint64_t Flags{};
 
     CsdAlignmentModifier Edge{};
     CsdAlignmentModifier Center{};
@@ -316,12 +305,12 @@ public:
 
     bool IsDefault() const
     {
-        return Mask == 0 && Edge.IsDefault() && Center.IsDefault();
+        return Flags == 0 && Edge.IsDefault() && Center.IsDefault();
     }
 
     bool operator==(const CsdAlignmentModifierGroup& in_rOther) const
     {
-        return Mask == in_rOther.Mask && Edge == in_rOther.Edge && Center == in_rOther.Center;
+        return Flags == in_rOther.Flags && Edge == in_rOther.Edge && Center == in_rOther.Center;
     }
 };
 
@@ -329,6 +318,7 @@ class CsdModifier : public IJsonSerializable
 {
 public:
     std::string Path{};
+    std::string TemplatePath{};
 
     uint64_t Flags{};
 
@@ -362,6 +352,15 @@ public:
     uint64_t GetFlags() const;
 
     std::string ToString();
-};
 
-#undef MAKE_BITFLAG64
+    bool operator==(const CsdModifier& in_rOther) const
+    {
+        return Path == in_rOther.Path &&
+               TemplatePath == in_rOther.TemplatePath &&
+               Flags == in_rOther.Flags &&
+               Ultrawide == in_rOther.Ultrawide &&
+               Narrow == in_rOther.Narrow &&
+               CornerMax == in_rOther.CornerMax &&
+               CornerIndex == in_rOther.CornerIndex;
+    }
+};

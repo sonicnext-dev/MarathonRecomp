@@ -10,6 +10,7 @@
 #include <xxHashMap.h>
 
 static Mutex g_Mutex{};
+static xxHashMap<CsdModifier> g_Templates{};
 static xxHashMap<CsdModifier> g_Modifiers{};
 static std::map<Chao::CSD::Project*, ptrdiff_t> g_Projects{};
 static std::map<const void*, XXH64_hash_t> g_Paths{};
@@ -193,19 +194,43 @@ CsdModifierManager::Status CsdModifierManager::Read(const nlohmann::json& in_rRe
     if (version != Version)
         return CsdModifierManager::Status::UnsupportedVersion;
 
-    if (!in_rReader.contains("Modifiers"))
-        return CsdModifierManager::Status::MissingModifiers;
-
-    for (const auto& [rPath, rModifier] : in_rReader["Modifiers"].items())
+    const auto readModifiers = [&](const std::string_view in_name,
+                                   xxHashMap<CsdModifier>& in_rModifiers,
+                                   std::optional<std::reference_wrapper<xxHashMap<CsdModifier>>> in_rTemplates = std::nullopt)
     {
-        auto modifier = CsdModifier();
-            
-        if (!modifier.Read(rModifier))
-            continue;
+        for (const auto& [rPath, rModifier] : in_rReader[in_name].items())
+        {
+            CsdModifier modifier{};
 
-        modifier.Path = rPath;
-            
-        g_Modifiers[HashStr(rPath)] = modifier;
+            if (rModifier.contains("Template"))
+            {
+                const std::string_view templatePath = rModifier["Template"];
+
+                if (const auto pTemplate = FindTemplate(templatePath))
+                    modifier = *pTemplate;
+
+                modifier.TemplatePath = templatePath;
+            }
+
+            if (!modifier.Read(rModifier))
+                continue;
+
+            modifier.Path = rPath;
+
+            in_rModifiers[HashStr(rPath)] = modifier;
+        }
+    };
+
+    if (in_rReader.contains("Templates"))
+        readModifiers("Templates", g_Templates);
+
+    if (in_rReader.contains("Modifiers"))
+    {
+        readModifiers("Modifiers", g_Modifiers, g_Templates);
+    }
+    else
+    {
+        return CsdModifierManager::Status::MissingModifiers;
     }
 
     return CsdModifierManager::Status::Success;
@@ -269,6 +294,8 @@ CsdModifierManager::Status CsdModifierManager::Write(const std::filesystem::path
 
     json["Version"] = CsdModifierManager::Version;
 
+    // Templates aren't exported here, as the modifiers that use them
+    // may override their values, so they're not entirely accurate.
     for (auto& rModifier : g_Modifiers)
         rModifier.second.Write(json["Modifiers"][rModifier.second.Path]);
 
@@ -294,7 +321,27 @@ bool CsdModifierManager::Remove(const std::string_view in_key)
     return g_Modifiers.erase(HashStr(in_key));
 }
 
-CsdModifier* CsdModifierManager::Find(uint32_t in_data)
+CsdModifier* CsdModifierManager::FindTemplate(const std::string_view in_path)
+{
+    const auto it = g_Templates.find(HashStr(in_path));
+
+    if (it == g_Templates.end())
+        return nullptr;
+
+    return &it->second;
+}
+
+CsdModifier* CsdModifierManager::FindModifier(const std::string_view in_path)
+{
+    const auto it = g_Modifiers.find(HashStr(in_path));
+
+    if (it == g_Modifiers.end())
+        return nullptr;
+
+    return &it->second;
+}
+
+CsdModifier* CsdModifierManager::FindModifier(uint32_t in_data)
 {
     std::lock_guard lock(g_Mutex);
 
@@ -303,19 +350,20 @@ CsdModifier* CsdModifierManager::Find(uint32_t in_data)
     if (path != g_Paths.end())
     {
         const auto hash = path->second;
-        const auto modifier = g_Modifiers.find(hash);
+        const auto it = g_Modifiers.find(hash);
 
-        if (modifier != g_Modifiers.end())
-            return &modifier->second;
+        if (it != g_Modifiers.end())
+            return &it->second;
     }
 
     return nullptr;
 }
 
-static bool CreateFlagsTable(const ImVec2& in_rSize = { 0, 0 })
+template <typename T>
+static bool CreateFlagsTable(const std::string_view in_id, const std::map<T, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
 {
     const auto tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-    const auto result = ImGui::BeginTable("##Flags", g_CsdFlagNames.size() + 1, tableFlags, in_rSize);
+    const auto result = ImGui::BeginTable(in_id.data(), in_rNameMap.size() + 1, tableFlags, in_rSize);
 
     if (!result)
         return result;
@@ -323,7 +371,7 @@ static bool CreateFlagsTable(const ImVec2& in_rSize = { 0, 0 })
     ImGui::TableSetupScrollFreeze(1, 0);
     ImGui::TableSetupColumn("");
 
-    for (const auto& [rFlag, rName] : g_CsdFlagNames)
+    for (const auto& [rFlag, rName] : in_rNameMap)
         ImGui::TableSetupColumn(rName, ImGuiTableColumnFlags_AngledHeader);
 
     ImGui::TableAngledHeadersRow();
@@ -331,14 +379,15 @@ static bool CreateFlagsTable(const ImVec2& in_rSize = { 0, 0 })
     return result;
 }
 
-static void CreateFlagsRow(const char* in_pLabel, uint64_t* in_pFlags)
+template <typename T>
+static void CreateFlagsRow(const char* in_pLabel, T* in_pFlags, const std::map<T, const char*>& in_rNameMap)
 {
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
     ImGui::AlignTextToFramePadding();
     ImGui::Text("%s", in_pLabel);
 
-    for (const auto& [rFlag, rName] : g_CsdFlagNames)
+    for (const auto& [rFlag, rName] : in_rNameMap)
     {
         ImGui::TableNextColumn();
         ImGui::PushID(std::format("{}##{}", in_pLabel, rName).c_str());
@@ -389,6 +438,21 @@ static void DragRGBAF32(const char* in_pLabel, Sonicteam::SoX::RGBAF32* in_pColo
 
     ImGui::PopStyleVar();
     ImGui::PopID();
+}
+
+template <typename T>
+static void DrawFlagsNode(const char* in_pLabel, T* in_pFlags, const std::map<T, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
+{
+    if (ImGui::TreeNode(in_pLabel))
+    {
+        if (CreateFlagsTable(in_pLabel, in_rNameMap, in_rSize))
+        {
+            CreateFlagsRow(in_pLabel, in_pFlags, in_rNameMap);
+            ImGui::EndTable();
+        }
+
+        ImGui::TreePop();
+    }
 }
 
 static void DrawPositionModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, float in_speed = 1.0f)
@@ -456,6 +520,7 @@ static void DrawColorModifierNode(const char* in_pLabel, CsdVertexModifierGroup*
 
 static void DrawModifiers(CsdVertexModifierGroup* in_pModifier)
 {
+    DrawFlagsNode("Flags", &in_pModifier->Flags, g_CsdFlagsNames, { 0, 150.0f });
     DrawPositionModifierNode("Position", in_pModifier);
     DrawUVModifierNode("UV", in_pModifier);
     DrawColorModifierNode("Color", in_pModifier);
@@ -467,20 +532,6 @@ static bool DrawVertexModifierGroupNode(std::string_view in_name, CsdVertexModif
 
     if (ImGui::TreeNode(in_name.data()))
     {
-        if (in_isSlice)
-        {
-            if (ImGui::TreeNode("Flags"))
-            {
-                if (CreateFlagsTable({ 0, 256.0f }))
-                {
-                    CreateFlagsRow("Flags", &in_pModifier->Flags);
-                    ImGui::EndTable();
-                }
-
-                ImGui::TreePop();
-            }
-        }
-
         DrawModifiers(in_pModifier);
 
         if (!in_isSlice)
@@ -625,6 +676,27 @@ void CsdModifierManager::DrawDebug()
             static size_t totalModifierSize{};
             static size_t activeModifierSize{};
             static size_t activeModifierCount{};
+            size_t totalTemplateSize{};
+
+            std::vector<const char*> templateNames{};
+            std::vector<CsdModifier*> templatePtrs{};
+
+            if (!g_Templates.empty())
+            {
+                templateNames.reserve(g_Templates.size() + 1);
+                templatePtrs.reserve(g_Templates.size() + 1);
+
+                templateNames.push_back("None");
+                templatePtrs.push_back(nullptr);
+
+                for (auto& [rHash, rTemplate] : g_Templates)
+                {
+                    templateNames.push_back(rTemplate.Path.c_str());
+                    templatePtrs.push_back(&rTemplate);
+
+                    totalTemplateSize += rTemplate.GetSize();
+                }
+            }
 
             if (ImGui::BeginTable("##Diagnostics", 2))
             {
@@ -635,8 +707,10 @@ void CsdModifierManager::DrawDebug()
 
                 IMGUI_GENERIC_ROW("Total Modifiers", "%zu (%.2f KiB)", g_Modifiers.size(), static_cast<double>(totalModifierSize / 1024.0));
                 IMGUI_GENERIC_ROW("Active Modifiers", "%zu (%.2f KiB)", activeModifierCount, static_cast<double>(activeModifierSize / 1024.0));
+                IMGUI_GENERIC_ROW("Templates", "%zu (%.2f KiB)", g_Templates.size(), static_cast<double>(totalTemplateSize / 1024.0));
                 IMGUI_GENERIC_ROW("Projects", "%zu (%.2f KiB)", g_Projects.size(), static_cast<double>(projectsLength / 1024.0));
                 IMGUI_GENERIC_ROW("Nodes", "%zu", g_Paths.size());
+
                 ImGui::EndTable();
             }
 
@@ -717,70 +791,43 @@ void CsdModifierManager::DrawDebug()
 
                     if (isHeaderOpen)
                     {
-                        if (ImGui::TreeNodeEx("Flags", ImGuiTreeNodeFlags_DefaultOpen))
+                        if (!g_Templates.empty())
                         {
-                            if (CreateFlagsTable({ 0, 398.0f }))
+                            int currentIndex{ 1 }, originalIndex{}, selectedIndex{};
+
+                            for (auto& [rHash, rTemplate] : g_Templates)
                             {
-                                CreateFlagsRow("Flags", &rModifier.Flags);
-                                CreateFlagsRow("Ultrawide Mask", &rModifier.Ultrawide.Mask);
-                                CreateFlagsRow("Ultrawide Edge Mask", &rModifier.Ultrawide.Edge.Mask);
-                                CreateFlagsRow("Ultrawide Center Mask", &rModifier.Ultrawide.Center.Mask);
-                                CreateFlagsRow("Narrow Mask", &rModifier.Narrow.Mask);
-                                CreateFlagsRow("Narrow Edge Mask", &rModifier.Narrow.Edge.Mask);
-                                CreateFlagsRow("Narrow Center Mask", &rModifier.Narrow.Center.Mask);
-                                ImGui::EndTable();
-                            }
-
-                            if (ImGui::Button("Enable All", { ImGui::GetContentRegionAvail().x * 0.5f, 0 }))
-                                rModifier.Flags |= ~0ULL;
-
-                            ImGui::SameLine();
-
-                            if (ImGui::Button("Disable All", { ImGui::GetContentRegionAvail().x, 0 }))
-                                rModifier.Flags &= ~rModifier.Flags;
-
-                            if (ImGui::TreeNode("Raw"))
-                            {
-                                const auto createRawFlagsControls = [&](const char* in_pLabel, const uint64_t in_flags)
+                                if (rTemplate.Path == rModifier.TemplatePath)
                                 {
-                                    if (ImGui::TreeNode(in_pLabel))
-                                    {
-                                        const auto value = std::format("0x{:016X}", in_flags);
-                                        const auto bits = std::format("{:#064b}", in_flags);
+                                    originalIndex = currentIndex;
+                                    selectedIndex = currentIndex;
+                                }
 
-                                        if (ImGui::BeginTable("##FlagInfo", 2))
-                                        {
-                                            ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
-                                            IMGUI_GENERIC_ROW("Value", "%s", value.c_str());
-                                            IMGUI_GENERIC_ROW("Bits", "%s", bits.c_str());
-                                            ImGui::EndTable();
-                                        }
-
-                                        if (ImGui::Button("Copy Value"))
-                                            ImGui::SetClipboardText(value.c_str());
-
-                                        ImGui::SameLine();
-
-                                        if (ImGui::Button("Copy Bits"))
-                                            ImGui::SetClipboardText(bits.c_str());
-
-                                        ImGui::TreePop();
-                                    }
-                                };
-
-                                createRawFlagsControls("Flags", rModifier.Flags);
-                                createRawFlagsControls("Ultrawide Mask", rModifier.Ultrawide.Mask);
-                                createRawFlagsControls("Ultrawide Edge Mask", rModifier.Ultrawide.Edge.Mask);
-                                createRawFlagsControls("Ultrawide Center Mask", rModifier.Ultrawide.Center.Mask);
-                                createRawFlagsControls("Narrow Mask", rModifier.Narrow.Mask);
-                                createRawFlagsControls("Narrow Edge Mask", rModifier.Narrow.Edge.Mask);
-                                createRawFlagsControls("Narrow Center Mask", rModifier.Narrow.Center.Mask);
-
-                                ImGui::TreePop();
+                                currentIndex++;
                             }
 
-                            ImGui::TreePop();
+                            ImGui::Combo("Template", &selectedIndex, templateNames.data(), templateNames.size());
+
+                            if (originalIndex != selectedIndex && selectedIndex >= 0 && selectedIndex < templatePtrs.size())
+                            {
+                                const auto pTemplate = templatePtrs[selectedIndex];
+
+                                if (const auto pTemplate = templatePtrs[selectedIndex])
+                                {
+                                    const auto modifierPath = rModifier.Path;
+
+                                    rModifier = *pTemplate;
+                                    rModifier.Path = modifierPath;
+                                    rModifier.TemplatePath = pTemplate->Path;
+                                }
+                                else
+                                {
+                                    rModifier.TemplatePath.clear();
+                                }
+                            }
                         }
+
+                        DrawFlagsNode("Flags", &rModifier.Flags, g_CsdFlagsNames, { 0, 150.0f });
 
                         if (ImGui::TreeNode("Vertices"))
                         {
@@ -788,6 +835,7 @@ void CsdModifierManager::DrawDebug()
                             {
                                 if (ImGui::TreeNode(in_name.data()))
                                 {
+                                    DrawFlagsNode("Flags", &in_pModifier->Flags, g_CsdFlagsNames, { 0, 150.0f });
                                     DrawVertexModifierGroupNode("Base", &in_pModifier->Base);
                                     DrawVertexModifierGroupNode("Repeat", &in_pModifier->Repeat);
                                     ImGui::TreePop();
@@ -798,6 +846,7 @@ void CsdModifierManager::DrawDebug()
                             {
                                 if (ImGui::TreeNode(in_name.data()))
                                 {
+                                    DrawFlagsNode("Flags", &in_pModifier->Flags, g_CsdFlagsNames, { 0, 150.0f });
                                     drawAlignmentModifierNode("Edge", &in_pModifier->Edge);
                                     drawAlignmentModifierNode("Center", &in_pModifier->Center);
                                     ImGui::TreePop();

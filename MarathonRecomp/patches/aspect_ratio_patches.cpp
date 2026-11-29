@@ -206,7 +206,7 @@ PPC_FUNC(sub_828C8F60)
 {
     const auto pScene = reinterpret_cast<Chao::CSD::Scene*>(base + ctx.r3.u32);
 
-    g_pSceneModifier = CsdModifierManager::Find(ctx.r3.u32);
+    g_pSceneModifier = CsdModifierManager::FindModifier(ctx.r3.u32);
 
     if (g_pSceneModifier)
     {
@@ -242,12 +242,12 @@ PPC_FUNC(sub_828C8F60)
 
 void RenderCsdCastNodeMidAsmHook(PPCRegister& r10, PPCRegister& r27)
 {
-    g_pCastNodeModifier = CsdModifierManager::Find(r10.u32 + r27.u32);
+    g_pCastNodeModifier = CsdModifierManager::FindModifier(r10.u32 + r27.u32);
 }
 
 void RenderCsdCastMidAsmHook(PPCRegister& r4)
 {
-    g_pCastModifier = CsdModifierManager::Find(r4.u32);
+    g_pCastModifier = CsdModifierManager::FindModifier(r4.u32);
 }
 
 struct CsdTransform
@@ -264,7 +264,7 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
     const auto viewportWidth = float(Video::s_viewportWidth);
     const auto viewportHeight = float(Video::s_viewportHeight);
 
-    if (g_aspectRatio >= WIDE_ASPECT_RATIO && (in_flags & CSD_STRETCH_HORIZONTAL) != 0)
+    if (g_aspectRatio >= WIDE_ASPECT_RATIO && (in_flags & CSD_STRETCH_H) != 0)
     {
         result.Scale.X = viewportWidth / 1280.0f;
     }
@@ -333,7 +333,7 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
         }
     }
 
-    if ((in_flags & CSD_STRETCH_VERTICAL) != 0)
+    if ((in_flags & CSD_STRETCH_V) != 0)
     {
         result.Scale.Y = viewportHeight / 720.0f;
     }
@@ -446,9 +446,9 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
     if (g_csdCornerExtract)
     {
-        if ((flags & (CSD_STORE_LEFT_CORNER | CSD_STORE_RIGHT_CORNER)) != 0)
+        if ((flags & (CSD_STORE_CORNER_LEFT | CSD_STORE_CORNER_RIGHT)) != 0)
         {
-            uint32_t vertexIndex = ((flags & CSD_STORE_LEFT_CORNER) != 0) ? 0 : 3;
+            uint32_t vertexIndex = ((flags & CSD_STORE_CORNER_LEFT) != 0) ? 0 : 3;
             g_csdCorners[pModifier->CornerIndex] = *reinterpret_cast<be<float>*>(base + ctx.r4.u32 + vertexIndex * stride);
         }
 
@@ -463,33 +463,35 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     if ((flags & CSD_LIFE_COUNTER) != 0 && Config::DisableLives)
         return;
 
+    CsdAlignmentModifier* pAlignmentModifier{};
     CsdVertexModifierGroup* pBaseVertexModifiers{};
     CsdVertexModifierGroup* pRepeatVertexModifiers{};
 
     if (g_aspectRatio > WIDE_ASPECT_RATIO)
     {
-        auto& rAlignment = Config::UIAlignmentMode == EUIAlignmentMode::Edge
-            ? pModifier->Ultrawide.Edge
-            : pModifier->Ultrawide.Center;
+        pAlignmentModifier = Config::UIAlignmentMode == EUIAlignmentMode::Edge
+            ? &pModifier->Ultrawide.Edge
+            : &pModifier->Ultrawide.Center;
 
-        pBaseVertexModifiers = &rAlignment.Base;
-        pRepeatVertexModifiers = &rAlignment.Repeat;
+        pBaseVertexModifiers = &pAlignmentModifier->Base;
+        pRepeatVertexModifiers = &pAlignmentModifier->Repeat;
     }
     else if (g_aspectRatio < WIDE_ASPECT_RATIO)
     {
-        auto& rAlignment = Config::UIAlignmentMode == EUIAlignmentMode::Edge
-            ? pModifier->Narrow.Edge
-            : pModifier->Narrow.Center;
+        pAlignmentModifier = Config::UIAlignmentMode == EUIAlignmentMode::Edge
+            ? &pModifier->Narrow.Edge
+            : &pModifier->Narrow.Center;
 
-        pBaseVertexModifiers = &rAlignment.Base;
-        pRepeatVertexModifiers = &rAlignment.Repeat;
+        pBaseVertexModifiers = &pAlignmentModifier->Base;
+        pRepeatVertexModifiers = &pAlignmentModifier->Repeat;
     }
     else
     {
-        static CsdVertexModifierGroup defaultVertexModifiers{};
-
-        pBaseVertexModifiers = &defaultVertexModifiers;
-        pRepeatVertexModifiers = &defaultVertexModifiers;
+        static CsdAlignmentModifier defaultAlignmentModifier{};
+        
+        pAlignmentModifier = &defaultAlignmentModifier;
+        pBaseVertexModifiers = &defaultAlignmentModifier.Base;
+        pRepeatVertexModifiers = &defaultAlignmentModifier.Repeat;
     }
     
     if ((flags & CSD_SKIP) != 0)
@@ -752,28 +754,25 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         in_pModifier->GetVertexModifier(br).ApplyColorModifier(getVertex(br));
     };
 
-    const auto applyModifiers = [&](CsdVertexModifierGroup* in_pModifier, uint64_t in_flags, bool in_isRepeatModifier)
+    const auto applyModifiers = [&](CsdVertexModifierGroup* in_pModifier, uint64_t in_flags)
     {
-        if (in_isRepeatModifier)
-        {
-            if ((in_flags & CSD_REPEAT_FLIP_HORIZONTAL) != 0)
-                flipHorizontally();
+        if ((in_flags & CSD_FLIP_H) != 0)
+            flipHorizontally();
 
-            if ((in_flags & CSD_REPEAT_FLIP_VERTICAL) != 0)
-                flipVertically();
-        }
+        if ((in_flags & CSD_FLIP_V) != 0)
+            flipVertically();
 
-        if ((in_flags & (CSD_POSITION_MODIFIER | CSD_REPEAT_POSITION_MODIFIER)) != 0)
+        if ((in_flags & CSD_POSITION_MODIFIER) != 0)
             applyPositionModifier(in_pModifier);
 
-        if ((in_flags & (CSD_UV_MODIFIER | CSD_REPEAT_UV_MODIFIER)) != 0)
+        if ((in_flags & CSD_UV_MODIFIER) != 0)
             applyUVModifier(in_pModifier);
 
-        if ((in_flags & (CSD_COLOR_MODIFIER | CSD_REPEAT_COLOR_MODIFIER)) != 0)
+        if ((in_flags & CSD_COLOR_MODIFIER) != 0)
             applyColorModifier(in_pModifier);
     };
 
-    applyModifiers(pBaseVertexModifiers, flags, false);
+    applyModifiers(pBaseVertexModifiers, flags);
 
     if ((flags & CSD_CROP_TO_WIDESCREEN) != 0)
     {
@@ -884,12 +883,14 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             getVertex(tr)->U = sliceTransforms[i].RU;
             getVertex(br)->U = sliceTransforms[i].RU;
 
-            applyModifiers(&rSlice, rSlice.Flags, false);
+            applyModifiers(&rSlice, rSlice.Flags);
 
             if (i < sliceCount - 1)
                 drawOriginal();
         }
     }
+
+    const auto repeatVertexModifierFlags = flags | pRepeatVertexModifiers->Flags;
 
     if ((flags & CSD_REPEAT_LEFT) != 0)
     {
@@ -973,10 +974,10 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             // Update loop condition.
             x = getVertex(tr)->X;
 
-            applyModifiers(pRepeatVertexModifiers, flags, true);
+            applyModifiers(pRepeatVertexModifiers, repeatVertexModifierFlags);
 
             // Extend to the left of the screen.
-            if ((flags & CSD_REPEAT_EXTEND) != 0)
+            if ((pRepeatVertexModifiers->Flags & CSD_EXTEND_LEFT) != 0)
             {
                 for (size_t i = 0; i < r5.u32; i++)
                 {
@@ -1067,10 +1068,10 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             // Update loop condition.
             x = getVertex(tl)->X;
 
-            applyModifiers(pRepeatVertexModifiers, flags, true);
+            applyModifiers(pRepeatVertexModifiers, repeatVertexModifierFlags);
 
             // Extend to the right of the screen.
-            if ((flags & CSD_REPEAT_EXTEND) != 0)
+            if ((pRepeatVertexModifiers->Flags & CSD_EXTEND_RIGHT) != 0)
             {
                 for (size_t i = 0; i < r5.u32; i++)
                 {
@@ -1105,10 +1106,10 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             // Update loop condition.
             y = getVertex(bl)->Y;
 
-            applyModifiers(pRepeatVertexModifiers, flags, true);
+            applyModifiers(pRepeatVertexModifiers, repeatVertexModifierFlags);
 
             // Extend to the top of the screen.
-            if ((flags & CSD_REPEAT_EXTEND) != 0)
+            if ((pRepeatVertexModifiers->Flags & CSD_EXTEND_UP) != 0)
             {
                 for (size_t i = 0; i < r5.u32; i++)
                 {
@@ -1143,10 +1144,10 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             // Update loop condition.
             y = getVertex(tl)->Y;
 
-            applyModifiers(pRepeatVertexModifiers, flags, true);
+            applyModifiers(pRepeatVertexModifiers, repeatVertexModifierFlags);
 
             // Extend to the bottom of the screen.
-            if ((flags & CSD_REPEAT_EXTEND) != 0)
+            if ((pRepeatVertexModifiers->Flags & CSD_EXTEND_DOWN) != 0)
             {
                 for (size_t i = 0; i < r5.u32; i++)
                 {

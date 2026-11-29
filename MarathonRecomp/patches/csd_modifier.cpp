@@ -3,54 +3,53 @@
 #include <ui/black_bar.h>
 #include <user/config.h>
 
-std::map<uint64_t, const char*> g_CsdFlagNames =
+std::map<uint64_t, const char*> g_CsdFlagsNames =
 {
     { CSD_ALIGN_CENTER, "CSD_ALIGN_CENTER" },
     { CSD_ALIGN_TOP, "CSD_ALIGN_TOP" },
     { CSD_ALIGN_LEFT, "CSD_ALIGN_LEFT" },
     { CSD_ALIGN_BOTTOM, "CSD_ALIGN_BOTTOM" },
     { CSD_ALIGN_RIGHT, "CSD_ALIGN_RIGHT" },
-    { CSD_STRETCH_HORIZONTAL, "CSD_STRETCH_HORIZONTAL" },
-    { CSD_STRETCH_VERTICAL, "CSD_STRETCH_VERTICAL" },
+    { CSD_ALIGN_IGNORE_PREFERENCE_H, "CSD_ALIGN_IGNORE_PREFERENCE_H" },
+    { CSD_ALIGN_IGNORE_PREFERENCE_V, "CSD_ALIGN_IGNORE_PREFERENCE_V" },
+    { CSD_STRETCH_H, "CSD_STRETCH_H" },
+    { CSD_STRETCH_V, "CSD_STRETCH_V" },
     { CSD_EXTEND_LEFT, "CSD_EXTEND_LEFT" },
     { CSD_EXTEND_RIGHT, "CSD_EXTEND_RIGHT" },
-    { CSD_STORE_LEFT_CORNER, "CSD_STORE_LEFT_CORNER" },
-    { CSD_STORE_RIGHT_CORNER, "CSD_STORE_RIGHT_CORNER" },
-    { CSD_SKIP, "CSD_SKIP" },
+    { CSD_EXTEND_UP, "CSD_EXTEND_UP" },
+    { CSD_EXTEND_DOWN, "CSD_EXTEND_DOWN" },
+    { CSD_REPEAT_LEFT, "CSD_REPEAT_LEFT" },
+    { CSD_REPEAT_RIGHT, "CSD_REPEAT_RIGHT" },
+    { CSD_REPEAT_UP, "CSD_REPEAT_UP" },
+    { CSD_REPEAT_DOWN, "CSD_REPEAT_DOWN" },
+    { CSD_CORNER_EXTRACT, "CSD_CORNER_EXTRACT" },
+    { CSD_STORE_CORNER_LEFT, "CSD_STORE_CORNER_LEFT" },
+    { CSD_STORE_CORNER_RIGHT, "CSD_STORE_CORNER_RIGHT" },
     { CSD_OFFSET_SCALE_LEFT, "CSD_OFFSET_SCALE_LEFT" },
     { CSD_OFFSET_SCALE_RIGHT, "CSD_OFFSET_SCALE_RIGHT" },
     { CSD_POSITION_MODIFIER, "CSD_POSITION_MODIFIER" },
     { CSD_UV_MODIFIER, "CSD_UV_MODIFIER" },
     { CSD_COLOR_MODIFIER, "CSD_COLOR_MODIFIER" },
-    { CSD_REPEAT_LEFT, "CSD_REPEAT_LEFT" },
-    { CSD_REPEAT_RIGHT, "CSD_REPEAT_RIGHT" },
-    { CSD_REPEAT_UP, "CSD_REPEAT_UP" },
-    { CSD_REPEAT_DOWN, "CSD_REPEAT_DOWN" },
-    { CSD_REPEAT_FLIP_HORIZONTAL, "CSD_REPEAT_FLIP_HORIZONTAL" },
-    { CSD_REPEAT_FLIP_VERTICAL, "CSD_REPEAT_FLIP_VERTICAL" },
-    { CSD_REPEAT_EXTEND, "CSD_REPEAT_EXTEND" },
-    { CSD_REPEAT_POSITION_MODIFIER, "CSD_REPEAT_POSITION_MODIFIER" },
-    { CSD_REPEAT_UV_MODIFIER, "CSD_REPEAT_UV_MODIFIER" },
-    { CSD_REPEAT_COLOR_MODIFIER, "CSD_REPEAT_COLOR_MODIFIER" },
-    { CSD_CORNER_EXTRACT, "CSD_CORNER_EXTRACT" },
-    { CSD_RADARMAP, "CSD_RADARMAP" },
-    { CSD_POD_BASE, "CSD_POD_BASE" },
-    { CSD_POD_CLONE, "CSD_POD_CLONE" },
-    { CSD_MULTIPLAYER, "CSD_MULTIPLAYER" },
-    { CSD_CHEVRON, "CSD_CHEVRON" },
-    { CSD_SCENE_DISABLE_MOTION, "CSD_SCENE_DISABLE_MOTION" },
-    { CSD_EVENT, "CSD_EVENT" },
-    { CSD_CRI_LOGO, "CSD_CRI_LOGO" },
-    { CSD_BUTTON_WINDOW, "CSD_BUTTON_WINDOW" },
+    { CSD_FLIP_H, "CSD_FLIP_H" },
+    { CSD_FLIP_V, "CSD_FLIP_V" },
     { CSD_CROP_TO_FIT, "CSD_CROP_TO_FIT" },
     { CSD_CROP_TO_WIDESCREEN, "CSD_CROP_TO_WIDESCREEN" },
+    { CSD_MULTIPLAYER, "CSD_MULTIPLAYER" },
+    { CSD_EVENT, "CSD_EVENT" },
     { CSD_3D, "CSD_3D" },
-    { CSD_ALIGN_IGNORE_PREFERENCE_H, "CSD_ALIGN_IGNORE_PREFERENCE_H" },
-    { CSD_ALIGN_IGNORE_PREFERENCE_V, "CSD_ALIGN_IGNORE_PREFERENCE_V" },
-    { CSD_LIFE_COUNTER, "CSD_LIFE_COUNTER" }
+    { CSD_BUTTON_WINDOW, "CSD_BUTTON_WINDOW" },
+    { CSD_CHEVRON, "CSD_CHEVRON" },
+    { CSD_CRI_LOGO, "CSD_CRI_LOGO" },
+    { CSD_LIFE_COUNTER, "CSD_LIFE_COUNTER" },
+    { CSD_POD_BASE, "CSD_POD_BASE" },
+    { CSD_POD_CLONE, "CSD_POD_CLONE" },
+    { CSD_RADARMAP, "CSD_RADARMAP" },
+    { CSD_SCENE_DISABLE_MOTION, "CSD_SCENE_DISABLE_MOTION" },
+    { CSD_SKIP, "CSD_SKIP" }
 };
 
-static uint64_t ReadFlags(const nlohmann::json& in_rReader, const std::string_view in_key)
+template <typename T>
+static uint64_t ReadFlags(const nlohmann::json& in_rReader, const std::string_view in_key, const std::map<T, const char*>& in_rNameMap)
 {
     uint64_t result{};
 
@@ -61,7 +60,7 @@ static uint64_t ReadFlags(const nlohmann::json& in_rReader, const std::string_vi
     {
         const auto flagName = item.get<std::string_view>();
 
-        for (const auto& [rFlagValue, rFlagName] : g_CsdFlagNames)
+        for (const auto& [rFlagValue, rFlagName] : in_rNameMap)
         {
             if (flagName == rFlagName)
             {
@@ -74,11 +73,12 @@ static uint64_t ReadFlags(const nlohmann::json& in_rReader, const std::string_vi
     return result;
 }
 
-static bool WriteFlags(nlohmann::json& in_rWriter, const std::string_view in_key, const uint64_t in_flags)
+template <typename T>
+static bool WriteFlags(nlohmann::json& in_rWriter, const std::string_view in_key, const uint64_t in_flags, const std::map<T, const char*>& in_rNameMap)
 {
     std::vector<std::string> flagNames{};
 
-    for (const auto& [rFlagValue, rFlagName] : g_CsdFlagNames)
+    for (const auto& [rFlagValue, rFlagName] : in_rNameMap)
     {
         if ((in_flags & rFlagValue) != 0)
             flagNames.push_back(rFlagName);
@@ -227,7 +227,7 @@ bool CsdExtendTransform::Write(nlohmann::json& in_rWriter)
 
 bool CsdVertexModifierGroup::Read(const nlohmann::json& in_rReader)
 {
-    Flags = ReadFlags(in_rReader, "Flags");
+    Flags |= ReadFlags(in_rReader, "Flags", g_CsdFlagsNames);
 
     if (in_rReader.contains("TL"))
         TL.Read(in_rReader["TL"]);
@@ -266,7 +266,7 @@ bool CsdVertexModifierGroup::Read(const nlohmann::json& in_rReader)
 bool CsdVertexModifierGroup::Write(nlohmann::json& in_rWriter)
 {
     if (Flags != 0)
-        WriteFlags(in_rWriter, "Flags", Flags);
+        WriteFlags(in_rWriter, "Flags", Flags, g_CsdFlagsNames);
 
     if (!TL.IsDefault())
         TL.Write(in_rWriter["TL"]);
@@ -297,7 +297,7 @@ bool CsdVertexModifierGroup::Write(nlohmann::json& in_rWriter)
 
 bool CsdAlignmentModifier::Read(const nlohmann::json& in_rReader)
 {
-    Mask = ReadFlags(in_rReader, "Mask");
+    Flags |= ReadFlags(in_rReader, "Flags", g_CsdFlagsNames);
 
     if (in_rReader.contains("Base"))
         Base.Read(in_rReader["Base"]);
@@ -310,8 +310,8 @@ bool CsdAlignmentModifier::Read(const nlohmann::json& in_rReader)
 
 bool CsdAlignmentModifier::Write(nlohmann::json& in_rWriter)
 {
-    if (Mask)
-        WriteFlags(in_rWriter, "Mask", Mask);
+    if (Flags)
+        WriteFlags(in_rWriter, "Flags", Flags, g_CsdFlagsNames);
 
     if (!Base.IsDefault())
         Base.Write(in_rWriter["Base"]);
@@ -324,34 +324,52 @@ bool CsdAlignmentModifier::Write(nlohmann::json& in_rWriter)
 
 bool CsdAlignmentModifierGroup::Read(const nlohmann::json& in_rReader)
 {
-    Mask = ReadFlags(in_rReader, "Mask");
+    Flags |= ReadFlags(in_rReader, "Flags", g_CsdFlagsNames);
 
-    if (in_rReader.contains("Edge"))
-        Edge.Read(in_rReader["Edge"]);
+    if (in_rReader.contains("Any"))
+    {
+        CsdAlignmentModifier modifier{};
 
-    if (in_rReader.contains("Center"))
-        Center.Read(in_rReader["Center"]);
+        modifier.Read(in_rReader["Any"]);
+
+        Edge = Center = modifier;
+    }
+    else
+    {
+        if (in_rReader.contains("Edge"))
+            Edge.Read(in_rReader["Edge"]);
+
+        if (in_rReader.contains("Center"))
+            Center.Read(in_rReader["Center"]);
+    }
 
     return true;
 }
 
 bool CsdAlignmentModifierGroup::Write(nlohmann::json& in_rWriter)
 {
-    if (Mask)
-        WriteFlags(in_rWriter, "Mask", Mask);
+    if (Flags)
+        WriteFlags(in_rWriter, "Flags", Flags, g_CsdFlagsNames);
 
-    if (!Edge.IsDefault())
-        Edge.Write(in_rWriter["Edge"]);
+    if (Edge == Center && !Edge.IsDefault())
+    {
+        Edge.Write(in_rWriter["Any"]);
+    }
+    else
+    {
+        if (!Edge.IsDefault())
+            Edge.Write(in_rWriter["Edge"]);
 
-    if (!Center.IsDefault())
-        Center.Write(in_rWriter["Center"]);
+        if (!Center.IsDefault())
+            Center.Write(in_rWriter["Center"]);
+    }
 
     return true;
 }
 
 bool CsdModifier::Read(const nlohmann::json& in_rReader)
 {
-    Flags = ReadFlags(in_rReader, "Flags");
+    Flags |= ReadFlags(in_rReader, "Flags", g_CsdFlagsNames);
 
     if (in_rReader.contains("Ultrawide"))
         Ultrawide.Read(in_rReader["Ultrawide"]);
@@ -370,7 +388,7 @@ bool CsdModifier::Read(const nlohmann::json& in_rReader)
 
 bool CsdModifier::Write(nlohmann::json& in_rWriter)
 {
-    WriteFlags(in_rWriter, "Flags", Flags);
+    WriteFlags(in_rWriter, "Flags", Flags, g_CsdFlagsNames);
 
     Ultrawide.Write(in_rWriter["Ultrawide"]);
     Narrow.Write(in_rWriter["Narrow"]);
@@ -388,39 +406,31 @@ uint64_t CsdModifier::GetFlags() const
 {
     auto result = Flags;
 
-    if (g_aspectRatio > WIDE_ASPECT_RATIO)
+    const auto setAspectRatioFlags = [&](const CsdAlignmentModifierGroup& in_rModifier)
     {
         auto& rAlignment = Config::UIAlignmentMode == EUIAlignmentMode::Edge
-            ? Ultrawide.Edge
-            : Ultrawide.Center;
+            ? in_rModifier.Edge
+            : in_rModifier.Center;
 
-        // Remove all masked flags if the aspect ratio is above 16:9.
-        result &= ~((Ultrawide.Mask | rAlignment.Mask) & ~CSD_SPECIAL_FLAGS);
+        result |= in_rModifier.Flags | rAlignment.Flags | rAlignment.Base.Flags;
+    };
+
+    if (g_aspectRatio > WIDE_ASPECT_RATIO)
+    {
+        setAspectRatioFlags(Ultrawide);
     }
     else if (g_aspectRatio < WIDE_ASPECT_RATIO)
     {
-        auto& rAlignment = Config::UIAlignmentMode == EUIAlignmentMode::Edge
-            ? Narrow.Edge
-            : Narrow.Center;
-
-        // Remove all masked flags if the aspect ratio is below 16:9.
-        result &= ~((Narrow.Mask | rAlignment.Mask) & ~CSD_SPECIAL_FLAGS);
+        setAspectRatioFlags(Narrow);
     }
     else
     {
         // Remove all flags if the aspect ratio is 16:9.
-        result &= ~(result & ~CSD_SPECIAL_FLAGS);
-
+        result &= ~(result & ~CSD_RETAINED_SPECIAL_FLAGS);
         return result;
     }
 
-    if ((result & CSD_CHEVRON) != 0)
-    {
-        // Don't repeat main menu arrows at 16:9 or narrower.
-        if (g_aspectRatio <= WIDE_ASPECT_RATIO)
-            result &= ~(CSD_REPEAT_LEFT | CSD_REPEAT_RIGHT);
-    }
-    else if (Config::UIAlignmentMode == EUIAlignmentMode::Centre || BlackBar::IsVisible())
+    if (Config::UIAlignmentMode == EUIAlignmentMode::Centre || BlackBar::IsVisible())
     {
         if (g_aspectRatio > WIDE_ASPECT_RATIO && (result & CSD_ALIGN_IGNORE_PREFERENCE_H) == 0)
         {

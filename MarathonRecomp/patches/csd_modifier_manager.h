@@ -43,7 +43,9 @@ public:
     static void Add(const CsdModifier& in_rModifier);
     static bool Remove(const std::string_view in_key);
 
-    static CsdModifier* Find(uint32_t in_data);
+    static CsdModifier* FindTemplate(const std::string_view in_path);
+    static CsdModifier* FindModifier(const std::string_view in_path);
+    static CsdModifier* FindModifier(uint32_t in_data);
 
     static void DrawDebug();
 };
