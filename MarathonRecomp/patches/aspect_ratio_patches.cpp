@@ -603,6 +603,18 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         getVertex(br)->X = std::lerp(0.0f, std::max(getVertex(br)->X.get(), viewportWidth), pBaseVertexModifiers->Extend.BottomRight.X);
     }
 
+    if ((flags & CSD_EXTEND_UP) != 0)
+    {
+        getVertex(tl)->Y = std::lerp(viewportHeight, std::min(getVertex(tl)->Y.get(), 0.0f), pBaseVertexModifiers->Extend.TopLeft.Y);
+        getVertex(tr)->Y = std::lerp(viewportHeight, std::min(getVertex(tr)->Y.get(), 0.0f), pBaseVertexModifiers->Extend.TopLeft.Y);
+    }
+
+    if ((flags & CSD_EXTEND_DOWN) != 0)
+    {
+        getVertex(bl)->Y = std::lerp(0.0f, std::max(getVertex(bl)->Y.get(), viewportHeight), pBaseVertexModifiers->Extend.BottomRight.Y);
+        getVertex(br)->Y = std::lerp(0.0f, std::max(getVertex(br)->Y.get(), viewportHeight), pBaseVertexModifiers->Extend.BottomRight.Y);
+    }
+
     if ((flags & CSD_RADARMAP) != 0)
     {
         g_radarMapCoverWidth = width;
