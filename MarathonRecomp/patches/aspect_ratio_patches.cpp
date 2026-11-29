@@ -1679,10 +1679,9 @@ PPC_FUNC(sub_8262D868)
 {
     const auto pTextEntity = reinterpret_cast<TextEntityEx*>(base + ctx.r3.u32);
 
-    auto textModifier = pTextEntity->m_Modifier;
+    auto flags = pTextEntity->m_Modifier;
 
-    if (!App::s_isDrawUI || (textModifier & CSD_SKIP) != 0 ||
-        ((textModifier & CSD_LIFE_COUNTER) != 0 && Config::DisableLives))
+    if (!App::s_isDrawUI || (flags & CSD_SKIP) != 0 || ((flags & CSD_LIFE_COUNTER) != 0 && Config::DisableLives))
     {
         for (size_t i = 0; i < pTextEntity->m_TextVertexCount; i++)
             pTextEntity->m_pTextVertices[i].Color.A(0);
@@ -1693,10 +1692,10 @@ PPC_FUNC(sub_8262D868)
         return;
     }
 
-    auto x = pTextEntity->m_X;
-    auto y = pTextEntity->m_Y;
-    auto scaleX = pTextEntity->m_ScaleX;
-    auto scaleY = pTextEntity->m_ScaleY;
+    const auto x = pTextEntity->m_X;
+    const auto y = pTextEntity->m_Y;
+    const auto scaleX = pTextEntity->m_ScaleX;
+    const auto scaleY = pTextEntity->m_ScaleY;
 
     auto offsetX = 0.0f;
     auto offsetY = 0.0f;
@@ -1706,55 +1705,55 @@ PPC_FUNC(sub_8262D868)
     {
         if (g_aspectRatio > WIDE_ASPECT_RATIO)
         {
-            textModifier |= CSD_ALIGN_IGNORE_PREFERENCE_H;
+            flags |= CSD_ALIGN_IGNORE_PREFERENCE_H;
         }
         else if (g_aspectRatio < WIDE_ASPECT_RATIO)
         {
-            textModifier |= CSD_ALIGN_IGNORE_PREFERENCE_V;
+            flags |= CSD_ALIGN_IGNORE_PREFERENCE_V;
         }
     }
 
-    // Ensure subtitle text appears inside movie viewport.
-    if ((textModifier & CSD_EVENT) != 0)
+    // Ensure subtitle text appears inside event viewport.
+    if ((flags & CSD_EVENT) != 0)
     {
-        if (g_isMoviePlaying)
+        if (g_isMoviePlaying || Config::CutsceneAspectRatio == ECutsceneAspectRatio::Original)
         {
-            textModifier |= CSD_ALIGN_IGNORE_PREFERENCE_V;
+            flags |= (CSD_ALIGN_IGNORE_PREFERENCE_H | CSD_ALIGN_IGNORE_PREFERENCE_V);
         }
         else
         {
-            textModifier &= ~CSD_ALIGN_IGNORE_PREFERENCE_V;
+            flags &= ~(CSD_ALIGN_IGNORE_PREFERENCE_H | CSD_ALIGN_IGNORE_PREFERENCE_V);
         }
     }
 
-    if ((textModifier & CSD_ALIGN_IGNORE_PREFERENCE_H) != 0)
-        textModifier &= ~(CSD_ALIGN_LEFT | CSD_ALIGN_RIGHT);
+    if ((flags & CSD_ALIGN_IGNORE_PREFERENCE_H) != 0)
+        flags &= ~(CSD_ALIGN_LEFT | CSD_ALIGN_RIGHT);
 
-    if ((textModifier & CSD_ALIGN_IGNORE_PREFERENCE_V) != 0)
-        textModifier &= ~(CSD_ALIGN_TOP | CSD_ALIGN_BOTTOM);
+    if ((flags & CSD_ALIGN_IGNORE_PREFERENCE_V) != 0)
+        flags &= ~(CSD_ALIGN_TOP | CSD_ALIGN_BOTTOM);
 
-    if ((textModifier & CSD_ALIGN_RIGHT) != 0)
+    if ((flags & CSD_ALIGN_RIGHT) != 0)
         offsetX = g_aspectRatioOffsetX * 2.0f;
-    else if ((textModifier & CSD_ALIGN_LEFT) == 0)
+    else if ((flags & CSD_ALIGN_LEFT) == 0)
         offsetX = g_aspectRatioOffsetX;
 
-    if ((textModifier & CSD_ALIGN_BOTTOM) != 0)
+    if ((flags & CSD_ALIGN_BOTTOM) != 0)
         offsetY = g_aspectRatioOffsetY * 2.0f;
-    else if ((textModifier & CSD_ALIGN_TOP) == 0)
+    else if ((flags & CSD_ALIGN_TOP) == 0)
         offsetY = g_aspectRatioOffsetY;
 
     const auto fitScale = std::min((Video::s_viewportWidth / 1280.0f) / g_aspectRatioScale, 1.0f);
 
     scale *= fitScale;
 
-    if ((textModifier & CSD_ALIGN_RIGHT) != 0)
+    if ((flags & CSD_ALIGN_RIGHT) != 0)
         offsetX += 1280.0f * (1.0f - fitScale) * g_aspectRatioScale;
-    else if ((textModifier & CSD_ALIGN_LEFT) == 0)
+    else if ((flags & CSD_ALIGN_LEFT) == 0)
         offsetX += g_aspectRatioOffsetX + 640.0f * (1.0f - fitScale) * g_aspectRatioScale - g_aspectRatioOffsetX;
 
-    if ((textModifier & CSD_ALIGN_BOTTOM) != 0)
+    if ((flags & CSD_ALIGN_BOTTOM) != 0)
         offsetY += 720.0f * (1.0f - fitScale) * g_aspectRatioScale;
-    else if ((textModifier & CSD_ALIGN_TOP) == 0)
+    else if ((flags & CSD_ALIGN_TOP) == 0)
         offsetY += g_aspectRatioOffsetY + 360.0f * (1.0f - fitScale) * g_aspectRatioScale - g_aspectRatioOffsetY;
 
     pTextEntity->m_X = offsetX + pTextEntity->m_X * scale;

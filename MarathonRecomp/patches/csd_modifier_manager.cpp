@@ -2,6 +2,7 @@
 #include <os/logger.h>
 #include <patches/aspect_ratio_patches.h>
 #include <res/csd_modifiers.json.h>
+#include <ui/black_bar.h>
 #include <ui/imgui_utils.h>
 #include <user/config.h>
 #include <app.h>
@@ -625,8 +626,11 @@ void CsdModifierManager::DrawDebug()
     {
         if (ImGui::CollapsingHeader("Configuration", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            static std::array<const char*, 2> alignmentModes = { "Edge", "Center" };
-            ImGui::Combo("UI Alignment Mode", reinterpret_cast<int*>(&Config::UIAlignmentMode.Value), alignmentModes.data(), alignmentModes.size());
+            static std::array<const char*, 2> cutsceneAspectRatios = { "Original", "Unlocked" };
+            ImGui::Combo("Cutscene Aspect Ratio", reinterpret_cast<int*>(&Config::CutsceneAspectRatio.Value), cutsceneAspectRatios.data(), cutsceneAspectRatios.size());
+
+            static std::array<const char*, 2> uiAlignmentModes = { "Edge", "Center" };
+            ImGui::Combo("UI Alignment Mode", reinterpret_cast<int*>(&Config::UIAlignmentMode.Value), uiAlignmentModes.data(), uiAlignmentModes.size());
 
             ImGui::Checkbox("Disable Lives", &Config::DisableLives.Value);
         }
@@ -671,6 +675,23 @@ void CsdModifierManager::DrawDebug()
             }
         }
 
+        static bool blackBarsEnabled{};
+        static bool blackBarsEdgeFade{};
+        static float blackBarsMargin{};
+
+        if (ImGui::CollapsingHeader("Black Bars", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::Checkbox("Enabled", &blackBarsEnabled);
+            ImGui::Checkbox("Edge Fade", &blackBarsEdgeFade);
+            ImGui::DragFloat("Margin", &blackBarsMargin);
+        }
+
+        if (blackBarsEnabled)
+        {
+            BlackBar::Show(blackBarsEdgeFade);
+            BlackBar::SetBorderMargin(Scale(blackBarsMargin, true));
+        }
+
         if (ImGui::CollapsingHeader("Modifiers", ImGuiTreeNodeFlags_DefaultOpen))
         {
             static size_t totalModifierSize{};
@@ -698,20 +719,25 @@ void CsdModifierManager::DrawDebug()
                 }
             }
 
-            if (ImGui::BeginTable("##Diagnostics", 2))
+            if (ImGui::TreeNodeEx("Diagnostics", ImGuiTreeNodeFlags_DefaultOpen))
             {
-                size_t projectsLength{};
+                if (ImGui::BeginTable("##Diagnostics", 2))
+                {
+                    size_t projectsLength{};
 
-                for (const auto& [rProject, rSize] : g_Projects)
-                    projectsLength += rSize + sizeof(Chao::CSD::Project);
+                    for (const auto& [rProject, rSize] : g_Projects)
+                        projectsLength += rSize + sizeof(Chao::CSD::Project);
 
-                IMGUI_GENERIC_ROW("Total Modifiers", "%zu (%.2f KiB)", g_Modifiers.size(), static_cast<double>(totalModifierSize / 1024.0));
-                IMGUI_GENERIC_ROW("Active Modifiers", "%zu (%.2f KiB)", activeModifierCount, static_cast<double>(activeModifierSize / 1024.0));
-                IMGUI_GENERIC_ROW("Templates", "%zu (%.2f KiB)", g_Templates.size(), static_cast<double>(totalTemplateSize / 1024.0));
-                IMGUI_GENERIC_ROW("Projects", "%zu (%.2f KiB)", g_Projects.size(), static_cast<double>(projectsLength / 1024.0));
-                IMGUI_GENERIC_ROW("Nodes", "%zu", g_Paths.size());
+                    IMGUI_GENERIC_ROW("Total Modifiers", "%zu (%.2f KiB)", g_Modifiers.size(), static_cast<double>(totalModifierSize / 1024.0));
+                    IMGUI_GENERIC_ROW("Active Modifiers", "%zu (%.2f KiB)", activeModifierCount, static_cast<double>(activeModifierSize / 1024.0));
+                    IMGUI_GENERIC_ROW("Templates", "%zu (%.2f KiB)", g_Templates.size(), static_cast<double>(totalTemplateSize / 1024.0));
+                    IMGUI_GENERIC_ROW("Projects", "%zu (%.2f KiB)", g_Projects.size(), static_cast<double>(projectsLength / 1024.0));
+                    IMGUI_GENERIC_ROW("Nodes", "%zu", g_Paths.size());
 
-                ImGui::EndTable();
+                    ImGui::EndTable();
+                }
+
+                ImGui::TreePop();
             }
 
             activeModifierCount = 0;
