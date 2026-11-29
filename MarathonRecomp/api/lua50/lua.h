@@ -125,6 +125,8 @@ namespace lua50
         return GuestToHostFunction<lua_State*>(sub_825D5140, L);
     }
 
+    // lua_CFunction lua_atpanic(lua_State* L, lua_CFunction panicf)
+
     // Basic stack manipulation
 
     inline int lua_gettop(lua_State* L)
@@ -199,6 +201,8 @@ namespace lua50
         return GuestToHostFunction<const char*>(sub_825D53A0, L, tp);
     }
 
+    // int lua_equal(lua_State* L, int idx1, int idx2)
+
     inline int lua_rawequal(lua_State* L, int idx1, int idx2)
     {
         return GuestToHostFunction<int>(sub_825D54F8, L, idx1, idx2);
@@ -228,6 +232,8 @@ namespace lua50
     {
         return GuestToHostFunction<size_t>(sub_825D5700, L, idx);
     }
+
+    // lua_CFunction lua_tocfunction(lua_State* L, int idx)
 
     inline void* lua_touserdata(lua_State* L, int idx)
     {
@@ -266,10 +272,8 @@ namespace lua50
         return GuestToHostFunction<void>(sub_825D5918, L, s);
     }
 
-    inline const char* lua_pushvfstring(lua_State* L, const char* fmt, va_list argp)
-    {
-        return GuestToHostFunction<const char*>(sub_825D5968, L, fmt, argp);
-    }
+    // const char* lua_pushvfstring(lua_State* L, const char* fmt, va_list argp)
+    // const char* lua_pushfstring (lua_State* L, const char* fmt, ...)
 
     inline void lua_pushcclosure(lua_State* L, lua_CFunction fn, int n)
     {
@@ -362,10 +366,14 @@ namespace lua50
         return GuestToHostFunction<int>(sub_825D5FE0, L, nargs, nresults, errfunc);
     }
 
+    // int lua_cpcall(lua_State* L, lua_CFunction func, void* ud)
+
     inline int lua_load(lua_State* L, lua_Chunkreader func, void* dt, const char* chunkname)
     {
         return GuestToHostFunction<int>(sub_825D6070, L, func, dt, chunkname);
     }
+
+    // int lua_dump(lua_State* L, lua_Chunkwriter writer, void* data)
 
     // Coroutine functions
 
@@ -398,6 +406,8 @@ namespace lua50
 
     // Miscellaneous functions
 
+    // const char* lua_version(void)
+
     inline int lua_error(lua_State* L)
     {
         return GuestToHostFunction<int>(sub_825D6138, L);
@@ -422,4 +432,14 @@ namespace lua50
     inline int lua_getinfo(lua_State* L, const char* what, lua_Debug* ar) {
         return GuestToHostFunction<int>(sub_825E0840, L, what, ar);
     }
+
+    // const char* lua_getlocal(lua_State* L, const lua_Debug* ar, int n)
+    // const char* lua_setlocal(lua_State* L, const lua_Debug* ar, int n)
+    // const char* lua_getupvalue(lua_State* L, int funcindex, int n)
+    // const char* lua_setupvalue(lua_State* L, int funcindex, int n)
+
+    // int lua_sethook(lua_State* L, lua_Hook func, int mask, int count)
+    // lua_Hook lua_gethook(lua_State* L)
+    // int lua_gethookmask(lua_State* L)
+    // int lua_gethookcount(lua_State* L)
 }
