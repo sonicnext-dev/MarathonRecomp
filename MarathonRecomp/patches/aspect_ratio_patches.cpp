@@ -14,17 +14,17 @@
 #include <user/config.h>
 #include <app.h>
 
-static float g_aspectRatio;
-static float g_aspectRatioOffsetX;
-static float g_aspectRatioOffsetY;
-static float g_aspectRatioMultiplayerOffsetX;
-static float g_aspectRatioScale;
-static float g_aspectRatioGameplayScale;
-static float g_aspectRatioNarrowScale;
-static float g_aspectRatioNarrowMargin;
-static float g_horzCentre;
-static float g_vertCentre;
-static float g_radarMapScale;
+float g_aspectRatio{};
+float g_aspectRatioOffsetX{};
+float g_aspectRatioOffsetY{};
+float g_aspectRatioMultiplayerOffsetX{};
+float g_aspectRatioScale{};
+float g_aspectRatioGameplayScale{};
+float g_aspectRatioNarrowScale{};
+float g_aspectRatioNarrowMargin{};
+float g_horzCentre{};
+float g_vertCentre{};
+float g_radarMapScale{};
 
 constexpr float CHEVRON_INTRO_DURATION = 0.083f;
 constexpr float CHEVRON_OUTRO_DURATION = 2.01666666666667f;
@@ -38,7 +38,7 @@ static CsdModifier* g_pCastModifier{};
 static float g_fontPictureWidth{};
 static float g_fontPictureHeight{};
 
-static std::array<float, 8> g_csdCorners{};
+std::array<float, 8> g_csdCorners{};
 static bool g_csdCornerExtract{};
 
 static float g_radarMapX{};

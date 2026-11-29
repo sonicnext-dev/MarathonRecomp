@@ -205,12 +205,12 @@ CsdModifierManager::Status CsdModifierManager::Read(const nlohmann::json& in_rRe
 
             if (rModifier.contains("Template"))
             {
-                const std::string_view templatePath = rModifier["Template"];
+                const auto& rTemplatePath = rModifier["Template"].get_ref<const std::string&>();
 
-                if (const auto pTemplate = FindTemplate(templatePath))
+                if (const auto pTemplate = FindTemplate(rTemplatePath))
                     modifier = *pTemplate;
 
-                modifier.TemplatePath = templatePath;
+                modifier.TemplatePath = rTemplatePath;
             }
 
             if (!modifier.Read(rModifier))
@@ -360,8 +360,7 @@ CsdModifier* CsdModifierManager::FindModifier(uint32_t in_data)
     return nullptr;
 }
 
-template <typename T>
-static bool CreateFlagsTable(const std::string_view in_id, const std::map<T, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
+static bool CreateFlagsTable(const std::string_view in_id, const std::map<uint64_t, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
 {
     const auto tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
     const auto result = ImGui::BeginTable(in_id.data(), in_rNameMap.size() + 1, tableFlags, in_rSize);
@@ -380,8 +379,7 @@ static bool CreateFlagsTable(const std::string_view in_id, const std::map<T, con
     return result;
 }
 
-template <typename T>
-static void CreateFlagsRow(const char* in_pLabel, T* in_pFlags, const std::map<T, const char*>& in_rNameMap)
+static void CreateFlagsRow(const char* in_pLabel, uint64_t* in_pFlags, const std::map<uint64_t, const char*>& in_rNameMap)
 {
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
@@ -390,10 +388,15 @@ static void CreateFlagsRow(const char* in_pLabel, T* in_pFlags, const std::map<T
 
     for (const auto& [rFlag, rName] : in_rNameMap)
     {
+        // ImU64 isn't compatible with uint64_t on Linux.
+        auto flags = static_cast<ImU64>(*in_pFlags);
+
         ImGui::TableNextColumn();
         ImGui::PushID(std::format("{}##{}", in_pLabel, rName).c_str());
-        ImGui::CheckboxFlags("", in_pFlags, rFlag);
+        ImGui::CheckboxFlags("", &flags, static_cast<ImU64>(rFlag));
         ImGui::PopID();
+
+        *in_pFlags = flags;
     }
 }
 
@@ -441,8 +444,7 @@ static void DragRGBAF32(const char* in_pLabel, Sonicteam::SoX::RGBAF32* in_pColo
     ImGui::PopID();
 }
 
-template <typename T>
-static void DrawFlagsNode(const char* in_pLabel, T* in_pFlags, const std::map<T, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
+static void DrawFlagsNode(const char* in_pLabel, uint64_t* in_pFlags, const std::map<uint64_t, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
 {
     if (ImGui::TreeNode(in_pLabel))
     {
