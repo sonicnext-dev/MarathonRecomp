@@ -23,10 +23,10 @@ std::map<uint64_t, const char*> g_CsdFlagsNames =
     { CSD_REPEAT_UP, "CSD_REPEAT_UP" },
     { CSD_REPEAT_DOWN, "CSD_REPEAT_DOWN" },
     { CSD_CORNER_EXTRACT, "CSD_CORNER_EXTRACT" },
-    { CSD_STORE_CORNER_LEFT, "CSD_STORE_CORNER_LEFT" },
-    { CSD_STORE_CORNER_RIGHT, "CSD_STORE_CORNER_RIGHT" },
-    { CSD_OFFSET_SCALE_LEFT, "CSD_OFFSET_SCALE_LEFT" },
-    { CSD_OFFSET_SCALE_RIGHT, "CSD_OFFSET_SCALE_RIGHT" },
+    { CSD_STORE_CORNER_TOP_LEFT, "CSD_STORE_CORNER_TOP_LEFT" },
+    { CSD_STORE_CORNER_BOTTOM_RIGHT, "CSD_STORE_CORNER_BOTTOM_RIGHT" },
+    { CSD_OFFSET_SCALE_TOP_LEFT, "CSD_OFFSET_SCALE_TOP_LEFT" },
+    { CSD_OFFSET_SCALE_BOTTOM_RIGHT, "CSD_OFFSET_SCALE_BOTTOM_RIGHT" },
     { CSD_POSITION_MODIFIER, "CSD_POSITION_MODIFIER" },
     { CSD_UV_MODIFIER, "CSD_UV_MODIFIER" },
     { CSD_COLOR_MODIFIER, "CSD_COLOR_MODIFIER" },
@@ -343,6 +343,12 @@ bool CsdAlignmentModifierGroup::Read(const nlohmann::json& in_rReader)
             Center.Read(in_rReader["Center"]);
     }
 
+    if (in_rReader.contains("CornerMax"))
+        CornerMax = in_rReader["CornerMax"];
+
+    if (in_rReader.contains("CornerIndex"))
+        CornerIndex = std::clamp(size_t(in_rReader["CornerIndex"]), size_t(0), g_csdCorners.size());
+
     return true;
 }
 
@@ -364,6 +370,12 @@ bool CsdAlignmentModifierGroup::Write(nlohmann::json& in_rWriter)
             Center.Write(in_rWriter["Center"]);
     }
 
+    if (CornerMax)
+        in_rWriter["CornerMax"] = CornerMax;
+
+    if (CornerIndex)
+        in_rWriter["CornerIndex"] = CornerIndex;
+
     return true;
 }
 
@@ -377,12 +389,6 @@ bool CsdModifier::Read(const nlohmann::json& in_rReader)
     if (in_rReader.contains("Narrow"))
         Narrow.Read(in_rReader["Narrow"]);
 
-    if (in_rReader.contains("CornerMax"))
-        CornerMax = in_rReader["CornerMax"];
-
-    if (in_rReader.contains("CornerIndex"))
-        CornerIndex = std::clamp(size_t(in_rReader["CornerIndex"]), size_t(0), g_csdCorners.size());
-
     return true;
 }
 
@@ -392,12 +398,6 @@ bool CsdModifier::Write(nlohmann::json& in_rWriter)
 
     Ultrawide.Write(in_rWriter["Ultrawide"]);
     Narrow.Write(in_rWriter["Narrow"]);
-
-    if (CornerMax)
-        in_rWriter["CornerMax"] = CornerMax;
-
-    if (CornerIndex)
-        in_rWriter["CornerIndex"] = CornerIndex;
 
     return true;
 }

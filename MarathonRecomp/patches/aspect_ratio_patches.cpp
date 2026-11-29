@@ -214,9 +214,9 @@ PPC_FUNC(sub_828C8F60)
 
         pScene->FPS = ((flags & CSD_SCENE_DISABLE_MOTION) != 0) ? 0 : 60;
 
-        if (g_aspectRatio > WIDE_ASPECT_RATIO)
+        if (g_aspectRatio != WIDE_ASPECT_RATIO)
         {
-            if ((flags & (CSD_OFFSET_SCALE_LEFT | CSD_OFFSET_SCALE_RIGHT | CSD_CORNER_EXTRACT)) != 0)
+            if ((flags & (CSD_CORNER_EXTRACT | CSD_OFFSET_SCALE_TOP_LEFT | CSD_OFFSET_SCALE_BOTTOM_RIGHT)) != 0)
             {
                 auto r3 = ctx.r3;
                 auto r4 = ctx.r4;
@@ -388,18 +388,38 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
         }
     }
 
-    if (g_aspectRatio > WIDE_ASPECT_RATIO && in_pModifier->CornerMax)
-    {
-        const auto corner = g_csdCorners[in_pModifier->CornerIndex];
+    const auto cornerMax = g_aspectRatio > WIDE_ASPECT_RATIO
+        ? in_pModifier->Ultrawide.CornerMax
+        : in_pModifier->Narrow.CornerMax;
 
-        if ((in_flags & CSD_OFFSET_SCALE_LEFT) != 0)
+    if (cornerMax)
+    {
+        const auto corner = g_aspectRatio > WIDE_ASPECT_RATIO
+            ? g_csdCorners[in_pModifier->Ultrawide.CornerIndex]
+            : g_csdCorners[in_pModifier->Narrow.CornerIndex];
+
+        // Offset transform by progress of current corner to corner max.
+        if ((in_flags & CSD_OFFSET_SCALE_TOP_LEFT) != 0)
         {
-            // Offset X by progress of current corner to corner max.
-            result.Offset.X *= corner / in_pModifier->CornerMax;
+            if (g_aspectRatio > WIDE_ASPECT_RATIO)
+            {
+                result.Offset.X *= corner / cornerMax;
+            }
+            else if (g_aspectRatio < WIDE_ASPECT_RATIO)
+            {
+                result.Offset.Y *= corner / cornerMax;
+            }
         }
-        else if ((in_flags & CSD_OFFSET_SCALE_RIGHT) != 0)
+        else if ((in_flags & CSD_OFFSET_SCALE_BOTTOM_RIGHT) != 0)
         {
-            result.Offset.X = viewportWidth - (viewportWidth - result.Offset.X) * (1280.0f - corner) / (1280.0f - in_pModifier->CornerMax);
+            if (g_aspectRatio > WIDE_ASPECT_RATIO)
+            {
+                result.Offset.X = viewportWidth - (viewportWidth - result.Offset.X) * (1280.0f - corner) / (1280.0f - cornerMax);
+            }
+            else if (g_aspectRatio < WIDE_ASPECT_RATIO)
+            {
+                result.Offset.Y += (corner - cornerMax) * (viewportHeight / 360.0f);
+            }
         }
     }
 
@@ -446,10 +466,19 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
     if (g_csdCornerExtract)
     {
-        if ((flags & (CSD_STORE_CORNER_LEFT | CSD_STORE_CORNER_RIGHT)) != 0)
+        if ((flags & (CSD_STORE_CORNER_TOP_LEFT | CSD_STORE_CORNER_BOTTOM_RIGHT)) != 0)
         {
-            uint32_t vertexIndex = ((flags & CSD_STORE_CORNER_LEFT) != 0) ? 0 : 3;
-            g_csdCorners[pModifier->CornerIndex] = *reinterpret_cast<be<float>*>(base + ctx.r4.u32 + vertexIndex * stride);
+            const auto vertexIndex = ((flags & CSD_STORE_CORNER_TOP_LEFT) != 0) ? 0 : 3;
+            const auto pVertex = reinterpret_cast<Chao::CSD::Vertex*>(base + ctx.r4.u32 + vertexIndex * stride);
+
+            if (g_aspectRatio > WIDE_ASPECT_RATIO)
+            {
+                g_csdCorners[pModifier->Ultrawide.CornerIndex] = pVertex->X;
+            }
+            else if (g_aspectRatio < WIDE_ASPECT_RATIO)
+            {
+                g_csdCorners[pModifier->Narrow.CornerIndex] = pVertex->Y;
+            }
         }
 
         return;

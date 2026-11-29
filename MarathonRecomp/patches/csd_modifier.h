@@ -39,11 +39,10 @@ enum CsdFlags : uint64_t
     CSD_REPEAT_ALL = CSD_REPEAT_H | CSD_REPEAT_V,
 
     CSD_CORNER_EXTRACT = (1 << 16),
-    CSD_STORE_CORNER_LEFT = (1 << 17),
-    CSD_STORE_CORNER_RIGHT = (1 << 18),
-
-    CSD_OFFSET_SCALE_LEFT = (1 << 19),
-    CSD_OFFSET_SCALE_RIGHT = (1 << 20),
+    CSD_STORE_CORNER_TOP_LEFT = (1 << 17),
+    CSD_STORE_CORNER_BOTTOM_RIGHT = (1 << 18),
+    CSD_OFFSET_SCALE_TOP_LEFT = (1 << 19),
+    CSD_OFFSET_SCALE_BOTTOM_RIGHT = (1 << 20),
 
     CSD_POSITION_MODIFIER = (1 << 21),
     CSD_UV_MODIFIER = (1 << 22),
@@ -299,17 +298,28 @@ public:
     CsdAlignmentModifier Edge{};
     CsdAlignmentModifier Center{};
 
+    float CornerMax{};
+    int CornerIndex{};
+
     virtual bool Read(const nlohmann::json& in_rReader) override;
     virtual bool Write(nlohmann::json& in_rWriter) override;
 
     bool IsDefault() const
     {
-        return Flags == 0 && Edge.IsDefault() && Center.IsDefault();
+        return Flags == 0 &&
+               Edge.IsDefault() &&
+               Center.IsDefault() &&
+               CornerMax != 0 &&
+               CornerIndex != 0;
     }
 
     bool operator==(const CsdAlignmentModifierGroup& in_rOther) const
     {
-        return Flags == in_rOther.Flags && Edge == in_rOther.Edge && Center == in_rOther.Center;
+        return Flags == in_rOther.Flags &&
+               Edge == in_rOther.Edge &&
+               Center == in_rOther.Center &&
+               CornerMax == in_rOther.CornerMax &&
+               CornerIndex == in_rOther.CornerIndex;
     }
 };
 
@@ -323,9 +333,6 @@ public:
 
     CsdAlignmentModifierGroup Ultrawide{};
     CsdAlignmentModifierGroup Narrow{};
-
-    float CornerMax{};
-    int CornerIndex{};
 
     virtual bool Read(const nlohmann::json& in_rReader) override;
     virtual bool Write(nlohmann::json& in_rWriter) override;
@@ -358,8 +365,6 @@ public:
                TemplatePath == in_rOther.TemplatePath &&
                Flags == in_rOther.Flags &&
                Ultrawide == in_rOther.Ultrawide &&
-               Narrow == in_rOther.Narrow &&
-               CornerMax == in_rOther.CornerMax &&
-               CornerIndex == in_rOther.CornerIndex;
+               Narrow == in_rOther.Narrow;
     }
 };

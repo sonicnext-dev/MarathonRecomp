@@ -7,10 +7,11 @@
             "Flags": ["CSD_ALIGN_TOP"],
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_UP", "CSD_UV_MODIFIER"],
+                    "Flags":  ["CSD_REPEAT_UP", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_UV_MODIFIER"],
                     "Base":   { "TL": { "V": 0.02 }, "TR": { "V": 0.02 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_UP", "CSD_FLIP_V"], "TL": { "V": -0.12 }, "TR": { "V": -0.12 } }
-                }
+                },
+                "CornerMax": 130.0
             }
         },
         "battle_result/plate/plate_ue/plate_center": {
@@ -22,20 +23,23 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_UP", "CSD_UV_MODIFIER"],
+                    "Flags":  ["CSD_REPEAT_UP", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_UV_MODIFIER"],
                     "Base":   { "TL": { "V": 0.02 }, "TR": { "V": 0.02 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_UP", "CSD_FLIP_V"], "TL": { "V": -0.12 }, "TR": { "V": -0.12 } }
-                }
+                },
+                "CornerMax": 130.0
             }
         },
         "battle_result/plate/plate_sita/plate_side": {
             "Flags": ["CSD_ALIGN_BOTTOM"],
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_DOWN", "CSD_UV_MODIFIER"],
+                    "Flags":  ["CSD_REPEAT_DOWN", "CSD_OFFSET_SCALE_BOTTOM_RIGHT", "CSD_UV_MODIFIER"],
                     "Base":   { "BL": { "V": 0.02 }, "BR": { "V": 0.02 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_DOWN", "CSD_FLIP_V"], "BL": { "V": -0.12 }, "BR": { "V": -0.12 } }
-                }
+                },
+                "CornerMax": 590.0,
+                "CornerIndex": 1
             }
         },
         "battle_result/plate/plate_sita/plate_center": {
@@ -47,10 +51,12 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags": ["CSD_REPEAT_DOWN", "CSD_UV_MODIFIER"],
+                    "Flags": ["CSD_REPEAT_DOWN", "CSD_OFFSET_SCALE_BOTTOM_RIGHT", "CSD_UV_MODIFIER"],
                     "Base":   { "BL": { "V": 0.02 }, "BR": { "V": 0.02 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_DOWN", "CSD_FLIP_V"], "BL": { "V": -0.12 }, "BR": { "V": -0.12 } }
-                }
+                },
+                "CornerMax": 590.0,
+                "CornerIndex": 1
             }
         },
 
@@ -85,10 +91,11 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_UP"],
+                    "Flags":  ["CSD_REPEAT_UP", "CSD_OFFSET_SCALE_TOP_LEFT"],
                     "Base":   { "TL": { "V": 0.01 }, "TR": { "V": 0.01 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_UP"], "BL": { "V": -0.07 }, "BR": { "U": -0.02, "V": -0.07 } }
-                }
+                },
+                "CornerMax": 97.5
             }
         },
         "result/title_plate/plate_ue/plate_ue_r": {
@@ -105,10 +112,11 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_UP"],
+                    "Flags":  ["CSD_REPEAT_UP", "CSD_OFFSET_SCALE_TOP_LEFT"],
                     "Base":   { "TL": { "V": 0.01 }, "TR": { "V": 0.01 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_UP"], "BL": { "V": -0.07 }, "BR": { "U": -0.02, "V": -0.07 } }
-                }
+                },
+                "CornerMax": 97.5
             }
         },
         "result/title_plate/plate_sita/plate_sita_l": {
@@ -125,10 +133,12 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_DOWN"],
+                    "Flags":  ["CSD_REPEAT_DOWN", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"],
                     "Base":   { "TL": { "V": 0.01 }, "TR": { "V": 0.01 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_DOWN"], "BL": { "V": -0.07 }, "BR": { "V": -0.07 } }
-                }
+                },
+                "CornerMax": 757.499939,
+                "CornerIndex": 1
             }
         },
         "result/title_plate/plate_sita/plate_sita_r": {
@@ -146,10 +156,12 @@
             },
             "Narrow": {
                 "Center": {
-                    "Flags":  ["CSD_REPEAT_DOWN"],
+                    "Flags":  ["CSD_REPEAT_DOWN", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"],
                     "Base":   { "TL": { "V": 0.01 }, "TR": { "V": 0.01 } },
                     "Repeat": { "Flags": ["CSD_EXTEND_DOWN"], "BL": { "V": -0.07 }, "BR": { "V": -0.07 } }
-                }
+                },
+                "CornerMax": 757.499939,
+                "CornerIndex": 1
             }
         }
     },
@@ -160,7 +172,15 @@
         "sprite/audio/audio/pod/pod/Cast_1086": { "Flags": ["CSD_POD_CLONE"] },
         "sprite/audio/audio/pod/pod/Cast_1088": { "Flags": ["CSD_EXTEND_RIGHT"] },
         
-        "sprite/background/background/mainmenu_back":               { "Flags": ["CSD_STRETCH_H"] },
+        "sprite/background/background/mainmenu_back": {
+            "Flags": ["CSD_STRETCH_H"],
+            "Narrow": {
+                "Flags": ["CSD_POSITION_MODIFIER"],
+                "Any": {
+                    "Base": { "TL": { "Y": -15.0 }, "BL": { "Y": 40.0 }, "TR": { "Y": -15.0 }, "BR": { "Y": 40.0 } }
+                }
+            }
+        },
         "sprite/background/background/main_menu":                   { "Ultrawide": { "Flags": ["CSD_SCENE_DISABLE_MOTION"] } },
         "sprite/background/background/main_menu/main_menu1/yaji1":  { "Flags": ["CSD_CHEVRON"], "Ultrawide": { "Flags": ["CSD_SKIP"] } },
         "sprite/background/background/main_menu/main_menu1/yaji2":  { "Flags": ["CSD_CHEVRON"], "Ultrawide": { "Flags": ["CSD_SKIP"] } },
@@ -210,12 +230,16 @@
         "sprite/battledisplay_2p/custom_level1":    { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_MULTIPLAYER"] },
         "sprite/battledisplay_2p/custom_bar_anime": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_MULTIPLAYER"] },
         
-        "sprite/battle_result/battle_result/congratulations": { "Flags": ["CSD_ALIGN_TOP"] },
+        "sprite/battle_result/battle_result/congratulations":       { "Flags": ["CSD_ALIGN_TOP"] },
+        "sprite/battle_result/battle_result/plate":                 { "Flags": ["CSD_CORNER_EXTRACT"] },
         "sprite/battle_result/battle_result/plate/plate_ue/plate1": {
             "Template": "battle_result/plate/plate_ue/plate_side",
             "Ultrawide": {
                 "Edge":   { "Flags": ["CSD_ALIGN_LEFT"] },
                 "Center": { "Flags": ["CSD_EXTEND_LEFT"] }
+            },
+            "Narrow": {
+                "Flags": ["CSD_STORE_CORNER_BOTTOM_RIGHT"]
             }
         },
         "sprite/battle_result/battle_result/plate/plate_ue/plate2": {
@@ -237,6 +261,10 @@
             "Ultrawide": {
                 "Edge":   { "Flags": ["CSD_ALIGN_LEFT"] },
                 "Center": { "Flags": ["CSD_EXTEND_LEFT"] }
+            },
+            "Narrow": {
+                "Flags": ["CSD_STORE_CORNER_TOP_LEFT"],
+                "CornerIndex": 1
             }
         },
         "sprite/battle_result/battle_result/plate/plate_sita/plate6": {
@@ -339,9 +367,9 @@
         "sprite/loading/loading/Scene_0000":            { "Flags": ["CSD_CORNER_EXTRACT"] },
         "sprite/loading/loading/Scene_0000/Loading":    { "Flags": ["CSD_ALIGN_BOTTOM"], "Narrow": { "Flags": ["CSD_ALIGN_RIGHT"] } },
         "sprite/loading/loading/Scene_0000/Loading_02": { "Flags": ["CSD_ALIGN_BOTTOM"], "Narrow": { "Flags": ["CSD_ALIGN_RIGHT"] } },
-        "sprite/loading/loading/Scene_0000/arrow_01":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_STORE_CORNER_RIGHT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 1281.013 },
-        "sprite/loading/loading/Scene_0000/arrow_02":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 1281.013 },
-        "sprite/loading/loading/Scene_0000/arrow_03":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 1281.013 },
+        "sprite/loading/loading/Scene_0000/arrow_01":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_STORE_CORNER_BOTTOM_RIGHT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 1281.013 } },
+        "sprite/loading/loading/Scene_0000/arrow_02":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 1281.013 } },
+        "sprite/loading/loading/Scene_0000/arrow_03":   { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT", "CSD_ALIGN_IGNORE_PREFERENCE_H", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 1281.013 } },
         
         "sprite/maindisplay/power":            { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT"] },
         "sprite/maindisplay/custom_bar_anime": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT"] },
@@ -398,7 +426,7 @@
                 "Flags": ["CSD_EXTEND_RIGHT"]
             },
             "Narrow": {
-                "Flags": ["CSD_REPEAT_UP", "CSD_POSITION_MODIFIER", "CSD_UV_MODIFIER"],
+                "Flags": ["CSD_REPEAT_UP", "CSD_STORE_CORNER_BOTTOM_RIGHT", "CSD_POSITION_MODIFIER", "CSD_UV_MODIFIER"],
                 "Any": {
                     "Base":   { "Offset": { "Y": 4.0, "V": 0.0045 } },
                     "Repeat": { "Flags": ["CSD_FLIP_V"] }
@@ -470,12 +498,12 @@
         "sprite/radarmap_cover/radarmap_cover/Scene_0000/radarmap_cover": {
             "Flags": ["CSD_ALIGN_TOP", "CSD_ALIGN_RIGHT", "CSD_RADARMAP"],
             "Ultrawide": {
-                "Center": { "Flags": ["CSD_STORE_CORNER_LEFT", "CSD_OFFSET_SCALE_RIGHT"] }
-            },
-            "CornerMax": 912.5
+                "Center": { "Flags": ["CSD_STORE_CORNER_TOP_LEFT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"] },
+                "CornerMax": 912.5
+            }
         },
         
-        "sprite/result/result/title_plate/plate_ue":                                                                       { "Flags": ["CSD_ALIGN_TOP"] },
+        "sprite/result/result/title_plate":                                                                                { "Flags": ["CSD_CORNER_EXTRACT"] },
         "sprite/result/result/title_plate/plate_ue/plate_ue_kage_l": {
             "Template": "result/title_plate/plate_ue/plate_ue_l",
             "Narrow": {
@@ -493,7 +521,12 @@
                 }
             }
         },
-        "sprite/result/result/title_plate/plate_ue/plate_ue_plate_l":                                                      { "Template": "result/title_plate/plate_ue/plate_ue_l" },
+        "sprite/result/result/title_plate/plate_ue/plate_ue_plate_l": {
+            "Template": "result/title_plate/plate_ue/plate_ue_l",
+            "Narrow": {
+                "Flags": ["CSD_STORE_CORNER_BOTTOM_RIGHT"]
+            }
+        },
         "sprite/result/result/title_plate/plate_ue/plate_ue_plate_r":                                                      { "Template": "result/title_plate/plate_ue/plate_ue_r" },
         "sprite/result/result/title_plate/plate_sita":                                                                     { "Flags": ["CSD_ALIGN_BOTTOM"] },
         "sprite/result/result/title_plate/plate_sita/plate_sita_kage_l":                                                   { "Template": "result/title_plate/plate_sita/plate_sita_l" },
@@ -506,33 +539,46 @@
                 }
             }
         },
-        "sprite/result/result/title_plate/plate_sita/plate_sita_plate_l":                                                  { "Template": "result/title_plate/plate_sita/plate_sita_l" },
+        "sprite/result/result/title_plate/plate_sita/plate_sita_plate_l": {
+            "Template": "result/title_plate/plate_sita/plate_sita_l",
+            "Narrow": {
+                "Flags": ["CSD_STORE_CORNER_TOP_LEFT"],
+                "CornerIndex": 1
+            }
+        },
         "sprite/result/result/title_plate/plate_sita/plate_sita_plate_r":                                                  { "Template": "result/title_plate/plate_sita/plate_sita_r" },
-        "sprite/result/result/title_plate/result_title/result_title_ob":                                                   { "Flags": ["CSD_ALIGN_TOP"] },
+        "sprite/result/result/title_plate/result_title/result_title_ob": {
+            "Flags": ["CSD_ALIGN_TOP"],
+            "Narrow": {
+                "Flags": ["CSD_STORE_CORNER_BOTTOM_RIGHT", "CSD_OFFSET_SCALE_TOP_LEFT"],
+                "CornerMax": 127.0,
+                "CornerIndex": 2
+            }
+        },
         "sprite/result/result/result":                                                                                     { "Flags": ["CSD_CORNER_EXTRACT"] },
-        "sprite/result/result/result/parts_anime_result/score/score_plate_kage":                                           { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0 },
-        "sprite/result/result/result/parts_anime_result/score/score_plate":                                                { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 528.0 },
-        "sprite/result/result/result/parts_anime_result/score/score_plate/score_text":                                     { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0 },
-        "sprite/result/result/result/parts_anime_result/score/score_plate/score_plate_title":                              { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0 },
-        "sprite/result/result/result/parts_anime_result/time/time_plate_kage":                                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 1 },
-        "sprite/result/result/result/parts_anime_result/time/time_plate":                                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 528.0, "CornerIndex": 1 },
-        "sprite/result/result/result/parts_anime_result/time/time_plate/time_text":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 1 },
-        "sprite/result/result/result/parts_anime_result/time/time_plate/time_plate_title":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 1 },
-        "sprite/result/result/result/parts_anime_result/ring/ring_plare_kage":                                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 2 },
-        "sprite/result/result/result/parts_anime_result/ring/ring_plate":                                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 528.0, "CornerIndex": 2 },
-        "sprite/result/result/result/parts_anime_result/ring/ring_plate/ring_text":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 2 },
-        "sprite/result/result/result/parts_anime_result/ring/ring_plate/ring_title":                                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 2 },
-        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_kage":                                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 3 },
-        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate":                                      { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 528.0, "CornerIndex": 3 },
-        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate/timebonus_text":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 3 },
-        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate/time_bonus_plate_title":               { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 3 },
-        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate_kage":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 4 },
-        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate":                                      { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 528.0, "CornerIndex": 4 },
-        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate/ringbonus_text":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 4 },
-        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate/ring_bonus_plate_title":               { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 528.0, "CornerIndex": 4 },
-        "sprite/result/result/result/parts_anime_result/amiplate/ami_plate_kage":                                          { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerIndex": 5 },
+        "sprite/result/result/result/parts_anime_result/score/score_plate_kage":                                           { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0 } },
+        "sprite/result/result/result/parts_anime_result/score/score_plate":                                                { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 528.0 } },
+        "sprite/result/result/result/parts_anime_result/score/score_plate/score_text":                                     { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0 } },
+        "sprite/result/result/result/parts_anime_result/score/score_plate/score_plate_title":                              { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0 } },
+        "sprite/result/result/result/parts_anime_result/time/time_plate_kage":                                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 1 } },
+        "sprite/result/result/result/parts_anime_result/time/time_plate":                                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 1 } },
+        "sprite/result/result/result/parts_anime_result/time/time_plate/time_text":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 1 } },
+        "sprite/result/result/result/parts_anime_result/time/time_plate/time_plate_title":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 1 } },
+        "sprite/result/result/result/parts_anime_result/ring/ring_plare_kage":                                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 2 } },
+        "sprite/result/result/result/parts_anime_result/ring/ring_plate":                                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 2 } },
+        "sprite/result/result/result/parts_anime_result/ring/ring_plate/ring_text":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 2 } },
+        "sprite/result/result/result/parts_anime_result/ring/ring_plate/ring_title":                                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 2 } },
+        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_kage":                                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 3 } },
+        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate":                                      { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 3 } },
+        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate/timebonus_text":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 3 } },
+        "sprite/result/result/result/parts_anime_result/time_bonus/time_bonus_plate/time_bonus_plate_title":               { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 3 } },
+        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate_kage":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 4 } },
+        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate":                                      { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 4 } },
+        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate/ringbonus_text":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 4 } },
+        "sprite/result/result/result/parts_anime_result/ring_bonus/ring_bonus_plate/ring_bonus_plate_title":               { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 528.0, "CornerIndex": 4 } },
+        "sprite/result/result/result/parts_anime_result/amiplate/ami_plate_kage":                                          { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerIndex": 5 } },
         "sprite/result/result/result/parts_anime_result/amiplate/ami_plate": {
-            "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"],
+            "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"],
             "Ultrawide": {
                 "Center": {
                     "Flags": ["CSD_COLOR_MODIFIER", "CSD_CROP_TO_WIDESCREEN"],
@@ -568,80 +614,80 @@
         "sprite/result/result/town_mission/parts_anime_result_t/record_t/item_icon":                                       { "Flags": ["CSD_ALIGN_LEFT"] },
         "sprite/result/result/town_mission/parts_anime_result_t/amiplate_t":                                               { "Flags": ["CSD_ALIGN_RIGHT"] },
         "sprite/result/result/bonus":                                                                                      { "Flags": ["CSD_CORNER_EXTRACT"] },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate_kage01":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT", "CSD_STORE_CORNER_LEFT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/list_text01":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/list_text01/nyoro01":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/ring01":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/ring01/ring01_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/bonus_text01":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/rank_list_s_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/rank_list_s":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate_kage02":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/list_text02":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/list_text02/nyoro02":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/ring02":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/ring02/ring02_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/bonus_text02":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/rank_list_a_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/rank_list_a":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate_kage03":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/list_text03":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/list_text03/nyoro03":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/ring03":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/ring03/ring03_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/bonus_text03":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/rank_list_b_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/rank_list_b":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate_kage04":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/list_text04":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/list_text04/nyoro04":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/ring04":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/ring04/ring04_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/bonus_text04":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/rank_list_c_kage":                                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/rank_list_c":                                      { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate_kage05":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/list_text05":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/list_text05/nyoro05":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/ring05":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/ring05/ring05_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/bonus_text05":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/rank_list_d_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/rank_list_d":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_RIGHT"], "CornerMax": 760.0, "CornerIndex": 1 },
-        "sprite/result/result/bonus/parts_anime_bonus/amiplate/ami_plate_kage":                                            { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 717.0, "CornerIndex": 2 },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate_kage01":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT", "CSD_STORE_CORNER_TOP_LEFT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/list_text01":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/list_text01/nyoro01":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/ring01":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/ring01/ring01_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/bonus_text01":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/rank_list_s_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_s/list_plate01/rank_list_s":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate_kage02":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/list_text02":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/list_text02/nyoro02":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/ring02":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/ring02/ring02_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/bonus_text02":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/rank_list_a_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_a/list_plate02/rank_list_a":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate_kage03":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/list_text03":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/list_text03/nyoro03":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/ring03":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/ring03/ring03_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/bonus_text03":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/rank_list_b_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_b/list_plate03/rank_list_b":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate_kage04":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/list_text04":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/list_text04/nyoro04":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/ring04":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/ring04/ring04_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/list_plate04/bonus_text04":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/rank_list_c_kage":                                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_c/rank_list_c":                                      { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate_kage05":                                { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05":                                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/list_text05":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/list_text05/nyoro05":                 { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/ring05":                              { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/ring05/ring05_b":                     { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/bonus_text05":                        { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/rank_list_d_kage":                    { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/bonus_list/rank_d/list_plate05/rank_list_d":                         { "Flags": ["CSD_ALIGN_RIGHT", "CSD_OFFSET_SCALE_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 760.0, "CornerIndex": 1 } },
+        "sprite/result/result/bonus/parts_anime_bonus/amiplate/ami_plate_kage":                                            { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 717.0, "CornerIndex": 2 } },
         "sprite/result/result/bonus/parts_anime_bonus/amiplate/ami_plate": {
-            "Flags": ["CSD_ALIGN_LEFT", "CSD_STORE_CORNER_RIGHT", "CSD_OFFSET_SCALE_LEFT"],
+            "Flags": ["CSD_ALIGN_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT", "CSD_OFFSET_SCALE_TOP_LEFT"],
             "Ultrawide": {
                 "Center": {
                     "Flags": ["CSD_COLOR_MODIFIER", "CSD_CROP_TO_WIDESCREEN"],
                     "Base":  { "TL": { "Color": { "A": 0.0 } }, "BL": { "Color": { "A": 0.0 } } }
-                }
-            },
-            "CornerMax": 717.0,
-            "CornerIndex": 2
+                },
+                "CornerMax": 717.0,
+                "CornerIndex": 2
+            }
         },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate_kage":                                   { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate/rank_bonus_plate_text":                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate/rank_bonus_plate_title":                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_ring":                                         { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_ring/rank_bonus_ring_b":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate_kage":                                   { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 396.0, "CornerIndex": 3 },
-        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 396.0, "CornerIndex": 3 },
-        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate/total_ring_plate_title":                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 396.0, "CornerIndex": 3 },
-        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/total_ring_text":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 396.0, "CornerIndex": 3 },
-        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/ring_l":                                          { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 396.0, "CornerIndex": 3 },
-        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/ring_l_b":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 396.0, "CornerIndex": 3 },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate_kage":                                   { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate/rank_bonus_plate_text":                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_plate/rank_bonus_plate_title":                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_ring":                                         { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/rank_bonus/rank_bonus_ring/rank_bonus_ring_b":                       { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate_kage":                                   { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
+        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
+        "sprite/result/result/bonus/parts_anime_bonus/total_ring/total_ring_plate/total_ring_plate_title":                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
+        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/total_ring_text":                                 { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
+        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/ring_l":                                          { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
+        "sprite/result/result/bonus/parts_anime_bonus/TotalRing_Goldfont/ring_l_b":                                        { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 396.0, "CornerIndex": 3 } },
         "sprite/result/result/totalscore_rank":                                                                            { "Flags": ["CSD_CORNER_EXTRACT"] },
-        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate_kage":                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate":                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT", "CSD_STORE_CORNER_RIGHT"], "CornerMax": 676.0 },
-        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate/totalscore_text":                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
-        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate/total_score_plate_title":          { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_LEFT"], "CornerMax": 676.0 },
+        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate_kage":                             { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate":                                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_STORE_CORNER_BOTTOM_RIGHT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate/totalscore_text":                  { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
+        "sprite/result/result/totalscore_rank/parts_anime/total_score/total_score_plate/total_score_plate_title":          { "Flags": ["CSD_ALIGN_LEFT", "CSD_OFFSET_SCALE_TOP_LEFT"], "Ultrawide": { "CornerMax": 676.0 } },
         "sprite/result/result/totalscore_rank/parts_anime/rank/rank_plate_kage":                                           { "Flags": ["CSD_ALIGN_RIGHT"] },
         "sprite/result/result/totalscore_rank/parts_anime/rank/rank_plate":                                                { "Flags": ["CSD_ALIGN_RIGHT"] },
         "sprite/result/result/totalscore_rank/parts_anime/rank/rank_plate/rank_plate_title":                               { "Flags": ["CSD_ALIGN_RIGHT"] },

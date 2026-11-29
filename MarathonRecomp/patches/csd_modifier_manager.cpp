@@ -873,34 +873,36 @@ void CsdModifierManager::DrawDebug()
                                 if (ImGui::TreeNode(in_name.data()))
                                 {
                                     DrawFlagsNode("Flags", &in_pModifier->Flags, g_CsdFlagsNames, { 0, 150.0f });
+
                                     drawAlignmentModifierNode("Edge", &in_pModifier->Edge);
                                     drawAlignmentModifierNode("Center", &in_pModifier->Center);
+
+                                    if (ImGui::TreeNode("Corners"))
+                                    {
+                                        if (ImGui::BeginTable("##Corners", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+                                        {
+                                            for (int i = 0; i < g_csdCorners.size(); i++)
+                                            {
+                                                ImGui::TableNextColumn();
+                                                ImGui::AlignTextToFramePadding();
+                                                ImGui::Text("%f", g_csdCorners[i]);
+                                            }
+
+                                            ImGui::EndTable();
+                                        }
+
+                                        ImGui::DragFloat("Corner Max", &in_pModifier->CornerMax, 0.01f);
+                                        ImGui::SliderInt("Corner Index", &in_pModifier->CornerIndex, 0, g_csdCorners.size());
+
+                                        ImGui::TreePop();
+                                    }
+
                                     ImGui::TreePop();
                                 }
                             };
 
                             drawAlignmentModifierGroupNode("Ultrawide", &rModifier.Ultrawide);
                             drawAlignmentModifierGroupNode("Narrow", &rModifier.Narrow);
-
-                            ImGui::TreePop();
-                        }
-
-                        if (ImGui::TreeNode("Corners"))
-                        {
-                            if (ImGui::BeginTable("##Corners", 4, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
-                            {
-                                for (int i = 0; i < g_csdCorners.size(); i++)
-                                {
-                                    ImGui::TableNextColumn();
-                                    ImGui::AlignTextToFramePadding();
-                                    ImGui::Text("%f", g_csdCorners[i]);
-                                }
-
-                                ImGui::EndTable();
-                            }
-
-                            ImGui::DragFloat("Corner Max", &rModifier.CornerMax, 0.01f);
-                            ImGui::SliderInt("Corner Index", &rModifier.CornerIndex, 0, 7);
 
                             ImGui::TreePop();
                         }
