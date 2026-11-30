@@ -53,7 +53,7 @@ namespace Chao::CSD
         MARATHON_INSERT_PADDING(4);
         be<uint32_t> CastCount;
         MARATHON_INSERT_PADDING(4);
-        xpointer<CastIndex> pCastIndices;
+        xpointer<CastIndex> pCastIndexes;
         MARATHON_INSERT_PADDING(4);
         be<uint32_t> AnimationCount;
         MARATHON_INSERT_PADDING(4);
@@ -87,13 +87,13 @@ namespace Chao::CSD
         MARATHON_INSERT_PADDING(4);
         xpointer<xpointer<Scene>> pScenes;
         MARATHON_INSERT_PADDING(4);
-        xpointer<SceneIndex> pSceneIndices;
+        xpointer<SceneIndex> pSceneIndexes;
         MARATHON_INSERT_PADDING(4);
         be<uint32_t> SceneNodeCount;
         MARATHON_INSERT_PADDING(4);
         xpointer<SceneNode> pSceneNodes;
         MARATHON_INSERT_PADDING(4);
-        xpointer<SceneNodeIndex> pSceneNodeIndices;
+        xpointer<SceneNodeIndex> pSceneNodeIndexes;
     };
 
     enum MotionRepeatType : uint32_t
@@ -155,7 +155,7 @@ namespace Chao::CSD
     MARATHON_ASSERT_OFFSETOF(Scene, CastNodeCount, 0x30);
     MARATHON_ASSERT_OFFSETOF(Scene, pCastNodes, 0x38);
     MARATHON_ASSERT_OFFSETOF(Scene, CastCount, 0x40);
-    MARATHON_ASSERT_OFFSETOF(Scene, pCastIndices, 0x48);
+    MARATHON_ASSERT_OFFSETOF(Scene, pCastIndexes, 0x48);
     MARATHON_ASSERT_OFFSETOF(Scene, AnimationCount, 0x50);
     MARATHON_ASSERT_OFFSETOF(Scene, pAnimationKeyFrameDataList, 0x58);
     MARATHON_ASSERT_OFFSETOF(Scene, pAnimationDictionary, 0x60);
@@ -170,10 +170,10 @@ namespace Chao::CSD
 
     MARATHON_ASSERT_OFFSETOF(SceneNode, SceneCount, 0x00);
     MARATHON_ASSERT_OFFSETOF(SceneNode, pScenes, 0x08);
-    MARATHON_ASSERT_OFFSETOF(SceneNode, pSceneIndices, 0x10);
+    MARATHON_ASSERT_OFFSETOF(SceneNode, pSceneIndexes, 0x10);
     MARATHON_ASSERT_OFFSETOF(SceneNode, SceneNodeCount, 0x18);
     MARATHON_ASSERT_OFFSETOF(SceneNode, pSceneNodes, 0x20);
-    MARATHON_ASSERT_OFFSETOF(SceneNode, pSceneNodeIndices, 0x28);
+    MARATHON_ASSERT_OFFSETOF(SceneNode, pSceneNodeIndexes, 0x28);
 
     MARATHON_ASSERT_OFFSETOF(CSceneMotionRepeat, m_EndRepeatType, 0x14);
     MARATHON_ASSERT_OFFSETOF(CSceneMotionRepeat, m_StartRepeatType, 0x18);

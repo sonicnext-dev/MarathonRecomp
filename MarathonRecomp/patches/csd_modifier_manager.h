@@ -7,7 +7,7 @@
 class CsdModifierManager
 {
 public:
-    static inline constexpr size_t Version = 1;
+    static constexpr size_t Version = 1;
 
     enum class Status
     {
@@ -38,13 +38,13 @@ public:
     static Status Read();
     static Status Write(const std::filesystem::path& in_rPath);
 
-    static const char* GetStatusMessage(const Status in_status);
+    static const char* GetStatusMessage(Status in_status);
 
     static void Add(const CsdModifier& in_rModifier);
-    static bool Remove(const std::string_view in_key);
+    static bool Remove(std::string_view in_key);
 
-    static CsdModifier* FindTemplate(const std::string_view in_path);
-    static CsdModifier* FindModifier(const std::string_view in_path);
+    static CsdModifier* FindTemplate(std::string_view in_path);
+    static CsdModifier* FindModifier(std::string_view in_path);
     static CsdModifier* FindModifier(uint32_t in_data);
 
     static void DrawDebug();

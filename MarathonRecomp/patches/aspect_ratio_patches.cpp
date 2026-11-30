@@ -4,7 +4,6 @@
 #include <patches/csd_modifier.h>
 #include <patches/csd_modifier_manager.h>
 #include <patches/hook_event.h>
-#include <patches/loading_patches.h>
 #include <patches/MainMenuTask_patches.h>
 #include <ui/achievement_menu.h>
 #include <ui/black_bar.h>
@@ -79,11 +78,11 @@ struct ChevronAnim
 
         if (TimeElapsed < IntroStartTime && TimeElapsed < OutroStartTime)
         {
-            CurrentAlpha = std::lerp(0, EndAlpha, std::clamp((TimeElapsed - IntroStartTime) / IntroDuration, 0.0f, 1.0f));
+            CurrentAlpha = std::lerp(0, EndAlpha, static_cast<float>(std::clamp((TimeElapsed - IntroStartTime) / IntroDuration, 0.0f, 1.0f)));
         }
         else
         {
-            CurrentAlpha = std::lerp(EndAlpha, 0, std::clamp((TimeElapsed - OutroStartTime) / OutroDuration, 0.0f, 1.0f));
+            CurrentAlpha = std::lerp(EndAlpha, 0, static_cast<float>(std::clamp((TimeElapsed - OutroStartTime) / OutroDuration, 0.0f, 1.0f)));
         }
 
         CurrentOffsetX = std::lerp(0.0f, 5.0f, std::clamp(TimeElapsed / g_chevronLoopTime, 0.0f, 1.0f));
@@ -146,8 +145,8 @@ void AspectRatioPatches::Init()
 
 void AspectRatioPatches::ComputeOffsets()
 {
-    float width = Video::s_viewportWidth;
-    float height = Video::s_viewportHeight;
+    const auto width = static_cast<float>(Video::s_viewportWidth);
+    const auto height = static_cast<float>(Video::s_viewportHeight);
 
     g_aspectRatio = width / height;
     g_aspectRatioGameplayScale = 1.0f;
@@ -181,7 +180,7 @@ void AspectRatioPatches::ComputeOffsets()
     g_aspectRatioNarrowMargin = std::lerp(50.0f, 0.0f, g_aspectRatioNarrowScale);
     g_horzCentre = g_aspectRatioOffsetX + 640.0f * (1.0f - g_aspectRatioGameplayScale) * g_aspectRatioScale;
     g_vertCentre = g_aspectRatioOffsetY + 360.0f * (1.0f - g_aspectRatioGameplayScale) * g_aspectRatioScale;
-    g_radarMapScale = 256 * g_aspectRatioScale * g_aspectRatioGameplayScale;
+    g_radarMapScale = 256.0f * g_aspectRatioScale * g_aspectRatioGameplayScale;
 }
 
 float AspectRatioPatches::AlignX(float in_offset)
@@ -261,8 +260,8 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
 {
     CsdTransform result{};
 
-    const auto viewportWidth = float(Video::s_viewportWidth);
-    const auto viewportHeight = float(Video::s_viewportHeight);
+    const auto viewportWidth = static_cast<float>(Video::s_viewportWidth);
+    const auto viewportHeight = static_cast<float>(Video::s_viewportHeight);
 
     if (g_aspectRatio >= WIDE_ASPECT_RATIO && (in_flags & CSD_STRETCH_H) != 0)
     {
@@ -392,7 +391,7 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
         ? in_pModifier->Ultrawide.CornerMax
         : in_pModifier->Narrow.CornerMax;
 
-    if (cornerMax)
+    if (cornerMax != 0.0f)
     {
         const auto corner = g_aspectRatio > WIDE_ASPECT_RATIO
             ? g_csdCorners[in_pModifier->Ultrawide.CornerIndex]
@@ -452,8 +451,8 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
     const auto flags = pModifier->GetFlags();
 
-    const auto viewportWidth = float(Video::s_viewportWidth);
-    const auto viewportHeight = float(Video::s_viewportHeight);
+    const auto viewportWidth = static_cast<float>(Video::s_viewportWidth);
+    const auto viewportHeight = static_cast<float>(Video::s_viewportHeight);
 
     if (!App::s_isDrawUI)
     {
@@ -573,6 +572,9 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
             case 1: lastY  = y; break;
             case 2: firstY = y; break;
             case 3: lastX  = x; break;
+
+            default:
+                break;
         }
 
         if ((flags & CSD_RADARMAP) != 0)
@@ -654,8 +656,8 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         const auto pDevice = static_cast<GuestDevice*>(App::s_pApp->m_pDevice.get());
         const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pMyGraphicsDevice->m_spFrameBufferObject.get();
 
-        targetScaleX = float(pDevice->viewport.width) / viewportWidth;
-        targetScaleY = float(pDevice->viewport.height) / viewportHeight;
+        targetScaleX = pDevice->viewport.width.get() / viewportWidth;
+        targetScaleY = pDevice->viewport.height.get() / viewportHeight;
 
         if (pFrameBufferObject && pFrameBufferObject->m_FrameBufferSurfaces[0])
         {
@@ -819,12 +821,13 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         const float left = BlackBar::s_pillarboxWidth;
         const float right = viewportWidth - BlackBar::s_pillarboxWidth;
         const float uvWidth = v2->U - v0->U;
+        const float cropWidth = v2->X - v0->X;
 
         const auto cropLeft = [&](Chao::CSD::Vertex* in_pVertex)
         {
             if (in_pVertex->X < left)
             {
-                in_pVertex->U = in_pVertex->U + ((left - in_pVertex->X) / width) * uvWidth;
+                in_pVertex->U = in_pVertex->U + ((left - in_pVertex->X) / cropWidth) * uvWidth;
                 in_pVertex->X = left;
             }
         };
@@ -833,7 +836,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         {
             if (in_pVertex->X > right)
             {
-                in_pVertex->U = in_pVertex->U - ((in_pVertex->X - right) / width) * uvWidth;
+                in_pVertex->U = in_pVertex->U - ((in_pVertex->X - right) / cropWidth) * uvWidth;
                 in_pVertex->X = right;
             }
         };
@@ -857,23 +860,14 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         const auto baseRightU = std::max(getVertex(tr)->U, getVertex(br)->U);
         const auto baseWidthU = baseRightU - baseLeftU;
 
-        const auto sliceCount = int(pBaseVertexModifiers->Slices.size());
-
-        struct SliceTransform
-        {
-            float LX{}, RX{};
-            float LU{}, RU{};
-            float Top{}, Bottom{};
-        };
-
-        auto sliceTransforms = std::vector<SliceTransform>(sliceCount);
+        const auto sliceCount = static_cast<int>(pBaseVertexModifiers->Slices.size());
 
         const auto getSliceWidth = [&](const int in_index, const float in_baseWidth) -> float
         {
             // Gets the width of the slice at this index, starting from the
             // left-most edge and shrinking the original width, proportionate
             // to the total number of slices.
-            return in_baseWidth * (float(in_index) / float(sliceCount));
+            return in_baseWidth * (static_cast<float>(in_index) / static_cast<float>(sliceCount));
         };
 
         const auto getSliceX = [&](const int in_index, const float in_x, const float in_baseWidth) -> float
@@ -891,6 +885,15 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
             return in_x + getSliceWidth(in_index, in_baseWidth);
         };
+
+        struct SliceTransform
+        {
+            float LX{}, RX{};
+            float LU{}, RU{};
+            float Top{}, Bottom{};
+        };
+
+        auto sliceTransforms = std::vector<SliceTransform>(sliceCount);
 
         // Precompute each slice's bounds. This is necessary for slices to
         // be able to extend to their neighbours without mutating each other.
@@ -966,13 +969,13 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 getVertex(i)->X = getVertex(i)->X + arrowWidth;
 
             // Compute number of foreground arrows.
-            while (x > 0.0f)
+            while (arrowWidth > 0.0f && x > 0.0f)
             {
                 x = x - arrowWidth;
                 arrowCount++;
             }
 
-            g_fgArrowsEnd = (CHEVRON_INTRO_DURATION / 2.0f) * float(arrowCount + 1);
+            g_fgArrowsEnd = (CHEVRON_INTRO_DURATION / 2.0f) * static_cast<float>(arrowCount + 1);
 
             // Reset X to first vertex.
             x = getVertex(0)->X;
@@ -986,7 +989,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
             drawOriginal();
 
-            if (hasExtendedLeft)
+            if (hasExtendedLeft || lastWidth <= 0.0f)
                 break;
 
             if ((flags & CSD_CHEVRON) != 0)
@@ -995,24 +998,18 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 // Clone foreground arrows to recreate chevron animation //
                 ///////////////////////////////////////////////////////////
 
+                // Store current arrow animation progress.
                 // These values are based off the animation in background.xncp.
-                auto endAlpha = uint8_t(std::lerp(30, 10, x / viewportWidth));
-                auto introDuration = CHEVRON_INTRO_DURATION;
-                auto introStartTime = (introDuration / 2.0f) * float(arrowIndex + 1) + g_bgArrowsEnd;
-                auto outroDuration = CHEVRON_OUTRO_DURATION;
-                auto outroStartTime = (g_fgArrowsEnd + introStartTime) + 0.5f;
+                auto& rArrow = g_fgArrows[arrowIndex];
+                rArrow.EndAlpha = static_cast<uint8_t>(std::lerp(30, 10, x / viewportWidth));
+                rArrow.IntroDuration = CHEVRON_INTRO_DURATION;
+                rArrow.IntroStartTime = (rArrow.IntroDuration / 2.0f) * static_cast<float>(arrowIndex + 1) + g_bgArrowsEnd;
+                rArrow.OutroDuration = CHEVRON_OUTRO_DURATION;
+                rArrow.OutroStartTime = (g_fgArrowsEnd + rArrow.IntroStartTime) + 0.5f;
 
                 // This will be set by the last foreground arrow in the
                 // sequence, therefore making it the loop end point.
-                g_chevronLoopTime = outroStartTime + outroDuration;
-
-                // Store current arrow animation progress.
-                auto& arrow = g_fgArrows[arrowIndex];
-                arrow.EndAlpha = endAlpha;
-                arrow.IntroDuration = introDuration;
-                arrow.IntroStartTime = introStartTime;
-                arrow.OutroDuration = outroDuration;
-                arrow.OutroStartTime = outroStartTime;
+                g_chevronLoopTime = rArrow.OutroStartTime + rArrow.OutroDuration;
 
                 // Animate arrow position and alpha.
                 for (size_t i = 0; i < r5.u32; i++)
@@ -1064,13 +1061,13 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 getVertex(i)->X = getVertex(i)->X - arrowWidth;
 
             // Compute number of background arrows.
-            while (x < viewportWidth)
+            while (arrowWidth > 0.0f && x < viewportWidth)
             {
                 x = x + arrowWidth;
                 arrowCount++;
             }
 
-            g_bgArrowsEnd = (CHEVRON_INTRO_DURATION / 2.0f) * float(arrowCount + 1);
+            g_bgArrowsEnd = (CHEVRON_INTRO_DURATION / 2.0f) * static_cast<float>(arrowCount + 1);
 
             // Reset X to first vertex.
             x = getVertex(0)->X;
@@ -1084,7 +1081,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
             drawOriginal();
 
-            if (hasExtendedRight)
+            if (hasExtendedRight || lastWidth <= 0.0f)
                 break;
 
             if ((flags & CSD_CHEVRON) != 0)
@@ -1093,20 +1090,14 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 // Clone background arrows to recreate chevron animation //
                 ///////////////////////////////////////////////////////////
 
-                // These values are based off the animation in background.xncp.
-                auto endAlpha = uint8_t(std::lerp(10, 35, x / viewportWidth));
-                auto introDuration = CHEVRON_INTRO_DURATION;
-                auto introStartTime = (introDuration / 2.0f) * float(arrowIndex + 1);
-                auto outroDuration = CHEVRON_OUTRO_DURATION;
-                auto outroStartTime = (g_bgArrowsEnd + introStartTime) + 0.5f;
-
                 // Store current arrow animation progress.
-                auto& arrow = g_bgArrows[arrowIndex];
-                arrow.EndAlpha = endAlpha;
-                arrow.IntroDuration = introDuration;
-                arrow.IntroStartTime = introStartTime;
-                arrow.OutroDuration = outroDuration;
-                arrow.OutroStartTime = outroStartTime;
+                // These values are based off the animation in background.xncp.
+                auto& rArrow = g_bgArrows[arrowIndex];
+                rArrow.EndAlpha = static_cast<uint8_t>(std::lerp(10, 35, x / viewportWidth));
+                rArrow.IntroDuration = CHEVRON_INTRO_DURATION;
+                rArrow.IntroStartTime = (rArrow.IntroDuration / 2.0f) * static_cast<float>(arrowIndex + 1);
+                rArrow.OutroDuration = CHEVRON_OUTRO_DURATION;
+                rArrow.OutroStartTime = (g_bgArrowsEnd + rArrow.IntroStartTime) + 0.5f;
 
                 // Animate arrow position and alpha.
                 for (size_t i = 0; i < r5.u32; i++)
@@ -1155,7 +1146,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
             drawOriginal();
 
-            if (hasExtendedUp)
+            if (hasExtendedUp || lastHeight <= 0.0f)
                 break;
 
             // Move cloned cast to top edge of existing cast.
@@ -1193,7 +1184,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
             drawOriginal();
 
-            if (hasExtendedDown)
+            if (hasExtendedDown || lastHeight <= 0.0f)
                 break;
 
             // Move cloned cast to bottom edge of existing cast.
@@ -1339,28 +1330,28 @@ PPC_FUNC(sub_8264CC90)
 
     g_isMoviePlaying = true;
 
-    static XXH64_hash_t s_movieNameHash{};
-    static bool s_movieUsesCustomDimensions{};
-    static float s_movieLeft{};
-    static float s_movieRight{};
-    static float s_movieTop{};
-    static float s_movieBottom{};
+    static XXH64_hash_t lastMovieNameHash{};
+    static bool movieUsesCustomDimensions{};
+    static float movieLeft{};
+    static float movieRight{};
+    static float movieTop{};
+    static float movieBottom{};
 
-    auto movieNameHash = HashStr(pMovieObjectWmv->m_FilePath.c_str());
+    const auto movieNameHash = HashStr(pMovieObjectWmv->m_FilePath.c_str());
 
-    if (movieNameHash != s_movieNameHash)
+    if (movieNameHash != lastMovieNameHash)
     {
-        s_movieNameHash = movieNameHash;
-        s_movieUsesCustomDimensions = pMovieObjectWmv->m_UseCustomDimensions;
-        s_movieLeft = pMovieObjectWmv->m_Left;
-        s_movieRight = pMovieObjectWmv->m_Right;
-        s_movieTop = pMovieObjectWmv->m_Top;
-        s_movieBottom = pMovieObjectWmv->m_Bottom;
+        lastMovieNameHash = movieNameHash;
+        movieUsesCustomDimensions = pMovieObjectWmv->m_UseCustomDimensions;
+        movieLeft = pMovieObjectWmv->m_Left;
+        movieRight = pMovieObjectWmv->m_Right;
+        movieTop = pMovieObjectWmv->m_Top;
+        movieBottom = pMovieObjectWmv->m_Bottom;
 
         LOGFN_UTILITY("Movie: {} - {}x{}", pMovieObjectWmv->m_FilePath.c_str(), pMovieObjectWmv->m_Width.get(), pMovieObjectWmv->m_Height.get());
     }
 
-    const auto aspectRatioMovie = float(pMovieObjectWmv->m_Width) / float(pMovieObjectWmv->m_Height);
+    const auto aspectRatioMovie = static_cast<float>(pMovieObjectWmv->m_Width.get()) / static_cast<float>(pMovieObjectWmv->m_Height.get());
 
     float width{}, height{}, left{}, right{}, top{}, bottom{};
 
@@ -1375,24 +1366,24 @@ PPC_FUNC(sub_8264CC90)
             pMovieObjectWmv->SetVolume(pAudioEngine->m_MusicVolume);
     }
 
-    if (s_movieUsesCustomDimensions)
+    if (movieUsesCustomDimensions)
     {
-        auto movieRectLeft = s_movieLeft;
-        auto movieRectRight = s_movieRight;
-        auto movieRectTop = s_movieTop;
-        auto movieRectBottom = s_movieBottom;
+        auto movieRectLeft = movieLeft;
+        auto movieRectRight = movieRight;
+        auto movieRectTop = movieTop;
+        auto movieRectBottom = movieBottom;
 
         if (g_aspectRatio > aspectRatioMovie)
         {
             // Scale width at wide aspect ratios.
-            movieRectLeft = s_movieLeft / (g_aspectRatio / aspectRatioMovie);
-            movieRectRight = s_movieRight / (g_aspectRatio / aspectRatioMovie);
+            movieRectLeft = movieLeft / (g_aspectRatio / aspectRatioMovie);
+            movieRectRight = movieRight / (g_aspectRatio / aspectRatioMovie);
         }
         else
         {
             // Scale height at narrow aspect ratios.
-            movieRectTop = s_movieTop / (aspectRatioMovie / g_aspectRatio);
-            movieRectBottom = s_movieBottom / (aspectRatioMovie / g_aspectRatio);
+            movieRectTop = movieTop / (aspectRatioMovie / g_aspectRatio);
+            movieRectBottom = movieBottom / (aspectRatioMovie / g_aspectRatio);
         }
 
         auto movieRectCentreX = (movieRectLeft + movieRectRight) / 2.0f;
@@ -1453,24 +1444,24 @@ PPC_FUNC(sub_8264CC90)
     __imp__sub_8264CC90(ctx, base);
 }
 
-void ReplaceTextVariables(Sonicteam::TextEntity* pTextEntity)
+static void ReplaceTextVariables(const Sonicteam::TextEntity* in_pTextEntity)
 {
-    if (!pTextEntity || !pTextEntity->m_VariableVertexCount)
+    if (!in_pTextEntity || !in_pTextEntity->m_VariableVertexCount)
         return;
 
     const auto& pftModifier = Config::GetPreferredControllerIcons() == EControllerIcons::PlayStation
         ? g_buttonCropsPS3
         : g_buttonCropsXenon;
 
-    const auto variables = Sonicteam::TextCard::MapVariables(pTextEntity->m_pVariables);
-    const auto relativeVariableCount = pTextEntity->GetRelativeVariableCount(pTextEntity->m_PageIndex);
+    const auto variables = Sonicteam::TextCard::MapVariables(in_pTextEntity->m_pVariables);
+    const auto relativeVariableCount = in_pTextEntity->GetRelativeVariableCount(in_pTextEntity->m_PageIndex);
 
     int pageVariableIndex{};
     int pagePictureCount{};
 
-    for (int i = 0; i < pTextEntity->m_Page.size(); i++)
+    for (int i = 0; i < in_pTextEntity->m_Page.size(); i++)
     {
-        const auto c = ByteSwap(pTextEntity->m_Page.c_str()[i]);
+        const auto c = ByteSwap(in_pTextEntity->m_Page.c_str()[i]);
 
         if (c != u'$')
             continue;
@@ -1494,15 +1485,15 @@ void ReplaceTextVariables(Sonicteam::TextEntity* pTextEntity)
             {
                 const auto vi = pagePictureCount * 6;
 
-                auto& v0 = pTextEntity->m_pVariableVertices[vi + 0];
-                auto& v1 = pTextEntity->m_pVariableVertices[vi + 1];
-                auto& v2 = pTextEntity->m_pVariableVertices[vi + 2];
-                auto& v3 = pTextEntity->m_pVariableVertices[vi + 3];
-                auto& v4 = pTextEntity->m_pVariableVertices[vi + 4];
-                auto& v5 = pTextEntity->m_pVariableVertices[vi + 5];
+                auto& v0 = in_pTextEntity->m_pVariableVertices[vi + 0];
+                auto& v1 = in_pTextEntity->m_pVariableVertices[vi + 1];
+                auto& v2 = in_pTextEntity->m_pVariableVertices[vi + 2];
+                auto& v3 = in_pTextEntity->m_pVariableVertices[vi + 3];
+                auto& v4 = in_pTextEntity->m_pVariableVertices[vi + 4];
+                auto& v5 = in_pTextEntity->m_pVariableVertices[vi + 5];
 
                 const auto centreX = (v0.X + v2.X) / 2.0f;
-                const auto widthAdjust = float(pNewParams->Width) / float(pBaseParams->Width);
+                const auto widthAdjust = static_cast<float>(pNewParams->Width) / static_cast<float>(pBaseParams->Width);
 
                 const auto adjust = [&](auto& in_rVertex)
                 {
@@ -1549,24 +1540,24 @@ void ReplaceTextVariables(Sonicteam::TextEntity* pTextEntity)
     }
 }
 
-void SetTextEntityModifier(Sonicteam::TextEntity* pTextEntity, uint64_t flags)
+void SetTextEntityModifier(Sonicteam::TextEntity* in_pTextEntity, const uint64_t in_flags)
 {
-    if (!pTextEntity)
+    if (!in_pTextEntity)
         return;
 
     const auto pTextModifier = reinterpret_cast<uint64_t*>(
-        reinterpret_cast<uint8_t*>(pTextEntity) + sizeof(Sonicteam::TextEntity));
+        reinterpret_cast<uint8_t*>(in_pTextEntity) + sizeof(Sonicteam::TextEntity));
 
-    *pTextModifier = flags;
+    *pTextModifier = in_flags;
 
-    pTextEntity->m_FieldDD = true;
-    pTextEntity->Update();
+    in_pTextEntity->m_FieldDD = true;
+    in_pTextEntity->Update();
 }
 
 class TextEntityEx : public Sonicteam::TextEntity
 {
 public:
-    uint64_t m_Modifier;
+    uint64_t m_Modifier{};
 };
 
 void TextEntityAlloc(PPCRegister& r3)
@@ -1654,7 +1645,7 @@ PPC_FUNC(sub_8262D868)
     else if ((flags & CSD_ALIGN_TOP) == 0)
         offsetY = g_aspectRatioOffsetY;
 
-    const auto fitScale = std::min((Video::s_viewportWidth / 1280.0f) / g_aspectRatioScale, 1.0f);
+    const auto fitScale = std::min((static_cast<float>(Video::s_viewportWidth) / 1280.0f) / g_aspectRatioScale, 1.0f);
 
     scale *= fitScale;
 
@@ -1697,21 +1688,22 @@ PPC_FUNC(sub_824E2978)
 PPC_FUNC_IMPL(__imp__sub_824E11D0);
 PPC_FUNC(sub_824E11D0)
 {
-    auto pHUDMainMenu = (Sonicteam::HUDMainMenu*)(base + ctx.r3.u32 - 8);
-    auto pHudTextRoot = pHUDMainMenu->m_pHudTextRoot;
-
-    static bool s_preservedTextParams{};
-    static float s_multiplayerTextOffsetY{};
-    static float s_tagTextOffsetY{};
-    static float s_battleTextOffsetY{};
+    const auto pHUDMainMenu = reinterpret_cast<Sonicteam::HUDMainMenu*>(base + ctx.r3.u32 - 8);
 
     static constexpr double HIDE_TEXT_OFFSET = -100000.0f;
 
-    auto isTrialSelect = MainMenuTaskPatches::s_state >= 12 && MainMenuTaskPatches::s_state <= 15;
+    const auto isTrialSelect = MainMenuTaskPatches::s_state >= 12 && MainMenuTaskPatches::s_state <= 15;
 
-    auto isTag = MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag ||
-                 MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag1PSelect ||
-                 MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_ExitToStage;
+    const auto isTag = MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag ||
+                       MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag1PSelect ||
+                       MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_ExitToStage;
+
+    auto pHudTextRoot = pHUDMainMenu->m_pHudTextRoot;
+
+    static bool preservedTextParams{};
+    static float multiplayerTextOffsetY{};
+    static float tagTextOffsetY{};
+    static float battleTextOffsetY{};
 
     while (pHudTextRoot)
     {
@@ -1719,31 +1711,31 @@ PPC_FUNC(sub_824E11D0)
         {
             if (pHudTextRoot->m_CastName == "multi_player")
             {
-                if (!s_preservedTextParams)
-                    s_multiplayerTextOffsetY = pHudTextRoot->m_OffsetY;
+                if (!preservedTextParams)
+                    multiplayerTextOffsetY = pHudTextRoot->m_OffsetY;
 
-                pHudTextRoot->m_OffsetY = isTrialSelect ? HIDE_TEXT_OFFSET : s_multiplayerTextOffsetY;
+                pHudTextRoot->m_OffsetY = isTrialSelect ? HIDE_TEXT_OFFSET : multiplayerTextOffsetY;
             }
             else if (pHudTextRoot->m_CastName == "tag")
             {
-                if (!s_preservedTextParams)
-                    s_tagTextOffsetY = pHudTextRoot->m_OffsetY;
+                if (!preservedTextParams)
+                    tagTextOffsetY = pHudTextRoot->m_OffsetY;
 
-                pHudTextRoot->m_OffsetY = (isTrialSelect || isTag) ? HIDE_TEXT_OFFSET : s_tagTextOffsetY;
+                pHudTextRoot->m_OffsetY = (isTrialSelect || isTag) ? HIDE_TEXT_OFFSET : tagTextOffsetY;
             }
             else if (pHudTextRoot->m_CastName == "battle")
             {
-                if (!s_preservedTextParams)
-                    s_battleTextOffsetY = pHudTextRoot->m_OffsetY;
+                if (!preservedTextParams)
+                    battleTextOffsetY = pHudTextRoot->m_OffsetY;
 
-                pHudTextRoot->m_OffsetY = isTrialSelect ? HIDE_TEXT_OFFSET : s_battleTextOffsetY;
+                pHudTextRoot->m_OffsetY = isTrialSelect ? HIDE_TEXT_OFFSET : battleTextOffsetY;
             }
         }
 
         pHudTextRoot = pHudTextRoot->m_pNext;
     }
 
-    s_preservedTextParams = true;
+    preservedTextParams = true;
 
     // Draw faded letterbox at narrow aspect ratios.
     if (!OptionsMenu::s_isVisible && g_aspectRatio < NARROW_ASPECT_RATIO_MAIN_MENU)
@@ -1770,7 +1762,7 @@ PPC_FUNC(sub_82666490)
 PPC_FUNC_IMPL(__imp__sub_824DCF40);
 PPC_FUNC(sub_824DCF40)
 {
-    auto pHUDMainDisplay = (Sonicteam::HUDMainDisplay*)(base + ctx.r3.u32);
+    const auto pHUDMainDisplay = reinterpret_cast<Sonicteam::HUDMainDisplay*>(base + ctx.r3.u32);
 
     SetTextEntityModifier(pHUDMainDisplay->m_Field184.get(), CSD_ALIGN_RIGHT);
     SetTextEntityModifier(pHUDMainDisplay->m_spTrickPointText.get(), CSD_ALIGN_RIGHT);
@@ -1784,7 +1776,7 @@ PPC_FUNC(sub_824DCF40)
 PPC_FUNC_IMPL(__imp__sub_824D12F0);
 PPC_FUNC(sub_824D12F0)
 {
-    auto pHintWindowTask = (Sonicteam::HintWindowTask*)(base + ctx.r3.u32);
+    const auto pHintWindowTask = reinterpret_cast<Sonicteam::HintWindowTask*>(base + ctx.r3.u32);
 
     SetTextEntityModifier(pHintWindowTask->m_Field8C.get(), CSD_ALIGN_BOTTOM);
     SetTextEntityModifier(pHintWindowTask->m_Field94.get(), CSD_ALIGN_BOTTOM);
@@ -1796,7 +1788,7 @@ PPC_FUNC(sub_824D12F0)
 PPC_FUNC_IMPL(__imp__sub_82507E68);
 PPC_FUNC(sub_82507E68)
 {
-    auto pMessageWindowTask = (Sonicteam::MessageWindowTask*)(base + ctx.r3.u32);
+    const auto pMessageWindowTask = reinterpret_cast<Sonicteam::MessageWindowTask*>(base + ctx.r3.u32);
 
     SetTextEntityModifier(pMessageWindowTask->m_Field90.get(), CSD_ALIGN_BOTTOM);
     SetTextEntityModifier(pMessageWindowTask->m_Field98.get(), CSD_ALIGN_BOTTOM);
@@ -1808,7 +1800,7 @@ PPC_FUNC(sub_82507E68)
 PPC_FUNC_IMPL(__imp__sub_8263CC40);
 PPC_FUNC(sub_8263CC40)
 {
-    auto pTextFontPicture = (Sonicteam::TextFontPicture*)(base + ctx.r3.u32);
+    const auto pTextFontPicture = reinterpret_cast<Sonicteam::TextFontPicture*>(base + ctx.r3.u32);
 
     __imp__sub_8263CC40(ctx, base);
 
@@ -1820,7 +1812,7 @@ PPC_FUNC(sub_8263CC40)
 PPC_FUNC_IMPL(__imp__sub_824D5C08);
 PPC_FUNC(sub_824D5C08)
 {
-    auto pHUDGoldMedal = static_cast<Sonicteam::HUDGoldMedal*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
+    const auto pHUDGoldMedal = static_cast<Sonicteam::HUDGoldMedal*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
 
     for (auto& spTextEntity : pHUDGoldMedal->m_aspTextEntities)
     {
@@ -1839,10 +1831,10 @@ PPC_FUNC(sub_824D5C08)
 PPC_FUNC_IMPL(__imp__sub_824FD868);
 PPC_FUNC(sub_824FD868)
 {
-    auto pMainMenuExpositionTask = static_cast<Sonicteam::MainMenuExpositionTask*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
+    const auto pMainMenuExpositionTask = static_cast<Sonicteam::MainMenuExpositionTask*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
 
     // Default fade speed is 15 frames at 60 FPS.
-    pMainMenuExpositionTask->m_FadeSpeed = (1.0f / 15.0f) * (60.0 * App::s_deltaTime);
+    pMainMenuExpositionTask->m_FadeSpeed = static_cast<float>((1.0 / 15.0) * (60.0 * App::s_deltaTime));
 
     SetTextEntityModifier(pMainMenuExpositionTask->m_spDescriptionEntity.get(), CSD_ALIGN_CENTER);
     SetTextEntityModifier(pMainMenuExpositionTask->m_spPrevDescriptionEntity.get(), CSD_ALIGN_CENTER);

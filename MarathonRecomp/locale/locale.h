@@ -2,7 +2,7 @@
 
 enum class ELanguage : uint32_t
 {
-    Unknown,
+    Unknown, // TODO: remove this and default to English?
     English,
     Japanese,
     German,

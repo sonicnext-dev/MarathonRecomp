@@ -221,10 +221,13 @@ namespace Sonicteam::SoX
 
         bool operator==(const Color& in_rOther) const
         {
-            return Data[0] == in_rOther.Data[0] &&
-                   Data[1] == in_rOther.Data[1] &&
-                   Data[2] == in_rOther.Data[2] &&
-                   Data[3] == in_rOther.Data[3];
+            for (size_t i = 0; i < Fields; i++)
+            {
+                if (Data[i].get() != in_rOther.Data[i].get())
+                    return false;
+            }
+
+            return true;
         }
     };
     

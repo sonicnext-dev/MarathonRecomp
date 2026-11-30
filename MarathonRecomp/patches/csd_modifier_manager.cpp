@@ -5,6 +5,7 @@
 #include <ui/black_bar.h>
 #include <ui/imgui_utils.h>
 #include <user/config.h>
+#include <utils/string_utils.h>
 #include <app.h>
 #include <decompressor.h>
 #include <nfd.h>
@@ -16,14 +17,14 @@ static xxHashMap<CsdModifier> g_Modifiers{};
 static std::map<Chao::CSD::Project*, ptrdiff_t> g_Projects{};
 static std::map<const void*, XXH64_hash_t> g_Paths{};
 
-void EmplacePath(Chao::CSD::Project* in_pProject, const void* key, const std::string_view& value)
+static void EmplacePath(Chao::CSD::Project* in_pProject, const void* in_pKey, const std::string_view in_value)
 {
     std::lock_guard lock(g_Mutex);
 
-    const auto hash = HashStr(value);
-    g_Paths.emplace(key, hash);
+    const auto hash = HashStr(in_value);
+    g_Paths[in_pKey] = hash;
 
-    auto length = ptrdiff_t(key) - ptrdiff_t(in_pProject);
+    auto length = reinterpret_cast<ptrdiff_t>(in_pKey) - reinterpret_cast<ptrdiff_t>(in_pProject);
 
     if (const auto it = g_Projects.find(in_pProject); it != g_Projects.end())
         length = std::max(it->second, length);
@@ -31,69 +32,69 @@ void EmplacePath(Chao::CSD::Project* in_pProject, const void* key, const std::st
     g_Projects[in_pProject] = length;
 
 #ifdef _DEBUG
-    printf("[*] CSD hierarchy: %s (0x%llx) (0x%llx)\n", value.data(), hash, uintptr_t(key));
+    printf("[*] CSD hierarchy: %s (0x%llx) (0x%llx)\n", in_value.data(), hash, reinterpret_cast<uintptr_t>(in_pKey));
 #endif
 }
 
-void TraverseCast(Chao::CSD::Project* in_pProject, Chao::CSD::Scene* scene, uint32_t castNodeIndex, Chao::CSD::CastNode* castNode, uint32_t castIndex, const std::string& parentPath)
+static void TraverseCast(Chao::CSD::Project* in_pProject, Chao::CSD::Scene* in_pScene, const uint32_t in_castNodeIndex, Chao::CSD::CastNode* in_pCastNode, const uint32_t in_castIndex, const std::string& in_rParentPath)
 {
-    if (castIndex == ~0)
+    if (in_castIndex == ~0)
         return;
 
-    TraverseCast(in_pProject, scene, castNodeIndex, castNode, castNode->pCastLinks[castIndex].SiblingCastIndex, parentPath);
+    TraverseCast(in_pProject, in_pScene, in_castNodeIndex, in_pCastNode, in_pCastNode->pCastLinks[in_castIndex].SiblingCastIndex, in_rParentPath);
 
-    std::string path = parentPath;
+    std::string path = in_rParentPath;
 
-    for (size_t i = 0; i < scene->CastCount; i++)
+    for (size_t i = 0; i < in_pScene->CastCount; i++)
     {
-        auto& index = scene->pCastIndices[i];
+        auto& rCastIndex = in_pScene->pCastIndexes[i];
 
-        if (index.CastNodeIndex == castNodeIndex && index.CastIndex == castIndex)
+        if (rCastIndex.CastNodeIndex == in_castNodeIndex && rCastIndex.CastIndex == in_castIndex)
         {
-            path += index.pCastName;
+            path += rCastIndex.pCastName;
             break;
         }
     }
 
-    EmplacePath(in_pProject, castNode->pCasts[castIndex].get(), path);
+    EmplacePath(in_pProject, in_pCastNode->pCasts[in_castIndex].get(), path);
 
-    if (castNode->RootCastIndex == castIndex)
-        EmplacePath(in_pProject, castNode, path);
+    if (in_pCastNode->RootCastIndex == in_castIndex)
+        EmplacePath(in_pProject, in_pCastNode, path);
 
-    path += "/";
+    path += '/';
 
-    TraverseCast(in_pProject, scene, castNodeIndex, castNode, castNode->pCastLinks[castIndex].ChildCastIndex, path);
+    TraverseCast(in_pProject, in_pScene, in_castNodeIndex, in_pCastNode, in_pCastNode->pCastLinks[in_castIndex].ChildCastIndex, path);
 }
 
-void TraverseScene(Chao::CSD::Project* in_pProject, Chao::CSD::Scene* scene, std::string path)
+static void TraverseScene(Chao::CSD::Project* in_pProject, Chao::CSD::Scene* in_pScene, std::string in_path)
 {
-    EmplacePath(in_pProject, scene, path);
+    EmplacePath(in_pProject, in_pScene, in_path);
 
-    path += "/";
+    in_path += '/';
 
-    for (size_t i = 0; i < scene->CastNodeCount; i++)
+    for (size_t i = 0; i < in_pScene->CastNodeCount; i++)
     {
-        auto& castNode = scene->pCastNodes[i];
-        TraverseCast(in_pProject, scene, i, &castNode, castNode.RootCastIndex, path);
+        auto& rCastNode = in_pScene->pCastNodes[i];
+        TraverseCast(in_pProject, in_pScene, i, &rCastNode, rCastNode.RootCastIndex, in_path);
     }
 }
 
-void TraverseSceneNode(Chao::CSD::Project* in_pProject, Chao::CSD::SceneNode* sceneNode, std::string path)
+static void TraverseSceneNode(Chao::CSD::Project* in_pProject, Chao::CSD::SceneNode* in_pSceneNode, std::string in_path)
 {
-    EmplacePath(in_pProject, sceneNode, path);
+    EmplacePath(in_pProject, in_pSceneNode, in_path);
 
-    path += "/";
+    in_path += '/';
 
-    for (size_t i = 0; i < sceneNode->SceneCount; i++)
+    for (size_t i = 0; i < in_pSceneNode->SceneCount; i++)
     {
-        auto& sceneIndex = sceneNode->pSceneIndices[i];
-        TraverseScene(in_pProject, sceneNode->pScenes[sceneIndex.SceneIndex], path + sceneIndex.pSceneName.get());
+        auto& rSceneIndex = in_pSceneNode->pSceneIndexes[i];
+        TraverseScene(in_pProject, in_pSceneNode->pScenes[rSceneIndex.SceneIndex], in_path + rSceneIndex.pSceneName.get());
     }
 
-    for (size_t i = 0; i < sceneNode->SceneNodeCount; i++)
+    for (size_t i = 0; i < in_pSceneNode->SceneNodeCount; i++)
     {
-        auto& sceneNodeIndex = sceneNode->pSceneNodeIndices[i];
-        TraverseSceneNode(in_pProject, &sceneNode->pSceneNodes[sceneNodeIndex.SceneNodeIndex], path + sceneNodeIndex.pSceneNodeName.get());
+        auto& rSceneNodeIndex = in_pSceneNode->pSceneNodeIndexes[i];
+        TraverseSceneNode(in_pProject, &in_pSceneNode->pSceneNodes[rSceneNodeIndex.SceneNodeIndex], in_path + rSceneNodeIndex.pSceneNodeName.get());
     }
 }
 
@@ -101,7 +102,7 @@ void TraverseSceneNode(Chao::CSD::Project* in_pProject, Chao::CSD::SceneNode* sc
 PPC_FUNC_IMPL(__imp__sub_82617570);
 PPC_FUNC(sub_82617570)
 {
-    const auto pFilePath = reinterpret_cast<char*>(base + PPC_LOAD_U32(ctx.r4.u32 + 4));
+    const auto pFilePath = reinterpret_cast<stdx::string*>(base + ctx.r4.u32);
 
     __imp__sub_82617570(ctx, base);
 
@@ -123,11 +124,14 @@ PPC_FUNC(sub_82617570)
     if (!pCsdProject)
         return;
 
-    LOGFN_UTILITY("CSD loaded: {} (0x{:08X})", pFilePath, uintptr_t(pCsdProject));
+    std::string_view filePath = pFilePath->c_str();
 
-    static const char* languages[7] =
+    LOGFN_UTILITY("CSD loaded: {} (0x{:08X})", filePath, reinterpret_cast<uintptr_t>(pCsdProject));
+
+    // Maps to ELanguages enum.
+    static constexpr std::array<std::string_view, 7> suffixes =
     {
-        nullptr, // Maps to ELanguages enum.
+        "",
         "_English",
         "_Japanese",
         "_German",
@@ -136,22 +140,31 @@ PPC_FUNC(sub_82617570)
         "_Italian"
     };
 
-    const auto filePathLen = strlen(pFilePath);
-    const auto pSuffix = languages[int(Config::Language.Value)];
-    const auto suffixLen = strlen(pSuffix);
+    const auto suffixIndex = int(Config::Language.Value);
 
-    // Truncate language names to redirect CSD modifiers.
-    if (suffixLen < filePathLen)
+    if (suffixIndex > 0)
     {
-        if (strcmpIgnoreCase(pFilePath + filePathLen - suffixLen, pSuffix))
-        {
-            pFilePath[filePathLen - suffixLen] = '\0';
+        const auto& rSuffix = suffixes[suffixIndex];
 
-            LOGFN_UTILITY("CSD modifier(s) redirected: {}", pFilePath);
+        const auto filePathLength = filePath.size();
+        const auto suffixLength = rSuffix.size();
+
+        if (suffixLength < filePathLength)
+        {
+            const auto suffixStart = filePathLength - suffixLength;
+            const auto filePathSuffix = filePath.substr(suffixStart);
+
+            // Truncate language names to redirect CSD modifiers.
+            if (StringUtils::Compare(filePathSuffix, rSuffix, false))
+            {
+                filePath = filePath.substr(0, suffixStart);
+
+                LOGFN_UTILITY("CSD modifier(s) redirected: {}", filePath);
+            }
         }
     }
 
-    TraverseSceneNode(pCsdProject->m_pResource, pCsdProject->m_pResource->pRootNode, pFilePath);
+    TraverseSceneNode(pCsdProject->m_pResource, pCsdProject->m_pResource->pRootNode, std::string(filePath));
 }
 
 // Chao::CSD::CProject::~CProject
@@ -188,16 +201,14 @@ PPC_FUNC(sub_825CE5F0)
 CsdModifierManager::Status CsdModifierManager::Read(const nlohmann::json& in_rReader)
 {
     if (!in_rReader.contains("Version"))
-        return CsdModifierManager::Status::MissingVersion;
+        return Status::MissingVersion;
 
     const size_t version = in_rReader["Version"];
 
     if (version != Version)
-        return CsdModifierManager::Status::UnsupportedVersion;
+        return Status::UnsupportedVersion;
 
-    const auto readModifiers = [&](const std::string_view in_name,
-                                   xxHashMap<CsdModifier>& in_rModifiers,
-                                   std::optional<std::reference_wrapper<xxHashMap<CsdModifier>>> in_rTemplates = std::nullopt)
+    const auto readModifiers = [&](const std::string_view in_name, xxHashMap<CsdModifier>& in_rModifiers)
     {
         for (const auto& [rPath, rModifier] : in_rReader[in_name].items())
         {
@@ -227,14 +238,14 @@ CsdModifierManager::Status CsdModifierManager::Read(const nlohmann::json& in_rRe
 
     if (in_rReader.contains("Modifiers"))
     {
-        readModifiers("Modifiers", g_Modifiers, g_Templates);
+        readModifiers("Modifiers", g_Modifiers);
     }
     else
     {
-        return CsdModifierManager::Status::MissingModifiers;
+        return Status::MissingModifiers;
     }
 
-    return CsdModifierManager::Status::Success;
+    return Status::Success;
 }
 
 CsdModifierManager::Status CsdModifierManager::Read(const std::filesystem::path& in_rPath)
@@ -242,7 +253,7 @@ CsdModifierManager::Status CsdModifierManager::Read(const std::filesystem::path&
     auto file = std::ifstream(in_rPath);
 
     if (!file)
-        return CsdModifierManager::Status::IOError;
+        return Status::IOError;
 
     nlohmann::json json{};
 
@@ -253,7 +264,7 @@ CsdModifierManager::Status CsdModifierManager::Read(const std::filesystem::path&
     catch (const nlohmann::json::parse_error& ex)
     {
         LOGFN_ERROR("{}", ex.what());
-        return CsdModifierManager::Status::ParseError;
+        return Status::ParseError;
     }
 
     return Read(json);
@@ -261,7 +272,7 @@ CsdModifierManager::Status CsdModifierManager::Read(const std::filesystem::path&
 
 CsdModifierManager::Status CsdModifierManager::Read()
 {
-    CsdModifierManager::Status result{};
+    Status result{};
     nlohmann::json json{};
 
     try
@@ -272,14 +283,14 @@ CsdModifierManager::Status CsdModifierManager::Read()
     catch (const nlohmann::json::parse_error& ex)
     {
         LOGFN_ERROR("{}", ex.what());
-        result = CsdModifierManager::Status::ParseError;
+        result = Status::ParseError;
     }
 
-    if (result == CsdModifierManager::Status::Success)
-        result = CsdModifierManager::Read(json);
+    if (result == Status::Success)
+        result = Read(json);
 
-    if (result != CsdModifierManager::Status::Success)
-        LOGF_IMPL(os::logger::ELogType::Error, "CSD Modifier Manager", "{}", CsdModifierManager::GetStatusMessage(result));
+    if (result != Status::Success)
+        LOGF_IMPL(os::logger::ELogType::Error, "CSD Modifier Manager", "{}", GetStatusMessage(result));
 
     return result;
 }
@@ -289,11 +300,11 @@ CsdModifierManager::Status CsdModifierManager::Write(const std::filesystem::path
     auto file = std::ofstream(in_rPath);
 
     if (!file)
-        return CsdModifierManager::Status::IOError;
+        return Status::IOError;
 
     nlohmann::json json{};
 
-    json["Version"] = CsdModifierManager::Version;
+    json["Version"] = Version;
 
     // Templates aren't exported here, as the modifiers that use them
     // may override their values, so they're not entirely accurate.
@@ -302,12 +313,12 @@ CsdModifierManager::Status CsdModifierManager::Write(const std::filesystem::path
 
     file << json.dump(4) << std::endl;
 
-    return CsdModifierManager::Status::Success;
+    return Status::Success;
 }
 
 const char* CsdModifierManager::GetStatusMessage(const Status in_status)
 {
-    return CsdModifierManager::ms_StatusMessages[int(in_status)];
+    return ms_StatusMessages[int(in_status)];
 }
 
 void CsdModifierManager::Add(const CsdModifier& in_rModifier)
@@ -342,7 +353,7 @@ CsdModifier* CsdModifierManager::FindModifier(const std::string_view in_path)
     return &it->second;
 }
 
-CsdModifier* CsdModifierManager::FindModifier(uint32_t in_data)
+CsdModifier* CsdModifierManager::FindModifier(const uint32_t in_data)
 {
     std::lock_guard lock(g_Mutex);
 
@@ -363,7 +374,7 @@ CsdModifier* CsdModifierManager::FindModifier(uint32_t in_data)
 static bool CreateFlagsTable(const std::string_view in_id, const std::map<uint64_t, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
 {
     const auto tableFlags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-    const auto result = ImGui::BeginTable(in_id.data(), in_rNameMap.size() + 1, tableFlags, in_rSize);
+    const auto result = ImGui::BeginTable(in_id.data(), static_cast<int>(in_rNameMap.size() + 1), tableFlags, in_rSize);
 
     if (!result)
         return result;
@@ -407,8 +418,8 @@ static void DragRGBAF32(const char* in_pLabel, Sonicteam::SoX::RGBAF32* in_pColo
 
     if (ImGui::BeginTable("##RGBA", 5))
     {
-        const float min = 0.0f;
-        const float max = 1.0f;
+        constexpr float min = 0.0f;
+        constexpr float max = 1.0f;
 
         float r = in_pColor->Data[0].get();
         float g = in_pColor->Data[1].get();
@@ -458,7 +469,7 @@ static void DrawFlagsNode(const char* in_pLabel, uint64_t* in_pFlags, const std:
     }
 }
 
-static void DrawPositionModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, float in_speed = 1.0f)
+static void DrawPositionModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, const float in_speed = 1.0f)
 {
     if (ImGui::TreeNode(in_pLabel))
     {
@@ -479,7 +490,7 @@ static void DrawPositionModifierNode(const char* in_pLabel, CsdVertexModifierGro
     }
 }
 
-static void DrawUVModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, float in_speed = 0.01f)
+static void DrawUVModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, const float in_speed = 0.01f)
 {
     if (ImGui::TreeNode(in_pLabel))
     {
@@ -492,22 +503,22 @@ static void DrawUVModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in
     }
 }
 
-static void DrawColorModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, float in_speed = 0.01f)
+static void DrawColorModifierNode(const char* in_pLabel, CsdVertexModifierGroup* in_pModifier, const float in_speed = 0.01f)
 {
     if (ImGui::TreeNode(in_pLabel))
     {
         static std::array<const char*, 2> colorModes = { "Multiply", "Set" };
 
-        const auto createColorControls = [&](const std::string_view in_name, CsdVertexModifier* in_pModifier)
+        const auto createColorControls = [&](const std::string_view in_name, CsdVertexModifier* in_pInnerModifier)
         {
-            ImGui::PushID(in_pModifier);
+            ImGui::PushID(in_pInnerModifier);
 
             ImGui::SetNextItemWidth(80.0f);
-            ImGui::Combo("##Mode", reinterpret_cast<int*>(&in_pModifier->ColorMode), colorModes.data(), colorModes.size());
+            ImGui::Combo("##Mode", reinterpret_cast<int*>(&in_pInnerModifier->ColorMode), colorModes.data(), colorModes.size());
 
             ImGui::SameLine();
 
-            DragRGBAF32(in_name.data(), &in_pModifier->Color, in_speed);
+            DragRGBAF32(in_name.data(), &in_pInnerModifier->Color, in_speed);
 
             ImGui::PopID();
         };
@@ -529,7 +540,7 @@ static void DrawModifiers(CsdVertexModifierGroup* in_pModifier)
     DrawColorModifierNode("Color", in_pModifier);
 }
 
-static bool DrawVertexModifierGroupNode(std::string_view in_name, CsdVertexModifierGroup* in_pModifier, bool in_isSlice = false)
+static bool DrawVertexModifierGroupNode(const std::string_view in_name, CsdVertexModifierGroup* in_pModifier, const bool in_isSlice = false)
 {
     bool isDeleting{};
 
@@ -542,19 +553,19 @@ static bool DrawVertexModifierGroupNode(std::string_view in_name, CsdVertexModif
             if (ImGui::TreeNode("Slices"))
             {
                 if (ImGui::Button("Add"))
-                    in_pModifier->Slices.push_back(CsdVertexModifierGroup());
+                    in_pModifier->Slices.emplace_back(CsdVertexModifierGroup());
 
                 if (!in_pModifier->Slices.empty())
                 {
                     ImGui::Separator();
 
-                    std::optional<size_t> deleteIndex;
+                    std::optional<ptrdiff_t> deleteIndex{};
 
                     for (size_t i = 0; i < in_pModifier->Slices.size(); i++)
                     {
                         ImGui::PushID(i);
 
-                        if (DrawVertexModifierGroupNode(std::format("{}", i).c_str(), &in_pModifier->Slices[i], true))
+                        if (DrawVertexModifierGroupNode(std::format("{}", i), &in_pModifier->Slices[i], true))
                             deleteIndex = i;
 
                         ImGui::PopID();
@@ -613,6 +624,8 @@ void CsdModifierManager::DrawDebug()
     const auto defaultFontScale = pFont->Scale;
     pFont->Scale = ImGui::GetDefaultFont()->FontSize / pFont->FontSize;
     ImGui::PushFont(pFont);
+
+    std::lock_guard lock(g_Mutex);
 
     std::vector<const void*> deletions{};
 
@@ -798,7 +811,7 @@ void CsdModifierManager::DrawDebug()
                     if (hasSearchQuery && rModifier.Path.find(reinterpret_cast<const char*>(&searchBuffer)) == std::string::npos)
                         continue;
 
-                    ImGui::PushID(addr);
+                    ImGui::PushID(&rModifier);
 
                     if (expandAll)
                         ImGui::SetNextItemOpen(true);
@@ -838,8 +851,6 @@ void CsdModifierManager::DrawDebug()
 
                             if (originalIndex != selectedIndex && selectedIndex >= 0 && selectedIndex < templatePtrs.size())
                             {
-                                const auto pTemplate = templatePtrs[selectedIndex];
-
                                 if (const auto pTemplate = templatePtrs[selectedIndex])
                                 {
                                     const auto modifierPath = rModifier.Path;
@@ -894,7 +905,7 @@ void CsdModifierManager::DrawDebug()
                                         }
 
                                         ImGui::DragFloat("Corner Max", &in_pModifier->CornerMax, 0.01f);
-                                        ImGui::SliderInt("Corner Index", &in_pModifier->CornerIndex, 0, g_csdCorners.size());
+                                        ImGui::SliderInt("Corner Index", &in_pModifier->CornerIndex, 0, static_cast<int>(g_csdCorners.size()) - 1);
 
                                         ImGui::TreePop();
                                     }
@@ -994,24 +1005,24 @@ void CsdModifierManager::DrawDebug()
             {
                 NFD_Init();
 
-                static const nfdu8filteritem_t filter[1] =
+                static const nfdu8filteritem_t saveDialogFilter[1] =
                 {
                     { "JSON", "json" }
                 };
 
-                static const nfdsavedialogu8args_t args
+                static const nfdsavedialogu8args_t saveDialogArgs
                 {
-                    .filterList = filter,
+                    .filterList = saveDialogFilter,
                     .filterCount = 1,
                     .defaultName = "csd_modifiers.json"
                 };
 
-                nfdu8char_t* savePath{};
+                nfdu8char_t* saveDialogPath{};
 
-                if (NFD_SaveDialogU8_With(&savePath, &args) == NFD_OKAY)
+                if (NFD_SaveDialogU8_With(&saveDialogPath, &saveDialogArgs) == NFD_OKAY)
                 {
-                    Write(savePath);
-                    NFD_FreePathU8(savePath);
+                    Write(saveDialogPath);
+                    NFD_FreePathU8(saveDialogPath);
                 }
 
                 NFD_Quit();
@@ -1023,8 +1034,6 @@ void CsdModifierManager::DrawDebug()
     ImGui::PopFont();
 
     pFont->Scale = defaultFontScale;
-
-    std::lock_guard lock(g_Mutex);
 
     for (const auto& rDeleted : deletions)
         g_Paths.erase(rDeleted);

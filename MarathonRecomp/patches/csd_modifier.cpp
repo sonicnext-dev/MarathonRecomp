@@ -132,10 +132,10 @@ bool CsdVector2::Read(const nlohmann::json& in_rReader)
 
 bool CsdVector2::Write(nlohmann::json& in_rWriter)
 {
-    if (X)
+    if (X != 0.0f)
         in_rWriter["X"] = X;
 
-    if (Y)
+    if (Y != 0.0f)
         in_rWriter["Y"] = Y;
 
     return true;
@@ -160,16 +160,16 @@ bool CsdOffsetTransform::Read(const nlohmann::json& in_rReader)
 
 bool CsdOffsetTransform::Write(nlohmann::json& in_rWriter)
 {
-    if (X)
+    if (X != 0.0f)
         in_rWriter["X"] = X;
 
-    if (Y)
+    if (Y != 0.0f)
         in_rWriter["Y"] = Y;
 
-    if (U)
+    if (U != 0.0f)
         in_rWriter["U"] = U;
 
-    if (V)
+    if (V != 0.0f)
         in_rWriter["V"] = V;
 
     return true;
@@ -214,10 +214,10 @@ bool CsdExtendTransform::Read(const nlohmann::json& in_rReader)
 bool CsdExtendTransform::Write(nlohmann::json& in_rWriter)
 {
     if (TopLeft != CsdVector2(1.0f, 1.0f))
-        TopLeft.Write(in_rWriter);
+        TopLeft.Write(in_rWriter["TopLeft"]);
 
     if (BottomRight != CsdVector2(1.0f, 1.0f))
-        BottomRight.Write(in_rWriter);
+        BottomRight.Write(in_rWriter["BottomRight"]);
 
     return true;
 }
@@ -246,6 +246,8 @@ bool CsdVertexModifierGroup::Read(const nlohmann::json& in_rReader)
 
     if (in_rReader.contains("Slices"))
     {
+        Slices.clear();
+
         for (const auto& [rIndex, rSlice] : in_rReader["Slices"].items())
         {
             CsdVertexModifierGroup slice{};
@@ -344,7 +346,7 @@ bool CsdAlignmentModifierGroup::Read(const nlohmann::json& in_rReader)
         CornerMax = in_rReader["CornerMax"];
 
     if (in_rReader.contains("CornerIndex"))
-        CornerIndex = std::clamp(size_t(in_rReader["CornerIndex"]), size_t(0), g_csdCorners.size());
+        CornerIndex = std::clamp(in_rReader["CornerIndex"].get<int>(), 0, int(g_csdCorners.size() - 1));
 
     return true;
 }
@@ -367,7 +369,7 @@ bool CsdAlignmentModifierGroup::Write(nlohmann::json& in_rWriter)
             Center.Write(in_rWriter["Center"]);
     }
 
-    if (CornerMax)
+    if (CornerMax != 0.0f)
         in_rWriter["CornerMax"] = CornerMax;
 
     if (CornerIndex)

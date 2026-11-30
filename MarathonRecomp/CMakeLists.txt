@@ -219,6 +219,7 @@ set(MARATHON_RECOMP_UTILS_CXX_SOURCES
     "utils/host_thread.cpp"
     "utils/message_box.cpp"
     "utils/ring_buffer.cpp"
+    "utils/string_utils.cpp"
 )
 
 set(MARATHON_RECOMP_THIRDPARTY_SOURCES

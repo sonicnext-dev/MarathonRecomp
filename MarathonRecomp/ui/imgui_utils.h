@@ -22,7 +22,7 @@
     do                                      \
     {                                       \
         ImGui::TableNextColumn();           \
-        ImGui::Text(NAME);                  \
+        ImGui::TextUnformatted(NAME);       \
         ImGui::TableNextColumn();           \
         ImGui::Text(VALUE, __VA_ARGS__);    \
     }                                       \

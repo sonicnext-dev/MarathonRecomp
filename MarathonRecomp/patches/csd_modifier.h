@@ -88,12 +88,17 @@ public:
     CsdVector2() = default;
     CsdVector2(float in_x, float in_y) : X(in_x), Y(in_y) {}
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
+
+    bool IsDefault() const override
+    {
+        return *this == CsdVector2();
+    }
 
     bool IsZero() const
     {
-        return X == 0 && Y == 0;
+        return X == 0.0f && Y == 0.0f;
     }
 
     bool operator==(const CsdVector2& in_rOther) const
@@ -110,12 +115,12 @@ public:
     float U{};
     float V{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
 
-    bool IsDefault() const
+    bool IsDefault() const override
     {
-        return X == 0 && Y == 0 && U == 0 && V == 0;
+        return *this == CsdOffsetTransform();
     }
 
     bool operator==(const CsdOffsetTransform& in_rOther) const
@@ -139,8 +144,13 @@ public:
     Sonicteam::SoX::RGBAF32 Color{};
     ColorMode ColorMode{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
+
+    bool IsDefault() const override
+    {
+        return *this == CsdVertexModifier();
+    }
 
     void ApplyColorModifier(Chao::CSD::Vertex* in_pVertex) const
     {
@@ -159,13 +169,6 @@ public:
         }
     }
 
-    bool IsDefault() const
-    {
-        return CsdOffsetTransform::IsDefault() &&
-               Color == Sonicteam::SoX::RGBAF32() &&
-               ColorMode == ColorMode::Multiply;
-    }
-
     bool operator==(const CsdVertexModifier& in_rOther) const
     {
         return CsdOffsetTransform::operator==(in_rOther) &&
@@ -180,13 +183,12 @@ public:
     CsdVector2 TopLeft{ 1.0f, 1.0f };
     CsdVector2 BottomRight{ 1.0f, 1.0f };
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
 
-    bool IsDefault() const
+    bool IsDefault() const override
     {
-        return TopLeft == CsdVector2(1.0f, 1.0f) &&
-               BottomRight == CsdVector2(1.0f, 1.0f);
+        return *this == CsdExtendTransform();
     }
 
     bool operator==(const CsdExtendTransform& in_rOther) const
@@ -211,19 +213,12 @@ public:
 
     std::vector<CsdVertexModifierGroup> Slices{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
 
-    bool IsDefault() const
+    bool IsDefault() const override
     {
-        return Flags == 0 &&
-               TL.IsDefault() &&
-               BL.IsDefault() &&
-               TR.IsDefault() &&
-               BR.IsDefault() &&
-               Offset.IsDefault() &&
-               Extend.IsDefault() &&
-               Slices.empty();
+        return *this == CsdVertexModifierGroup();
     }
 
     CsdVertexModifier& GetVertexModifier(const CsdVertexID in_id)
@@ -270,14 +265,12 @@ public:
     CsdVertexModifierGroup Base{};
     CsdVertexModifierGroup Repeat{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
 
-    bool IsDefault() const
+    bool IsDefault() const override
     {
-        return Flags == 0 &&
-               Base.IsDefault() &&
-               Repeat.IsDefault();
+        return *this == CsdAlignmentModifier();
     }
 
     bool operator==(const CsdAlignmentModifier& in_rOther) const
@@ -299,16 +292,12 @@ public:
     float CornerMax{};
     int CornerIndex{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
 
-    bool IsDefault() const
+    bool IsDefault() const override
     {
-        return Flags == 0 &&
-               Edge.IsDefault() &&
-               Center.IsDefault() &&
-               CornerMax != 0 &&
-               CornerIndex != 0;
+        return *this == CsdAlignmentModifierGroup();
     }
 
     bool operator==(const CsdAlignmentModifierGroup& in_rOther) const
@@ -332,8 +321,13 @@ public:
     CsdAlignmentModifierGroup Ultrawide{};
     CsdAlignmentModifierGroup Narrow{};
 
-    virtual bool Read(const nlohmann::json& in_rReader) override;
-    virtual bool Write(nlohmann::json& in_rWriter) override;
+    bool Read(const nlohmann::json& in_rReader) override;
+    bool Write(nlohmann::json& in_rWriter) override;
+
+    bool IsDefault() const override
+    {
+        return *this == CsdModifier();
+    }
 
     size_t GetSize() const
     {
