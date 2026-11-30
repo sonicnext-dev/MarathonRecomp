@@ -624,10 +624,6 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
 
     if ((flags & CSD_EXTEND_RIGHT) != 0)
     {
-        // Preserve Audio Room "pod" base right edge.
-        if ((flags & CSD_POD_BASE) != 0)
-            g_podBaseRightX = getVertex(tr)->X;
-
         getVertex(tr)->X = std::lerp(0.0f, std::max(getVertex(tr)->X.get(), viewportWidth), pBaseVertexModifiers->Extend.BottomRight.X);
         getVertex(br)->X = std::lerp(0.0f, std::max(getVertex(br)->X.get(), viewportWidth), pBaseVertexModifiers->Extend.BottomRight.X);
     }
@@ -852,23 +848,35 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     {
         const auto baseLeft = std::min(getVertex(tl)->X, getVertex(bl)->X);
         const auto baseRight = std::max(getVertex(tr)->X, getVertex(br)->X);
+        const auto baseTop = std::min(getVertex(tl)->Y, getVertex(tr)->Y);
+        const auto baseBottom = std::max(getVertex(bl)->Y, getVertex(br)->Y);
         const auto baseWidth = baseRight - baseLeft;
+        const auto baseHeight = baseBottom - baseTop;
 
         const auto baseLeftU = std::min(getVertex(tl)->U, getVertex(bl)->U);
         const auto baseRightU = std::max(getVertex(tr)->U, getVertex(br)->U);
         const auto baseWidthU = baseRightU - baseLeftU;
 
-        const auto sliceCount = pBaseVertexModifiers->Slices.size();
+        const auto sliceCount = int(pBaseVertexModifiers->Slices.size());
 
         struct SliceTransform
         {
             float LX{}, RX{};
             float LU{}, RU{};
+            float Top{}, Bottom{};
         };
 
         auto sliceTransforms = std::vector<SliceTransform>(sliceCount);
 
-        const auto getSliceWidth = [&](const int in_index, const float in_x, const float in_baseWidth) -> float
+        const auto getSliceWidth = [&](const int in_index, const float in_baseWidth) -> float
+        {
+            // Gets the width of the slice at this index, starting from the
+            // left-most edge and shrinking the original width, proportionate
+            // to the total number of slices.
+            return in_baseWidth * (float(in_index) / float(sliceCount));
+        };
+
+        const auto getSliceX = [&](const int in_index, const float in_x, const float in_baseWidth) -> float
         {
             // If the slice has no neighbours, then revert to extending
             // to the left-most or right-most edges of the viewport.
@@ -881,31 +889,36 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 return viewportWidth;
             }
 
-            // Gets the width of the slice at this index, starting from the
-            // left-most edge and shrinking the original width, proportionate
-            // to the total number of slices.
-            return in_x + (in_baseWidth * (float(in_index) / float(sliceCount)));
+            return in_x + getSliceWidth(in_index, in_baseWidth);
         };
 
         // Precompute each slice's bounds. This is necessary for slices to
         // be able to extend to their neighbours without mutating each other.
-        for (size_t i = 0; i < sliceCount; i++)
+        for (int i = 0; i < sliceCount; i++)
         {
             const auto& rSlice = pBaseVertexModifiers->Slices[i];
-            const auto transform = GetTransform(pModifier, rSlice.Flags);
+            
+            auto sliceTransform = GetTransform(pModifier, rSlice.Flags);
 
-            sliceTransforms[i].LX = getSliceWidth(i, baseLeft, baseWidth) + transform.Offset.X;
-            sliceTransforms[i].RX = getSliceWidth(i + 1, baseLeft, baseWidth) + transform.Offset.X;
-            sliceTransforms[i].LU = getSliceWidth(i, baseLeftU, baseWidthU);
-            sliceTransforms[i].RU = getSliceWidth(i + 1, baseLeftU, baseWidthU);
+            // Prevent offset being applied twice.
+            sliceTransform.Offset.X -= transform.Offset.X;
+            sliceTransform.Offset.Y -= transform.Offset.Y;
+
+            sliceTransforms[i].LX = getSliceX(i, baseLeft, baseWidth) + sliceTransform.Offset.X;
+            sliceTransforms[i].RX = getSliceX(i + 1, baseLeft, baseWidth) + sliceTransform.Offset.X;
+            sliceTransforms[i].LU = getSliceX(i, baseLeftU, baseWidthU);
+            sliceTransforms[i].RU = getSliceX(i + 1, baseLeftU, baseWidthU);
+            sliceTransforms[i].Top = baseTop + sliceTransform.Offset.Y;
+            sliceTransforms[i].Bottom = baseBottom + sliceTransform.Offset.Y;
         }
 
-        for (size_t i = 0; i < sliceCount; i++)
+        for (int i = 0; i < sliceCount; i++)
         {
             auto& rSlice = pBaseVertexModifiers->Slices[i];
+            auto& rSliceTransform = sliceTransforms[i];
 
-            auto leftX = sliceTransforms[i].LX;
-            auto rightX = sliceTransforms[i].RX;
+            auto leftX = rSliceTransform.LX;
+            auto rightX = rSliceTransform.RX;
 
             // Extend slice to left neighbour, or left viewport edge.
             if ((rSlice.Flags & CSD_EXTEND_LEFT) != 0)
@@ -916,13 +929,18 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
                 rightX = ((i + 1 < sliceCount) ? sliceTransforms[i + 1].LX : viewportWidth) * rSlice.Extend.BottomRight.X;
 
             getVertex(tl)->X = leftX;
+            getVertex(tl)->Y = rSliceTransform.Top;
             getVertex(bl)->X = leftX;
+            getVertex(bl)->Y = rSliceTransform.Bottom;
             getVertex(tr)->X = rightX;
+            getVertex(tr)->Y = rSliceTransform.Top;
             getVertex(br)->X = rightX;
-            getVertex(tl)->U = sliceTransforms[i].LU;
-            getVertex(bl)->U = sliceTransforms[i].LU;
-            getVertex(tr)->U = sliceTransforms[i].RU;
-            getVertex(br)->U = sliceTransforms[i].RU;
+            getVertex(br)->Y = rSliceTransform.Bottom;
+
+            getVertex(tl)->U = rSliceTransform.LU;
+            getVertex(bl)->U = rSliceTransform.LU;
+            getVertex(tr)->U = rSliceTransform.RU;
+            getVertex(br)->U = rSliceTransform.RU;
 
             applyModifiers(&rSlice, rSlice.Flags);
 
@@ -1202,123 +1220,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     }
     
     if ((flags & (CSD_REPEAT_LEFT | CSD_REPEAT_RIGHT | CSD_REPEAT_UP | CSD_REPEAT_DOWN)) == 0)
-    {
         drawOriginal();
-
-        // Clone Audio Room "pod" left edge to fill
-        // in the rest of the box at ultrawide.
-        if ((flags & CSD_POD_CLONE) != 0 && g_aspectRatio > WIDE_ASPECT_RATIO)
-        {
-            const auto v0 = getVertex(CSD_TL);
-            const auto v1 = getVertex(CSD_BL);
-            const auto v2 = getVertex(CSD_TR);
-            const auto v3 = getVertex(CSD_BR);
-
-            // Shift cloned element to base edge.
-            v0->X = g_podBaseRightX;
-            v1->X = g_podBaseRightX;
-
-            // Stretch cloned element to screen edge.
-            v2->X = viewportWidth;
-            v3->X = viewportWidth;
-
-            // Shift UVs to remove cloned element edge line.
-            v0->U = v0->U + 0.008f;
-            v0->V = v0->V + 0.008f;
-            v1->U = v1->U + 0.008f;
-            v1->V = v1->V + 0.008f;
-
-            drawOriginal();
-        }
-
-        // Clone CRI logo to move the technology
-        // logos to the true bottom right corner.
-        if ((flags & CSD_CRI_LOGO) != 0)
-        {
-            auto v0 = getVertex(CSD_TL);
-            auto v1 = getVertex(CSD_BL);
-            auto v2 = getVertex(CSD_TR);
-            auto v3 = getVertex(CSD_BR);
-
-            const auto originalTop = v0->Y;
-            const auto originalHeight = v1->Y - v0->Y;
-
-            const auto width = 422.0f;
-            const auto height = 132.0f;
-            const auto widthScaled = width * g_aspectRatioScale;
-            const auto heightScaled = height * g_aspectRatioScale;
-
-            /////////////////////////////////////////////////////////////////////////
-            // Clone and scale white square to block the original technology logos //
-            /////////////////////////////////////////////////////////////////////////
-
-            const auto top = originalTop + (originalHeight - heightScaled);
-            const auto left = g_aspectRatio >= WIDE_ASPECT_RATIO ? 0.0f : viewportWidth - widthScaled;
-
-            // Top Left
-            v0->X = left;
-            v0->Y = top;
-            v0->U = 0.0f;
-            v0->V = 0.01f;
-
-            // Bottom Left
-            v1->X = left;
-            v1->Y = viewportHeight;
-            v1->U = 0.0f;
-            v1->V = 0.01f;
-
-            // Top Right
-            v2->X = viewportWidth;
-            v2->Y = top;
-            v2->U = 0.0f;
-            v2->V = 0.01f;
-
-            // Bottom Right
-            v3->X = viewportWidth;
-            v3->Y = viewportHeight;
-            v3->U = 0.0f;
-            v3->V = 0.01f;
-
-            drawOriginal();
-
-            /////////////////////////////////////////////
-            // Clone and scale to fit technology logos //
-            /////////////////////////////////////////////
-
-            v0 = getVertex(0);
-            v1 = getVertex(1);
-            v2 = getVertex(2);
-            v3 = getVertex(3);
-
-            const auto [min, max] = PIXELS_TO_UV_COORDS(2048, 512, 858, 380, width, height);
-
-            // Top Left
-            v0->X = viewportWidth - widthScaled;
-            v0->Y = viewportHeight - heightScaled;
-            v0->U = min.x;
-            v0->V = min.y;
-
-            // Bottom Left
-            v1->X = viewportWidth - widthScaled;
-            v1->Y = viewportHeight;
-            v1->U = min.x;
-            v1->V = max.y;
-
-            // Top Right
-            v2->X = viewportWidth;
-            v2->Y = viewportHeight - heightScaled;
-            v2->U = max.x;
-            v2->V = min.y;
-
-            // Bottom Right
-            v3->X = viewportWidth;
-            v3->Y = viewportHeight;
-            v3->U = max.x;
-            v3->V = max.y;
-
-            drawOriginal();
-        }
-    }
 
     ctx.r1.u32 += (size + 0x0F) & ~0x0F;
 }

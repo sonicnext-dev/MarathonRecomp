@@ -37,12 +37,9 @@ std::map<uint64_t, const char*> g_CsdFlagsNames =
     { CSD_3D, "CSD_3D" },
     { CSD_BUTTON_WINDOW, "CSD_BUTTON_WINDOW" },
     { CSD_CHEVRON, "CSD_CHEVRON" },
-    { CSD_CRI_LOGO, "CSD_CRI_LOGO" },
     { CSD_EVENT, "CSD_EVENT" },
     { CSD_LIFE_COUNTER, "CSD_LIFE_COUNTER" },
     { CSD_MULTIPLAYER, "CSD_MULTIPLAYER" },
-    { CSD_POD_BASE, "CSD_POD_BASE" },
-    { CSD_POD_CLONE, "CSD_POD_CLONE" },
     { CSD_RADARMAP, "CSD_RADARMAP" },
     { CSD_SCENE_DISABLE_MOTION, "CSD_SCENE_DISABLE_MOTION" },
     { CSD_SKIP, "CSD_SKIP" }
@@ -442,10 +439,6 @@ uint64_t CsdModifier::GetFlags() const
             // Remove vertical alignments at narrow aspect ratios.
             result &= ~(CSD_ALIGN_TOP | CSD_ALIGN_BOTTOM);
         }
-
-        // Don't adjust CRI logo at 16:9 or ultrawide, or when using centre alignment.
-        if (g_aspectRatio >= WIDE_ASPECT_RATIO || Config::UIAlignmentMode == EUIAlignmentMode::Centre)
-            result &= ~CSD_CRI_LOGO;
     }
 
     return result;

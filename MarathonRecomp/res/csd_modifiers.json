@@ -16,11 +16,6 @@
         },
         "battle_result/plate/plate_ue/plate_center": {
             "Flags": ["CSD_ALIGN_TOP"],
-            "Ultrawide": {
-                "Edge": {
-                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
-                }
-            },
             "Narrow": {
                 "Center": {
                     "Flags":  ["CSD_REPEAT_UP", "CSD_OFFSET_SCALE_TOP_LEFT", "CSD_UV_MODIFIER"],
@@ -44,11 +39,6 @@
         },
         "battle_result/plate/plate_sita/plate_center": {
             "Flags": ["CSD_ALIGN_BOTTOM"],
-            "Ultrawide": {
-                "Edge": {
-                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
-                }
-            },
             "Narrow": {
                 "Center": {
                     "Flags": ["CSD_REPEAT_DOWN", "CSD_OFFSET_SCALE_BOTTOM_RIGHT", "CSD_UV_MODIFIER"],
@@ -102,7 +92,7 @@
             "Flags": ["CSD_ALIGN_TOP", "CSD_UV_MODIFIER"],
             "Ultrawide": {
                 "Edge": {
-                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
+                    "Base": { "Slices": [ null, { "Flags": ["CSD_EXTEND_RIGHT"] }, { "Flags": ["CSD_ALIGN_RIGHT"] } ] }
                 },
                 "Center": {
                     "Flags":  ["CSD_REPEAT_RIGHT"],
@@ -123,7 +113,7 @@
             "Flags": ["CSD_ALIGN_BOTTOM", "CSD_UV_MODIFIER"],
             "Ultrawide": {
                 "Edge": {
-                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
+                    "Base": { "Slices": [ null, { "Flags": ["CSD_EXTEND_RIGHT"] }, { "Flags": ["CSD_ALIGN_RIGHT"] } ] }
                 },
                 "Center": {
                     "Flags":  ["CSD_REPEAT_RIGHT"],
@@ -168,9 +158,14 @@
 
     "Modifiers":
     {
-        "sprite/audio/audio/pod/pod/Cast_1084": { "Flags": ["CSD_EXTEND_RIGHT", "CSD_POD_BASE"] },
-        "sprite/audio/audio/pod/pod/Cast_1086": { "Flags": ["CSD_POD_CLONE"] },
-        "sprite/audio/audio/pod/pod/Cast_1088": { "Flags": ["CSD_EXTEND_RIGHT"] },
+        "sprite/audio/audio/pod/pod": {
+            "Ultrawide": {
+                "Any": {
+                    "Flags":  ["CSD_REPEAT_RIGHT"],
+                    "Repeat": { "Flags": ["CSD_EXTEND_RIGHT", "CSD_UV_MODIFIER", "CSD_FLIP_H"], "TL": { "U": -0.05 }, "BL": { "U": -0.05 } }
+                }
+            }
+        },
         
         "sprite/background/background/mainmenu_back": {
             "Flags": ["CSD_STRETCH_H"],
@@ -245,10 +240,19 @@
         "sprite/battle_result/battle_result/plate/plate_ue/plate2": {
             "Template": "battle_result/plate/plate_ue/plate_center",
             "Ultrawide": {
-                "Edge": { "Flags": ["CSD_ALIGN_LEFT"] }
+                "Edge": {
+                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
+                }
             }
         },
-        "sprite/battle_result/battle_result/plate/plate_ue/plate3": { "Template": "battle_result/plate/plate_ue/plate_center" },
+        "sprite/battle_result/battle_result/plate/plate_ue/plate3": {
+            "Template": "battle_result/plate/plate_ue/plate_center",
+            "Ultrawide": {
+                "Edge": {
+                    "Base": { "Slices": [ null, { "Flags": ["CSD_EXTEND_RIGHT"] }, { "Flags": ["CSD_ALIGN_RIGHT"] } ] }
+                }
+            }
+        },
         "sprite/battle_result/battle_result/plate/plate_ue/plate4": {
             "Template": "battle_result/plate/plate_ue/plate_side",
             "Ultrawide": {
@@ -270,10 +274,19 @@
         "sprite/battle_result/battle_result/plate/plate_sita/plate6": {
             "Template": "battle_result/plate/plate_sita/plate_center",
             "Ultrawide": {
-                "Edge": { "Flags": ["CSD_ALIGN_LEFT"] }
+                "Edge": {
+                    "Base": { "Slices": [ { "Flags": ["CSD_ALIGN_LEFT"] }, { "Flags": ["CSD_EXTEND_LEFT"] }, null ] }
+                }
             }
         },
-        "sprite/battle_result/battle_result/plate/plate_sita/plate7": { "Template": "battle_result/plate/plate_sita/plate_center" },
+        "sprite/battle_result/battle_result/plate/plate_sita/plate7": {
+            "Template": "battle_result/plate/plate_sita/plate_center",
+            "Ultrawide": {
+                "Edge": {
+                    "Base": { "Slices": [ null, { "Flags": ["CSD_EXTEND_RIGHT"] }, { "Flags": ["CSD_ALIGN_RIGHT"] } ] }
+                }
+            }
+        },
         "sprite/battle_result/battle_result/plate/plate_sita/plate8": {
             "Template": "battle_result/plate/plate_sita/plate_side",
             "Ultrawide": {
@@ -355,7 +368,18 @@
         "sprite/button_window/button_window/Scene_0000/Null_0000/Cast_0002": { "Flags": ["CSD_EXTEND_RIGHT", "CSD_BUTTON_WINDOW"] },
         
         "sprite/logo/cri_logo/Scene_0000/Null_0002/bg":      { "Flags": ["CSD_STRETCH_H", "CSD_STRETCH_V"] },
-        "sprite/logo/cri_logo/Scene_0000/Null_0002/criware": { "Flags": ["CSD_CRI_LOGO"] },
+        "sprite/logo/cri_logo/Scene_0000/Null_0002/criware": {
+            "Ultrawide": {
+                "Edge": {
+                    "Base": { "Slices": [ null, null, { "Flags": ["CSD_ALIGN_RIGHT"] } ] }
+                }
+            },
+            "Narrow": {
+                "Edge": {
+                    "Base": { "Slices": [ null, null, { "Flags": ["CSD_ALIGN_BOTTOM"] } ] }
+                }
+            }
+        },
         
         "sprite/enemy_powergage/enemy_powergage/enemy_powergage/enemy_powergage": { "Flags": ["CSD_3D"] },
         
@@ -765,8 +789,8 @@
         
         "sprite/title/title/Scene_Title/copyright": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_IGNORE_PREFERENCE_V"], "Narrow": { "Flags": ["CSD_ALIGN_RIGHT"] } },
         
-        "/back_aoita/Null_0064": { "Flags": ["CSD_ALIGN_LEFT", "CSD_CROP_TO_FIT"] },
-        "/title_menu/Cast_0157": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT"] },
+        "sprite/title/back_aoita/Null_0064": { "Flags": ["CSD_ALIGN_LEFT", "CSD_CROP_TO_FIT"] },
+        "sprite/title/title_menu/Cast_0157": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_RIGHT"] },
         
         "sprite/towndisplay/ring":       { "Flags": ["CSD_ALIGN_TOP", "CSD_ALIGN_LEFT"] },
         "sprite/towndisplay/ring_anime": { "Flags": ["CSD_ALIGN_TOP", "CSD_ALIGN_LEFT"] },
