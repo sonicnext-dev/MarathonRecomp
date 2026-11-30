@@ -787,6 +787,8 @@
         "sprite/talkwindow/talkwindow/nafuda":     { "Flags": ["CSD_ALIGN_BOTTOM"] },
         "sprite/talkwindow/talkwindow/Scene_0021": { "Flags": ["CSD_ALIGN_BOTTOM"] },
         
+        "sprite/time/Scene_0001/Text_0001": { "Flags": ["CSD_ALIGN_TOP"] },
+
         "sprite/title/title/Scene_Title/copyright": { "Flags": ["CSD_ALIGN_BOTTOM", "CSD_ALIGN_IGNORE_PREFERENCE_V"], "Narrow": { "Flags": ["CSD_ALIGN_RIGHT"] } },
         
         "sprite/title/back_aoita/Null_0064": { "Flags": ["CSD_ALIGN_LEFT", "CSD_CROP_TO_FIT"] },
