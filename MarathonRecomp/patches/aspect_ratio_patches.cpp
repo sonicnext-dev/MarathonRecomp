@@ -205,7 +205,7 @@ PPC_FUNC(sub_828C8F60)
 {
     const auto pScene = reinterpret_cast<Chao::CSD::Scene*>(base + ctx.r3.u32);
 
-    g_pSceneModifier = CsdModifierManager::FindModifier(ctx.r3.u32);
+    g_pSceneModifier = CsdModifierManager::FindNodeModifier(ctx.r3.u32);
 
     if (g_pSceneModifier)
     {
@@ -241,12 +241,12 @@ PPC_FUNC(sub_828C8F60)
 
 void RenderCsdCastNodeMidAsmHook(PPCRegister& r10, PPCRegister& r27)
 {
-    g_pCastNodeModifier = CsdModifierManager::FindModifier(r10.u32 + r27.u32);
+    g_pCastNodeModifier = CsdModifierManager::FindNodeModifier(r10.u32 + r27.u32);
 }
 
 void RenderCsdCastMidAsmHook(PPCRegister& r4)
 {
-    g_pCastModifier = CsdModifierManager::FindModifier(r4.u32);
+    g_pCastModifier = CsdModifierManager::FindNodeModifier(r4.u32);
 }
 
 struct CsdTransform
