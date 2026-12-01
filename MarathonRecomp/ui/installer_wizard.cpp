@@ -601,15 +601,29 @@ static bool ParseSourcePaths(std::list<std::filesystem::path> &paths)
     {
         for (const auto& path : paths)
         {
-            auto dlc = Installer::parseDLC(path);
+            if (std::filesystem::is_directory(path))
+            {
+                auto dlcs = Installer::findDLC(path);
 
-            if (dlc != DLC::Unknown)
-            {
-                g_dlcSourcePaths[DLCIndex(dlc)] = path;
+                for (const auto& [dlcPath, dlc] : dlcs)
+                    g_dlcSourcePaths[DLCIndex(dlc)] = dlcPath;
             }
-            else if (failedPaths.size() < failedPathLimit)
+            else
             {
-                failedPaths.push_back(path);
+                auto dlc = Installer::parseDLC(path);
+
+                if (dlc != DLC::Unknown)
+                {
+                    g_dlcSourcePaths[DLCIndex(dlc)] = path;
+                }
+                else if (failedPaths.size() < failedPathLimit)
+                {
+                    failedPaths.push_back(path);
+                }
+                else
+                {
+                    isFailedPathsOverLimit = true;
+                }
             }
         }
     }

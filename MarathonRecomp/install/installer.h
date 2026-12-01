@@ -96,4 +96,5 @@ struct Installer
 
     // Convenience method for the installer to check which DLC the file that was specified corresponds to. This should be used when the user selects the file.
     static DLC parseDLC(const std::filesystem::path &sourcePath);
+    static std::vector<std::pair<std::filesystem::path, DLC>> findDLC(const std::filesystem::path &directory);
 };

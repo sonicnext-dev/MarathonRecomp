@@ -32,6 +32,9 @@ static const std::string DecryptedGameExecutableFile = "default.bin";
 static const std::string DLCValidationFile = "download.arc";
 static const std::string ISOExtension = ".iso";
 
+static constexpr int DLCSearchMaxDepth = 4;
+static constexpr uint32_t DLCSearchMaxEntries = 4096;
+
 static std::string fromU8(const std::u8string &str)
 {
     return std::string(str.begin(), str.end());
@@ -221,7 +224,7 @@ static bool copyFile(const FilePair &pair, const uint64_t *fileHashes, VirtualFi
     return writeFile(targetPath, fileData, journal, progressCallback);
 }
 
-static DLC detectDLC(const std::filesystem::path &sourcePath, VirtualFileSystem &sourceVfs, Journal &journal)
+static DLC detectDLC(const std::filesystem::path &sourcePath, Journal &journal)
 {
     std::string name;
     std::ifstream dlcFile(sourcePath);
@@ -510,7 +513,7 @@ bool Installer::parseSources(const Input &input, Journal &journal, Sources &sour
             return false;
         }
 
-        DLC dlc = detectDLC(path, *dlcSource.sourceVfs, journal);
+        DLC dlc = detectDLC(path, journal);
         if (!fillDLCSource(dlc, dlcSource))
         {
             return false;
@@ -653,5 +656,41 @@ DLC Installer::parseDLC(const std::filesystem::path &sourcePath)
         return DLC::Unknown;
     }
 
-    return detectDLC(sourcePath, *sourceVfs, journal);
+    return detectDLC(sourcePath, journal);
+}
+
+std::vector<std::pair<std::filesystem::path, DLC>> Installer::findDLC(const std::filesystem::path &directory)
+{
+    std::vector<std::pair<std::filesystem::path, DLC>> dlcs;
+    std::error_code ec;
+    std::filesystem::recursive_directory_iterator it(directory, std::filesystem::directory_options::skip_permission_denied, ec);
+    uint32_t entryCount = 0;
+
+    for (; !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+    {
+        if (++entryCount > DLCSearchMaxEntries)
+        {
+            break;
+        }
+
+        if (it.depth() >= DLCSearchMaxDepth)
+        {
+            it.disable_recursion_pending();
+        }
+
+        std::error_code fileEc;
+        if (!it->is_regular_file(fileEc))
+        {
+            continue;
+        }
+
+        Journal journal;
+        DLC dlc = detectDLC(it->path(), journal);
+        if (dlc != DLC::Unknown)
+        {
+            dlcs.emplace_back(it->path(), dlc);
+        }
+    }
+
+    return dlcs;
 }
