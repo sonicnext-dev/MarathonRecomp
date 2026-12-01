@@ -79,8 +79,8 @@ static std::array<ImVec2, 8> g_installTexturePositions =
     ImVec2(25.0f, 80.0f),   // Tails
     ImVec2(100.0f, 90.0f),  // Rouge
     ImVec2(110.0f, 90.0f),  // Amy
-    ImVec2(180.0f, 140.0f), // Elise
-    ImVec2(0.0f, 140.0f)    // Eggman
+    ImVec2(0.0f, 140.0f),   // Eggman
+    ImVec2(180.0f, 140.0f)  // Elise
 };
 
 static const int g_installTextureIndices[] =
@@ -91,8 +91,8 @@ static const int g_installTextureIndices[] =
     0, // SelectDLC --- this page doesn't display a character.
     2, // CheckSpace
     3, // Installing
-    6, // InstallSucceeded -- force Elise.
-    7  // InstallFailed ----- force Eggman.
+    7, // InstallSucceeded -- force Elise.
+    6  // InstallFailed ----- force Eggman.
 };
 
 const char* g_languageText[] =
