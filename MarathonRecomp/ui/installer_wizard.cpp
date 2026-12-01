@@ -72,16 +72,16 @@ static bool g_installerFailed{};
 static std::string g_installerErrorMessage{};
 
 static std::array<ImVec2, 8> g_installTexturePositions =
-{
-    ImVec2(110.0f, 90.0f),  // Sonic
-    ImVec2(-20.0f, 90.0f),  // Shadow
-    ImVec2(110.0f, 10.0f),  // Silver
-    ImVec2(25.0f, 80.0f),   // Tails
-    ImVec2(100.0f, 90.0f),  // Rouge
-    ImVec2(110.0f, 90.0f),  // Amy
-    ImVec2(180.0f, 140.0f), // Elise
-    ImVec2(0.0f, 140.0f)    // Eggman
-};
+{{
+    { 110.0f,  90.0f }, // Sonic
+    { -20.0f,  90.0f }, // Shadow
+    { 110.0f,  10.0f }, // Silver
+    {  25.0f,  80.0f }, // Tails
+    { 100.0f,  90.0f }, // Rouge
+    { 110.0f,  90.0f }, // Amy
+    { 180.0f, 140.0f }, // Elise
+    {   0.0f, 140.0f }  // Eggman
+}};
 
 static const int g_installTextureIndices[] =
 {
@@ -601,15 +601,29 @@ static bool ParseSourcePaths(std::list<std::filesystem::path> &paths)
     {
         for (const auto& path : paths)
         {
-            auto dlc = Installer::parseDLC(path);
+            if (std::filesystem::is_directory(path))
+            {
+                auto dlcs = Installer::findDLC(path);
 
-            if (dlc != DLC::Unknown)
-            {
-                g_dlcSourcePaths[DLCIndex(dlc)] = path;
+                for (const auto& [dlcPath, dlc] : dlcs)
+                    g_dlcSourcePaths[DLCIndex(dlc)] = dlcPath;
             }
-            else if (failedPaths.size() < failedPathLimit)
+            else
             {
-                failedPaths.push_back(path);
+                auto dlc = Installer::parseDLC(path);
+
+                if (dlc != DLC::Unknown)
+                {
+                    g_dlcSourcePaths[DLCIndex(dlc)] = path;
+                }
+                else if (failedPaths.size() < failedPathLimit)
+                {
+                    failedPaths.push_back(path);
+                }
+                else
+                {
+                    isFailedPathsOverLimit = true;
+                }
             }
         }
     }
