@@ -11,25 +11,26 @@
 #include <nfd.h>
 #include <xxHashMap.h>
 
+struct CsdProjectInfo
+{
+    ptrdiff_t Length{};
+    std::map<const void*, XXH64_hash_t> Paths{};
+};
+
 static Mutex g_Mutex{};
+static std::map<Chao::CSD::Project*, CsdProjectInfo> g_Projects{};
 static xxHashMap<CsdModifier> g_Templates{};
 static xxHashMap<CsdModifier> g_Modifiers{};
-static std::map<Chao::CSD::Project*, ptrdiff_t> g_Projects{};
-static std::map<const void*, XXH64_hash_t> g_Paths{};
 
 static void EmplacePath(Chao::CSD::Project* in_pProject, const void* in_pKey, const std::string_view in_value)
 {
     std::lock_guard lock(g_Mutex);
 
     const auto hash = HashStr(in_value);
-    g_Paths[in_pKey] = hash;
 
-    auto length = reinterpret_cast<ptrdiff_t>(in_pKey) - reinterpret_cast<ptrdiff_t>(in_pProject);
-
-    if (const auto it = g_Projects.find(in_pProject); it != g_Projects.end())
-        length = std::max(it->second, length);
-
-    g_Projects[in_pProject] = length;
+    auto& rProject = g_Projects[in_pProject];
+    rProject.Length = std::max(rProject.Length, reinterpret_cast<ptrdiff_t>(in_pKey) - reinterpret_cast<ptrdiff_t>(in_pProject));
+    rProject.Paths[in_pKey] = hash;
 
 #ifdef _DEBUG
     printf("[*] CSD hierarchy: %s (0x%llx) (0x%llx)\n", in_value.data(), hash, reinterpret_cast<uintptr_t>(in_pKey));
@@ -126,7 +127,7 @@ PPC_FUNC(sub_82617570)
 
     std::string_view filePath = pFilePath->c_str();
 
-    LOGFN_UTILITY("CSD loaded: {} (0x{:08X})", filePath, reinterpret_cast<uintptr_t>(pCsdProject));
+    LOGFN_UTILITY("CSD loaded: {} (0x{:08X})", filePath, reinterpret_cast<uintptr_t>(pCsdProject->m_pResource.get()));
 
     // Maps to ELanguages enum.
     static constexpr std::array<std::string_view, 7> suffixes =
@@ -171,28 +172,17 @@ PPC_FUNC(sub_82617570)
 PPC_FUNC_IMPL(__imp__sub_825CE5F0);
 PPC_FUNC(sub_825CE5F0)
 {
-    const auto pProject = reinterpret_cast<Chao::CSD::CProject*>(base + ctx.r3.u32);
+    const auto pProject = reinterpret_cast<Chao::CSD::CProject*>(base + ctx.r3.u32)->m_pResource.get();
 
     std::lock_guard lock(g_Mutex);
 
-    const auto key = pProject->m_pResource.get();
-
-    if (const auto it = g_Projects.find(key); it != g_Projects.end())
+    if (g_Projects.erase(pProject))
     {
-        const auto length = g_Projects[key];
-        const auto end = reinterpret_cast<uint8_t*>(key) + length;
-
-        const auto lower = g_Paths.lower_bound(key);
-        const auto upper = g_Paths.upper_bound(end);
-
-        g_Paths.erase(lower, upper);
-        g_Projects.erase(key);
-
-        LOGFN_UTILITY("CSD freed: 0x{:08X} - 0x{:08X}", uintptr_t(key), uintptr_t(end));
+        LOGFN_UTILITY("CSD freed: 0x{:08X}", reinterpret_cast<uintptr_t>(pProject));
     }
     else
     {
-        LOGFN_ERROR("CSD leaked: 0x{:08X}", uintptr_t(key));
+        LOGFN_ERROR("CSD leaked: 0x{:08X}", reinterpret_cast<uintptr_t>(pProject));
     }
 
     __imp__sub_825CE5F0(ctx, base);
@@ -323,13 +313,11 @@ const char* CsdModifierManager::GetStatusMessage(const Status in_status)
 
 void CsdModifierManager::Add(const CsdModifier& in_rModifier)
 {
-    std::lock_guard lock(g_Mutex);
     g_Modifiers[HashStr(in_rModifier.Path)] = in_rModifier;
 }
 
 bool CsdModifierManager::Remove(const std::string_view in_key)
 {
-    std::lock_guard lock(g_Mutex);
     return g_Modifiers.erase(HashStr(in_key));
 }
 
@@ -353,22 +341,116 @@ CsdModifier* CsdModifierManager::FindModifier(const std::string_view in_path)
     return &it->second;
 }
 
-CsdModifier* CsdModifierManager::FindModifier(const uint32_t in_data)
+const void* CsdModifierManager::FindNode(const XXH64_hash_t in_hash)
 {
     std::lock_guard lock(g_Mutex);
 
-    const auto path = g_Paths.find(g_memory.Translate(in_data));
-
-    if (path != g_Paths.end())
+    for (const auto& [pProject, rProjectInfo] : g_Projects)
     {
-        const auto hash = path->second;
-        const auto it = g_Modifiers.find(hash);
+        for (const auto& [pNode, rHash] : rProjectInfo.Paths)
+        {
+            if (rHash != in_hash)
+                continue;
 
-        if (it != g_Modifiers.end())
-            return &it->second;
+            return pNode;
+        }
     }
 
     return nullptr;
+}
+
+CsdModifier* CsdModifierManager::FindNodeModifier(const uint32_t in_data)
+{
+    std::lock_guard lock(g_Mutex);
+
+    for (const auto& [pProject, rProjectInfo] : g_Projects)
+    {
+        const auto path = rProjectInfo.Paths.find(g_memory.Translate(in_data));
+
+        if (path == rProjectInfo.Paths.end())
+            continue;
+
+        const auto hash = path->second;
+        const auto modifier = g_Modifiers.find(hash);
+
+        if (modifier != g_Modifiers.end())
+            return &modifier->second;
+    }
+
+    return nullptr;
+}
+
+static size_t _GetTotalModifierCount(const xxHashMap<CsdModifier>& in_rModifierMap, size_t* out_pSize)
+{
+    const auto result = in_rModifierMap.size();
+
+    if (out_pSize)
+    {
+        for (const auto& [rModifierHash, rModifier] : in_rModifierMap)
+            *out_pSize += rModifier.GetSize();
+    }
+
+    return result;
+}
+
+size_t CsdModifierManager::GetTotalTemplateCount(size_t* out_pSize)
+{
+    return _GetTotalModifierCount(g_Templates, out_pSize);
+}
+
+size_t CsdModifierManager::GetTotalModifierCount(size_t* out_pSize)
+{
+    return _GetTotalModifierCount(g_Modifiers, out_pSize);
+}
+
+size_t CsdModifierManager::GetActiveModifierCount(size_t* out_pSize)
+{
+    size_t result{};
+
+    std::lock_guard lock(g_Mutex);
+
+    for (const auto& [rModifierHash, rModifier] : g_Modifiers)
+    {
+        bool isActive{};
+
+        for (const auto& [pProject, rProjectInfo] : g_Projects)
+        {
+            for (const auto& [pNode, rPathHash] : rProjectInfo.Paths)
+            {
+                if (rModifierHash == rPathHash)
+                {
+                    isActive = true;
+                    break;
+                }
+            }
+
+            if (isActive)
+                break;
+        }
+
+        if (isActive)
+        {
+            if (out_pSize)
+                *out_pSize += rModifier.GetSize();
+
+            result++;
+        }
+    }
+
+    return result;
+}
+
+size_t CsdModifierManager::GetTotalProjectCount(size_t* out_pSize)
+{
+    const auto result = g_Projects.size();
+
+    if (out_pSize)
+    {
+        for (const auto& [pProject, rProjectInfo] : g_Projects)
+            *out_pSize += rProjectInfo.Length + sizeof(Chao::CSD::Project);
+    }
+
+    return result;
 }
 
 static bool CreateFlagsTable(const std::string_view in_id, const std::map<uint64_t, const char*>& in_rNameMap, const ImVec2& in_rSize = { 0, 0 })
@@ -709,11 +791,6 @@ void CsdModifierManager::DrawDebug()
 
         if (ImGui::CollapsingHeader("Modifiers", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            static size_t totalModifierSize{};
-            static size_t activeModifierSize{};
-            static size_t activeModifierCount{};
-            size_t totalTemplateSize{};
-
             std::vector<const char*> templateNames{};
             std::vector<CsdModifier*> templatePtrs{};
 
@@ -729,33 +806,54 @@ void CsdModifierManager::DrawDebug()
                 {
                     templateNames.push_back(rTemplate.Path.c_str());
                     templatePtrs.push_back(&rTemplate);
-
-                    totalTemplateSize += rTemplate.GetSize();
                 }
             }
 
             if (ImGui::TreeNodeEx("Diagnostics", ImGuiTreeNodeFlags_DefaultOpen))
             {
-                if (ImGui::BeginTable("##Diagnostics", 2))
+                if (ImGui::BeginTable("##Diagnostics", 3))
                 {
-                    size_t projectsLength{};
+                    ImGui::TableSetupColumn("Name");
+                    ImGui::TableSetupColumn("Count");
+                    ImGui::TableSetupColumn("Size");
 
-                    for (const auto& [rProject, rSize] : g_Projects)
-                        projectsLength += rSize + sizeof(Chao::CSD::Project);
+                    const auto drawDiagRow = [](const char* in_pName, const size_t in_count, const double in_size)
+                    {
+                        ImGui::TableNextColumn();
+                        ImGui::Text("%s", in_pName);
+                        ImGui::TableNextColumn();
+                        ImGui::Text("%zu", in_count);
+                        ImGui::TableNextColumn();
+                        ImGui::Text("%.2f KiB", in_size);
+                    };
 
-                    IMGUI_GENERIC_ROW("Total Modifiers", "%zu (%.2f KiB)", g_Modifiers.size(), static_cast<double>(totalModifierSize / 1024.0));
-                    IMGUI_GENERIC_ROW("Active Modifiers", "%zu (%.2f KiB)", activeModifierCount, static_cast<double>(activeModifierSize / 1024.0));
-                    IMGUI_GENERIC_ROW("Templates", "%zu (%.2f KiB)", g_Templates.size(), static_cast<double>(totalTemplateSize / 1024.0));
-                    IMGUI_GENERIC_ROW("Projects", "%zu (%.2f KiB)", g_Projects.size(), static_cast<double>(projectsLength / 1024.0));
-                    IMGUI_GENERIC_ROW("Nodes", "%zu", g_Paths.size());
+                    size_t totalProjectSize{};
+                    const auto totalProjectCount = GetTotalProjectCount(&totalProjectSize);
+
+                    size_t totalTemplateSize{};
+                    const auto totalTemplateCount = GetTotalTemplateCount(&totalTemplateSize);
+
+                    size_t activeModifierSize{};
+                    const auto activeModifierCount = GetActiveModifierCount(&activeModifierSize);
+
+                    size_t totalModifierSize{};
+                    const auto totalModifierCount = GetTotalModifierCount(&totalModifierSize);
+
+                    drawDiagRow("Projects", totalProjectCount, static_cast<double>(totalProjectSize / 1024.0));
+                    drawDiagRow("Templates", totalTemplateCount, static_cast<double>(totalTemplateSize / 1024.0));
+
+                    ImGui::TableNextColumn();
+                    ImGui::Text("Modifiers");
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%zu / %zu", activeModifierCount, totalModifierCount);
+                    ImGui::TableNextColumn();
+                    ImGui::Text("%.2f KiB / %.2f KiB", static_cast<double>(activeModifierSize / 1024.0), static_cast<double>(totalModifierSize / 1024.0));
 
                     ImGui::EndTable();
                 }
 
                 ImGui::TreePop();
             }
-
-            activeModifierCount = 0;
 
             enum
             {
@@ -784,28 +882,11 @@ void CsdModifierManager::DrawDebug()
 
             if (ImGui::BeginChild("##Modifiers", { 0, -footerHeight }))
             {
-                totalModifierSize = 0;
-                activeModifierSize = 0;
-
                 for (auto& [rModifierHash, rModifier] : g_Modifiers)
                 {
-                    uintptr_t addr{};
+                    const auto pNode = FindNode(rModifierHash);
 
-                    totalModifierSize += rModifier.GetSize();
-
-                    // Find first reference to this modifier.
-                    for (const auto& [rPath, rPathHash] : g_Paths)
-                    {
-                        if (rModifierHash == rPathHash)
-                        {
-                            addr = uintptr_t(rPath);
-                            activeModifierSize += rModifier.GetSize();
-                            activeModifierCount++;
-                            break;
-                        }
-                    }
-
-                    if (filter != Filter_All && filter != (addr ? Filter_Active : Filter_Inactive))
+                    if (filter != Filter_All && filter != (pNode ? Filter_Active : Filter_Inactive))
                         continue;
 
                     if (hasSearchQuery && rModifier.Path.find(reinterpret_cast<const char*>(&searchBuffer)) == std::string::npos)
@@ -818,7 +899,7 @@ void CsdModifierManager::DrawDebug()
                     else if (collapseAll)
                         ImGui::SetNextItemOpen(false);
 
-                    if (!addr)
+                    if (!pNode)
                     {
                         ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.25f, 0.25f, 0.25f, 1.0f));
                         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.5f, 0.5f, 0.5f, 1.0f));
@@ -827,7 +908,7 @@ void CsdModifierManager::DrawDebug()
 
                     const auto isHeaderOpen = ImGui::CollapsingHeader(rModifier.Path.c_str());
 
-                    if (!addr)
+                    if (!pNode)
                         ImGui::PopStyleColor(3);
 
                     if (isHeaderOpen)
@@ -836,7 +917,7 @@ void CsdModifierManager::DrawDebug()
                         {
                             int currentIndex{ 1 }, originalIndex{}, selectedIndex{};
 
-                            for (auto& [rHash, rTemplate] : g_Templates)
+                            for (auto& [rTemplateHash, rTemplate] : g_Templates)
                             {
                                 if (rTemplate.Path == rModifier.TemplatePath)
                                 {
@@ -853,7 +934,7 @@ void CsdModifierManager::DrawDebug()
                             {
                                 if (const auto pTemplate = templatePtrs[selectedIndex])
                                 {
-                                    const auto modifierPath = rModifier.Path;
+                                    const std::string modifierPath = rModifier.Path;
 
                                     rModifier = *pTemplate;
                                     rModifier.Path = modifierPath;
@@ -926,25 +1007,28 @@ void CsdModifierManager::DrawDebug()
                             {
                                 ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed);
 
-                                for (const auto& [rPath, rPathHash] : g_Paths)
+                                for (const auto& [pProject, rProjectInfo] : g_Projects)
                                 {
-                                    if (rModifierHash != rPathHash)
-                                        continue;
+                                    for (const auto& [pCurrentPathNode, rCurrentPathHash] : rProjectInfo.Paths)
+                                    {
+                                        if (rModifierHash != rCurrentPathHash)
+                                            continue;
 
-                                    ImGui::PushID(rPath);
+                                        ImGui::PushID(pCurrentPathNode);
 
-                                    ImGui::TableNextColumn();
-                                    ImGui::AlignTextToFramePadding();
+                                        ImGui::TableNextColumn();
+                                        ImGui::AlignTextToFramePadding();
 
-                                    const auto text = std::format("0x{:X}", uintptr_t(rPath));
+                                        const auto text = std::format("0x{:X}", reinterpret_cast<uintptr_t>(pCurrentPathNode));
 
-                                    ImGui::Text("- %s", text.c_str());
-                                    ImGui::TableNextColumn();
+                                        ImGui::Text("- %s", text.c_str());
+                                        ImGui::TableNextColumn();
 
-                                    if (ImGui::Button("Copy"))
-                                        ImGui::SetClipboardText(text.c_str());
+                                        if (ImGui::Button("Copy"))
+                                            ImGui::SetClipboardText(text.c_str());
 
-                                    ImGui::PopID();
+                                        ImGui::PopID();
+                                    }
                                 }
 
                                 ImGui::EndTable();
@@ -974,12 +1058,15 @@ void CsdModifierManager::DrawDebug()
                             if (ImGui::Button("Yes"))
                             {
                                 // Delete modifier from all references.
-                                for (const auto& [rPath, rPathHash] : g_Paths)
+                                for (const auto& [pProject, rProjectInfo] : g_Projects)
                                 {
-                                    if (rModifierHash != rPathHash)
-                                        continue;
+                                    for (const auto& [pCurrentPathNode, rCurrentPathHash] : rProjectInfo.Paths)
+                                    {
+                                        if (rModifierHash != rCurrentPathHash)
+                                            continue;
 
-                                    deletions.push_back(rPath);
+                                        deletions.push_back(pCurrentPathNode);
+                                    }
                                 }
 
                                 ImGui::CloseCurrentPopup();
@@ -1036,7 +1123,10 @@ void CsdModifierManager::DrawDebug()
     pFont->Scale = defaultFontScale;
 
     for (const auto& rDeleted : deletions)
-        g_Paths.erase(rDeleted);
+    {
+        for (auto& [pProject, rProjectInfo] : g_Projects)
+            rProjectInfo.Paths.erase(rDeleted);
+    }
 
     deletions.clear();
 }

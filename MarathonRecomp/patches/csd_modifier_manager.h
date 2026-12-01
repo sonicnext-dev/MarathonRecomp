@@ -45,7 +45,14 @@ public:
 
     static CsdModifier* FindTemplate(std::string_view in_path);
     static CsdModifier* FindModifier(std::string_view in_path);
-    static CsdModifier* FindModifier(uint32_t in_data);
+
+    static const void* FindNode(XXH64_hash_t in_hash);
+    static CsdModifier* FindNodeModifier(uint32_t in_data);
+
+    static size_t GetTotalTemplateCount(size_t* out_pSize = nullptr);
+    static size_t GetTotalModifierCount(size_t* out_pSize = nullptr);
+    static size_t GetActiveModifierCount(size_t* out_pSize = nullptr);
+    static size_t GetTotalProjectCount(size_t* out_pSize = nullptr);
 
     static void DrawDebug();
 };
