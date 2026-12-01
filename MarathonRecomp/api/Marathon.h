@@ -528,6 +528,7 @@
 #include "Sonicteam/WorldIntersectionCSM.h"
 #include "Sonicteam/WorldRenderProcess.h"
 #include "Sonicteam/sonicXmaPlayer.h"
+#include "XAudio/XAUDIOPACKET.h"
 #include "XAudio/XAudioSourceVoice.h"
 #include "XAudio/XAudioVoice.h"
 #include "boost/move/make_unique.hpp"
