@@ -2,7 +2,7 @@
 
 namespace Sonicteam
 {
-class MovieObjectWmv;
+    class MovieObjectWmv;
 }
 
 void SetMovieVolume(const Sonicteam::MovieObjectWmv* pMovieObjectWmv, float volume);

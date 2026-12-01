@@ -52,9 +52,9 @@ struct XAUDIOSOURCEVOICEINIT
     uint8_t Flags;
     xpointer<const void*> pEffectChain;
     xpointer<const void*> pVoiceOutput;
-    be<uint32_t> pfnProcessCallback;
-    be<uint32_t> pfnPacketCompletionCallback;
-    be<uint32_t> pfnPacketLoopCallback;
+    be<uint32_t> fpProcessCallback;
+    be<uint32_t> fpPacketCompletionCallback;
+    be<uint32_t> fpPacketLoopCallback;
     xpointer<void> pContext;
 };
 
