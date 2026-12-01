@@ -314,7 +314,7 @@ bool MoviePlayer::CreateAudioRenderer(bool isMusic)
     GuestToHostFunction<void>(sub_827351A0, m_pAudioRenderer);
 
     guest_stack_var<CCalAudioRendererParameters> parameters;
-    parameters->Unknown00 = 0;
+    parameters->Field00 = 0;
     parameters->Category = isMusic;
     parameters->QueueLength = AUDIO_PACKET_COUNT;
     parameters->pEffectChain = nullptr;
