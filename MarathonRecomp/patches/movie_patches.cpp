@@ -34,8 +34,6 @@ static constexpr uint32_t AUDIO_PACKET_FRAMES = 1024;
 static constexpr uint32_t AUDIO_PACKET_COUNT = 16;
 static constexpr uint32_t MAX_QUEUED_AUDIO_SECONDS = 1;
 
-static constexpr size_t XAUDIO_VOICE_CHANNEL_COUNT_OFFSET = 0x00;
-
 static thread_local uint32_t t_movieVoiceChannels;
 
 struct XmvPlayer
@@ -53,7 +51,7 @@ struct XmvCreateParameters
     xpointer<const char> pFileName;
 };
 
-MARATHON_ASSERT_OFFSETOF(XmvCreateParameters, FileName, 0x20);
+MARATHON_ASSERT_OFFSETOF(XmvCreateParameters, pFileName, 0x20);
 
 struct XmvVideoDescriptor
 {
@@ -71,24 +69,6 @@ struct XmvVideoFrame
 };
 
 MARATHON_ASSERT_SIZEOF(XmvVideoFrame, 0x30);
-
-struct XAudioPacket
-{
-    xpointer<void> pBuffer;
-    be<uint32_t> BufferSize;
-    MARATHON_INSERT_PADDING(0x4C);
-    xpointer<void> pContext;
-};
-
-MARATHON_ASSERT_SIZEOF(XAudioPacket, 0x58);
-
-struct CalAudioRendererParameters
-{
-    be<uint32_t> Unknown00;
-    be<uint32_t> Category;
-    be<uint32_t> QueueLength;
-    xpointer<void> pEffectChain;
-};
 
 enum class XmvPlayerState : uint32_t
 {
@@ -177,7 +157,7 @@ private:
     std::vector<int16_t> m_resampleBuffer;
 
     CCalAudioRenderer* m_pAudioRenderer{};
-    XAudioPacket* m_pAudioPackets{};
+    XAUDIOPACKET* m_pAudioPackets{};
     be<int16_t>* m_pAudioBuffers{};
     uint32_t m_packetIndex{};
     uint32_t m_audioChannels{};
@@ -317,9 +297,9 @@ void MoviePlayer::OpenAudio(const int32_t audioStreamId, const bool isMusic)
         return;
     }
 
-    m_pAudioPackets = static_cast<XAudioPacket *>(
-        g_userHeap.Alloc(sizeof(XAudioPacket) * AUDIO_PACKET_COUNT));
-    memset(m_pAudioPackets, 0, sizeof(XAudioPacket) * AUDIO_PACKET_COUNT);
+    m_pAudioPackets = static_cast<XAUDIOPACKET *>(
+        g_userHeap.Alloc(sizeof(XAUDIOPACKET) * AUDIO_PACKET_COUNT));
+    memset(m_pAudioPackets, 0, sizeof(XAUDIOPACKET) * AUDIO_PACKET_COUNT);
 
     m_pAudioBuffers = static_cast<be<int16_t> *>(
         g_userHeap.Alloc(AUDIO_PACKET_FRAMES * m_audioChannels *
@@ -333,7 +313,7 @@ bool MoviePlayer::CreateAudioRenderer(bool isMusic)
     // CCalAudioRenderer::CCalAudioRenderer
     GuestToHostFunction<void>(sub_827351A0, m_pAudioRenderer);
 
-    guest_stack_var<CalAudioRendererParameters> parameters;
+    guest_stack_var<CCalAudioRendererParameters> parameters;
     parameters->Unknown00 = 0;
     parameters->Category = isMusic;
     parameters->QueueLength = AUDIO_PACKET_COUNT;
@@ -664,7 +644,7 @@ PPC_FUNC(sub_82733B78)
 {
     const auto pParameters = static_cast<XmvCreateParameters*>(g_memory.Translate(ctx.r4.u32));
     const auto ppPlayer = static_cast<xpointer<XmvPlayer>*>(g_memory.Translate(ctx.r5.u32));
-    const auto path = FileSystem::ResolvePath(pParameters->FileName.get(), true);
+    const auto path = FileSystem::ResolvePath(pParameters->pFileName.get(), true);
     auto pPlayer = std::make_unique<MoviePlayer>();
 
     if (!pPlayer->Open(path, pParameters->AudioStreamId, (pParameters->Flags.get() & 8) != 0, (pParameters->Flags.get() & 1) != 0))
@@ -675,7 +655,7 @@ PPC_FUNC(sub_82733B78)
     }
 
     const auto pHandle = static_cast<XmvPlayer*>(g_userHeap.Alloc(sizeof(XmvPlayer)));
-    pHandle->Vftable = nullptr;
+    pHandle->pVftable = nullptr;
 
     {
         const auto handle = g_memory.MapVirtual(pHandle);
