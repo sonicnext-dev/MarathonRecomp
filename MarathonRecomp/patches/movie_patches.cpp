@@ -40,7 +40,7 @@ static thread_local uint32_t t_movieVoiceChannels;
 
 struct XmvPlayer
 {
-    xpointer<void> Vftable;
+    xpointer<void> pVftable;
 };
 
 struct XmvCreateParameters
@@ -50,7 +50,7 @@ struct XmvCreateParameters
     MARATHON_INSERT_PADDING(0x10);
     be<int32_t> AudioStreamId;
     MARATHON_INSERT_PADDING(0x04);
-    xpointer<const char> FileName;
+    xpointer<const char> pFileName;
 };
 
 MARATHON_ASSERT_OFFSETOF(XmvCreateParameters, FileName, 0x20);
