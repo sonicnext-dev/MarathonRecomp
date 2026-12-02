@@ -193,22 +193,27 @@ public:
         return pGame->GetPlayer(playerIndex);
     }
 
-    bool IsPlayerOutOfControl()
+    bool IsTransitioning()
+    {
+        return m_TransitionTime < m_TransitionDuration;
+    }
+
+    bool IsFreeCamera()
     {
         const auto pPlayer = GetPlayer();
 
         if (!pPlayer)
-            return false;
+            return true;
 
         const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>();
 
         if (!pStateMachine)
-            return false;
+            return true;
 
         const auto pStateMachineContext = pStateMachine->GetContext<Sonicteam::Player::State::CommonContext>();
         
         if (!pStateMachineContext)
-            return false;
+            return true;
 
         // HACK: These classes don't inherit CommonContext, so we can't access
         // the flags we need to determine the player's state. In these cases,
@@ -222,7 +227,7 @@ public:
         for (const auto& rVftable : commonContextNonDerivatives)
         {
             if (rVftable == pStateMachineContext->Sonicteam::Player::IPlugIn::m_pVftable.ptr)
-                return true;
+                return false;
         }
 
         static std::array<int, 2> allowedStates =
@@ -234,7 +239,7 @@ public:
         for (const auto& rStateId : allowedStates)
         {
             if (pStateMachine->m_StateID == rStateId)
-                return false;
+                return true;
         }
 
         // TODO: figure out the true source of these flags, pulling them from a
@@ -242,10 +247,10 @@ public:
         if (const auto pGravity = pPlayer->m_spGravity.get())
         {
             if ((pGravity->m_Flags.get() & Sonicteam::Player::PostureControlFlags_Rope) != 0)
-                return false;
+                return true;
 
             if ((pGravity->m_Flags.get() & Sonicteam::Player::PostureControlFlags_LightDash) != 0)
-                return true;
+                return false;
         }
 
         const auto flags = pStateMachineContext->m_CommonContextIFFlags3.get();
@@ -253,7 +258,7 @@ public:
         const auto miscFlags = pStateMachineContext->GetMiscFlags(Sonicteam::Player::State::CommonMiscFlagsSlot_100) &&
                                pStateMachineContext->GetMiscFlags(Sonicteam::Player::State::CommonMiscFlagsSlot_10C);
 
-        return (flags & Sonicteam::Player::CommonContextIFFlags_OutOfControl) != 0 || miscFlags;
+        return (flags & Sonicteam::Player::CommonContextIFFlags_OutOfControl) == 0 && !miscFlags;
     }
 };
 
@@ -280,9 +285,9 @@ void SonicCamera_RedirectOrbitToMouse(PPCRegister& r31, PPCRegister& r4)
     if (pSonicCamera->m_MouseState != SonicCameraEx::MouseState_Enabled)
         return;
 
-    // Use original camera orbit if the player is out of control
-    // to allow acceleration-based mouse look to work.
-    if (pSonicCamera->IsPlayerOutOfControl())
+    // Use original camera orbit to allow
+    // acceleration-based mouse look to work.
+    if (!pSonicCamera->IsFreeCamera())
         return;
 
     r4.u32 = g_memory.MapVirtual(&pSonicCamera->m_MouseOrbit);
@@ -292,7 +297,7 @@ bool SonicCamera_SkipCollisionFallback(PPCRegister& r31)
 {
     const auto pSonicCamera = reinterpret_cast<SonicCameraEx*>(g_memory.Translate(r31.u32));
 
-    return pSonicCamera->m_MouseState == SonicCameraEx::MouseState_Enabled;
+    return !pSonicCamera->IsTransitioning() && pSonicCamera->m_MouseState == SonicCameraEx::MouseState_Enabled;
 }
 
 void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_deltaTime)
@@ -380,14 +385,14 @@ void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_de
             }
 
             // Fall back to acceleration-based mouse look.
-            if (pSonicCamera->IsPlayerOutOfControl())
+            if (!pSonicCamera->IsFreeCamera())
             {
                 pSonicCamera->m_Acceleration.X = x;
                 pSonicCamera->m_Acceleration.Y = y;
-
+            
                 pSonicCamera->ResetMouseOrbit(SonicCameraEx::MouseOrbitAxis_Yaw);
                 pSonicCamera->StartMouseTransition(*pOutput);
-
+            
                 return;
             }
 
