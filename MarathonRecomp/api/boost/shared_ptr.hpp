@@ -171,6 +171,11 @@ public:
         this_type(p).swap(*this);
     }
 
+    void reset(T* p, uint32_t vftable)
+    {
+        this_type(p, vftable).swap(*this);
+    }
+
     template <class Y, class D>
     void reset(Y* p, D d)
     {

@@ -65,6 +65,11 @@ public:
         this_type(p).swap(*this);
     }
 
+    void reset(T* p, uint32_t vftable)
+    {
+        this_type(p, vftable).swap(*this);
+    }
+
     template <class D>
     void reset(T* p, D d)
     {
@@ -102,7 +107,7 @@ public:
         return pn.use_count();
     }
 
-    void swap(shared_ptr<T>& other) noexcept
+    void swap(shared_array<T>& other) noexcept
     {
         std::swap(px, other.px);
         pn.swap(other.pn);
