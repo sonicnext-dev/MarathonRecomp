@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/Camera/Cameraman.h>
 #include <Sonicteam/Camera/CameraMode.h>
 

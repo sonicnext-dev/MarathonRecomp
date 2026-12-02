@@ -1,9 +1,9 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <boost/shared_ptr.hpp>
 #include <stdx/list.h>
 #include <stdx/string.h>
-#include <boost/smart_ptr/shared_ptr.hpp>
 
 namespace Sonicteam::SoX::Engine
 {

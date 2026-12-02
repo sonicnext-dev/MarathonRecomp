@@ -1815,7 +1815,7 @@ PPC_FUNC(sub_824D5C08)
 {
     const auto pHUDGoldMedal = static_cast<Sonicteam::HUDGoldMedal*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
 
-    for (auto& spTextEntity : pHUDGoldMedal->m_aspTextEntities)
+    for (auto& spTextEntity : pHUDGoldMedal->m_TextEntities)
     {
         uint64_t flags = CSD_ALIGN_CENTER;
 

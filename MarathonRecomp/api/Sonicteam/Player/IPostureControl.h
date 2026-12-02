@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/Player/State/ICommonContextIF.h>
 #include <Sonicteam/Player/Unit/ITestCase.h>
 #include <Sonicteam/Player/CommonContextIFFlags.h>

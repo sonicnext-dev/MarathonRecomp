@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/Camera/Cameraman.h>
 #include <Sonicteam/Player/State/Machine2.h>
 #include <Sonicteam/Player/Gravity.h>
@@ -44,7 +44,7 @@ namespace Sonicteam::Player
         bool m_IsPlayer;
         bool m_IsPosture;
         bool m_IsAmigo;
-        MARATHON_INSERT_PADDING(1);
+        MARATHON_INSERT_PADDING(0x01);
         SoX::RefSharedPointer<RootFrame> m_spRootFrame;
         SoX::RefSharedPointer<> m_spPackageBinary;
         boost::shared_ptr<void> m_spModel;
@@ -55,7 +55,7 @@ namespace Sonicteam::Player
         be<uint32_t> m_SetupModuleIndexPrefix;
         be<uint32_t> m_SetupModuleIndexPostfix;
         boost::shared_ptr<IGauge> m_spGauge;
-        MARATHON_INSERT_PADDING(8);
+        MARATHON_INSERT_PADDING(0x08);
         stdx::vector<boost::shared_ptr<IPlugIn>> m_PlugIns;
         MARATHON_INSERT_PADDING(0x58);
         be<float> m_DeltaTime;

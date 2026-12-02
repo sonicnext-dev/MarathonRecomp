@@ -1,8 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/move/make_unique.hpp>
-#include <boost/move/unique_ptr.hpp>
+#include <boost/scoped_ptr.hpp>
 #include <Sonicteam/SoX/IResource.h>
 #include <Sonicteam/SoX/RefCountObject.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
@@ -46,10 +45,10 @@ namespace Sonicteam::SoX
         template <typename TRes = IResource, Sonicteam::System::DerivedSingleton TMgr = IResourceMgr>
         TRes* LoadResource(const char* in_pFilePath)
         {
-            const auto result = boost::make_unique<xpointer<IResource>>();
-            const auto scriptName = boost::make_unique<stdx::string>(in_pFilePath);
+            const auto result = boost::scoped_ptr<xpointer<IResource>>();
+            const auto filePath = boost::scoped_ptr<stdx::string>(in_pFilePath);
 
-            GuestToHostFunction<IResource*>(sub_82582648, result.get(), TMgr::GetInstance(), scriptName.get(), scriptName.get(), 0, 1);
+            GuestToHostFunction<IResource*>(sub_82582648, result.get(), TMgr::GetInstance(), filePath.get(), filePath.get(), 0, 1);
 
             return static_cast<TRes*>(result->get());
         }

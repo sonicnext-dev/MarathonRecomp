@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/SoX/Engine/Task.h>
 #include <Sonicteam/CsdLink.h>
 #include <stdx/string.h>
@@ -12,7 +12,7 @@ namespace Sonicteam
     {
     public:
         MARATHON_INSERT_PADDING(0x08);
-        boost::anonymous_shared_ptr m_spEventSkipListener;
+        boost::shared_ptr<void> m_spEventSkipListener;
         MARATHON_INSERT_PADDING(0x0C);
         stdx::string m_FilePath;
         MARATHON_INSERT_PADDING(0x08);

@@ -1,8 +1,10 @@
 #pragma once
 
-#include <algorithm>
+#include <Marathon.inl>
 #include <kernel/heap.h>
 #include <kernel/function.h>
+
+#include <algorithm>
 
 namespace stdx
 {
@@ -190,7 +192,7 @@ namespace stdx
 
         basic_string<TChar>& operator=(xpointer<const TChar> str)
         {
-            from_cstr(str, false);
+            from_cstr(str.get(), false);
 
             return *this;
         }

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/Game.h>
 #include <Sonicteam/ReflectionArea.h>
 #include <stdx/list.h>

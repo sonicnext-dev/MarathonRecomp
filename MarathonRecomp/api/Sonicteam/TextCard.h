@@ -1,15 +1,16 @@
 #pragma once
 
+#include <Marathon.inl>
+#include <boost/shared_array.hpp>
 #include <string>
 #include <vector>
-#include <Marathon.inl>
 
 namespace Sonicteam
 {
     class TextCard
     {
     public:
-        boost::shared_ptr<uint8_t> m_spResource;
+        boost::shared_array<unsigned char> m_spResource;
         xpointer<const char16_t> m_pText;
         xpointer<const char> m_pVariables;
 

@@ -1,7 +1,8 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/weak_ptr.hpp>
+#include <boost/shared_ptr.hpp>
+#include <boost/weak_ptr.hpp>
 #include <Sonicteam/Prop/ActorCreators.h>
 #include <Sonicteam/Prop/ClassRegistry.h>
 #include <Sonicteam/Prop/GenerateArea.h>
@@ -17,8 +18,7 @@ namespace Sonicteam::Prop
     class Manager
     {
     public:
-        xpointer<Game> m_pGame;
-        MARATHON_INSERT_PADDING(0x04);
+        boost::shared_ptr<Game> m_spGame;
         SoX::LinkNode<Scene> m_Field08;
         SoX::LinkNode<GenerateArea> m_GenerateAreas;
         stdx::vector<boost::weak_ptr<Scene>> m_Scenes;
@@ -27,7 +27,7 @@ namespace Sonicteam::Prop
         boost::shared_ptr<ClassRegistry> m_spClassRegistry;
     };
 
-    MARATHON_ASSERT_OFFSETOF(Manager, m_pGame, 0x00);
+    MARATHON_ASSERT_OFFSETOF(Manager, m_spGame, 0x00);
     MARATHON_ASSERT_OFFSETOF(Manager, m_Field08, 0x08);
     MARATHON_ASSERT_OFFSETOF(Manager, m_GenerateAreas, 0x14);
     MARATHON_ASSERT_OFFSETOF(Manager, m_Scenes, 0x20);

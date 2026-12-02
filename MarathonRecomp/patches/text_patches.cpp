@@ -70,16 +70,19 @@ PPC_FUNC(sub_825ECB48)
         }
     }
 
-    auto pspTextCard = (boost::shared_ptr<Sonicteam::TextCard>*)(base + ctx.r3.u32);
+    auto pspTextCard = reinterpret_cast<boost::shared_ptr<Sonicteam::TextCard>*>(base + ctx.r3.u32);
     
     for (auto& replacement : replacedMessages)
     {
         if (HashStr(pMessage) != replacement.first)
             continue;
 
-        pspTextCard->get()->m_spResource = boost::make_shared<uint8_t>(0, 0x820334C4);
-        pspTextCard->get()->m_pText = replacement.second.pGuestText;
-        pspTextCard->get()->m_pVariables = (const char*)0x8200139C;
+        boost::shared_array<unsigned char> spResource{};
+        spResource._internal_set_vftable(0x820334C4);
+
+        (*pspTextCard)->m_spResource = spResource;
+        (*pspTextCard)->m_pText = replacement.second.pGuestText;
+        (*pspTextCard)->m_pVariables = reinterpret_cast<const char*>(0x8200139C);
     }
 }
 

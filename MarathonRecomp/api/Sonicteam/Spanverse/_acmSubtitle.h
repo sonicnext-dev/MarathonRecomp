@@ -2,7 +2,7 @@
 
 #include <Marathon.inl>
 #include <Acroarts/kine/_ackMomBase.h>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/TextEntity.h>
 
 namespace Sonicteam::Spanverse

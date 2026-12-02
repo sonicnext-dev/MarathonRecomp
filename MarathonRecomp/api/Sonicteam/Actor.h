@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/weak_ptr.hpp>
+#include <boost/weak_ptr.hpp>
 #include <Sonicteam/SoX/Engine/Task.h>
 #include <Sonicteam/Game.h>
 
