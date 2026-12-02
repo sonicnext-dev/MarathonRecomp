@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/Player/State/CommonMiscFlagsSlot.h>
 #include <Sonicteam/Player/State/ICommonContext.h>
 #include <Sonicteam/Player/State/VehicleFlags.h>
@@ -38,7 +38,7 @@ namespace Sonicteam::Player::State
         boost::shared_ptr<Score> m_spScore;
         boost::shared_ptr<Gravity> m_spGravity;
         boost::shared_ptr<Input::ListenerNormal> m_spInputListenerNormal;
-        boost::anonymous_shared_ptr m_spInputListenerAmigo;
+        boost::shared_ptr<void> m_spInputListenerAmigo;
         MARATHON_INSERT_PADDING(0xE8);
 
         uint8_t GetMiscFlags(CommonMiscFlagsSlot in_slot) const

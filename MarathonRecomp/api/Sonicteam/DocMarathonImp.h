@@ -1,13 +1,14 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/GameRule/Context.h>
 #include <Sonicteam/SoX/Audio/Cue.h>
 #include <Sonicteam/SoX/Audio/ObjectManager.h>
 #include <Sonicteam/SoX/Audio/Player.h>
 #include <Sonicteam/SoX/Engine/Doc.h>
 #include <Sonicteam/SoX/Input/Manager.h>
+#include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/LinkNode.h>
 #include <Sonicteam/SoX/Thread.h>
 #include <Sonicteam/DocMarathon.h>
@@ -84,7 +85,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x15C0);
         xpointer<RaderMapManager> m_pRaderMapManager;
         MARATHON_INSERT_PADDING(0x542D0);
-        be<uint32_t> m_PadIDs[4];
+        SoX::Array<be<uint32_t>, 4> m_PadIDs;
         MARATHON_INSERT_PADDING(0x2C);
     };
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Chao/CSD/Core/csdRCObject.h>
 #include <Chao/CSD/Manager/csdmScene.h>
 #include <Sonicteam/SoX/Engine/Doc.h>

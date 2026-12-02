@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/SoX/Audio/Cue.h>
 #include <Sonicteam/SoX/Audio/Listener.h>
 #include <Sonicteam/SoX/Audio/ObjectManager.h>

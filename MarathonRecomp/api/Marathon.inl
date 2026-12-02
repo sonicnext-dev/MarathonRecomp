@@ -2,6 +2,7 @@
 
 #include <cpu/guest_stack_var.h>
 #include <kernel/function.h>
+#include <kernel/heap.h>
 
 #define MARATHON_CONCAT2(x, y) x##y
 #define MARATHON_CONCAT(x, y) MARATHON_CONCAT2(x, y)
@@ -34,6 +35,28 @@ public:
     static T::Vftable* GetVftable()
     {
         return static_cast<T::Vftable*>(MmGetHostAddress(pVftable));
+    }
+};
+
+class MARATHON_GUEST_HEAP
+{
+public:
+    static void* operator new(const size_t in_size)
+    {
+        return g_userHeap.Alloc(in_size);
+    }
+
+    static void* operator new(const size_t in_size, const std::align_val_t in_alignment)
+    {
+        const auto alignment = static_cast<size_t>(in_alignment);
+        const auto aligned = (in_size + alignment - 1) & ~(alignment - 1);
+
+        return g_userHeap.AllocPhysical(in_size, alignment);
+    }
+
+    static void operator delete(void* in_ptr) noexcept
+    {
+        return g_userHeap.Free(in_ptr);
     }
 };
 

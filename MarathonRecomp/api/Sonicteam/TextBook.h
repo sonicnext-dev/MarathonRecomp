@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <boost/smart_ptr/shared_ptr.hpp>
+#include <boost/shared_array.hpp>
 #include <Sonicteam/SoX/IResource2.h>
 #include <Sonicteam/TextBookCategory.h>
 #include <Sonicteam/TextBookMgr.h>
@@ -25,7 +25,7 @@ namespace Sonicteam
         };
 
         xpointer<TextBookContext> m_pContext;
-        boost::shared_ptr<uint8_t> m_spResource;
+        boost::shared_array<unsigned char> m_spResource;
         stdx::string m_Name;
         stdx::map<stdx::string, boost::shared_ptr<TextCard>, stdx::string_compare> m_TextCards;
     };
