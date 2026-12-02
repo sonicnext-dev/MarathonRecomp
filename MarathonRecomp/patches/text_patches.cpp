@@ -11,37 +11,40 @@
 PPC_FUNC_IMPL(__imp__sub_825ECB48);
 PPC_FUNC(sub_825ECB48)
 {
-    auto* pMessage = (const char*)(base + ctx.r5.u32);
-    void* pNewMessage = nullptr;
+    const auto pKey = reinterpret_cast<const char*>(base + ctx.r5.u32);
+
+    char* pNewKey{};
 
     for (auto& redirect : TextPatches::s_redirectedMessages)
     {
-        if (HashStr(pMessage) != redirect.first)
+        if (HashStr(pKey) != redirect.first)
             continue;
 
-        pNewMessage = g_userHeap.Alloc(strlen(redirect.second) + 1);
+        pNewKey = reinterpret_cast<char*>(g_userHeap.Alloc(strlen(redirect.second) + 1));
 
-        strcpy((char*)pNewMessage, redirect.second);
+        strcpy(pNewKey, redirect.second);
 
-        ctx.r5.u32 = g_memory.MapVirtual(pNewMessage);
+        ctx.r5.u32 = g_memory.MapVirtual(pNewKey);
     }
 
     __imp__sub_825ECB48(ctx, base);
 
-    if (pNewMessage)
-        g_userHeap.Free(pNewMessage);
+    const auto pspTextCard = reinterpret_cast<boost::shared_ptr<Sonicteam::TextCard>*>(base + ctx.r3.u32);
 
-    auto& replacedMessages = Config::UsePS3TypoFixes ? TextPatches::s_replacedMessagesPS3 : TextPatches::s_replacedMessages;
-    auto pspTextCard = reinterpret_cast<boost::shared_ptr<Sonicteam::TextCard>*>(base + ctx.r3.u32);
+    if (pNewKey)
+        g_userHeap.Free(pNewKey);
+
+    const auto& rReplacedMessages = Config::UsePS3TypoFixes ? TextPatches::s_replacedMessagesPS3 : TextPatches::s_replacedMessages;
     
-    for (auto& replacement : replacedMessages)
+    for (auto& rReplacement : rReplacedMessages)
     {
-        if (HashStr(pMessage) != replacement.first)
+        if (HashStr(pKey) != rReplacement.first)
             continue;
 
-        auto  wideMessage = TransformUTF8ToWString(Localise(replacement.second.pKey));
-        auto  wideMessageLen = wideMessage.length() + 1;
-        auto* pText = reinterpret_cast<char16_t*>(g_userHeap.Alloc(wideMessageLen * sizeof(char16_t)));
+        const auto wideMessage = TransformUTF8ToWString(Localise(rReplacement.second.pKey));
+        const auto wideMessageLen = wideMessage.length() + 1;
+
+        const auto pText = reinterpret_cast<char16_t*>(g_userHeap.Alloc(wideMessageLen * sizeof(char16_t)));
 
         for (size_t i = 0; i < wideMessageLen; i++)
             pText[i] = ByteSwap(wideMessage.c_str()[i]);
@@ -56,29 +59,30 @@ PPC_FUNC(sub_825ECB48)
 PPC_FUNC_IMPL(__imp__sub_821735B8);
 PPC_FUNC(sub_821735B8)
 {
-    auto* pTextBookPath = (const char*)(base + ctx.r5.u32);
-    void* pNewTextBookPath = nullptr;
+    const auto pFilePath = reinterpret_cast<const char*>(base + ctx.r5.u32);
+
+    char* pNewFilePath{};
 
     if (Config::GetPreferredControllerIcons() == EControllerIcons::PlayStation)
     {
         static constexpr const char* MSG_HINT_PS3 = "text/msg_hint_ps3.mst";
 
-        if (strcmp(pTextBookPath, "text/msg_hint_xenon.mst") == 0)
+        if (strcmp(pFilePath, "text/msg_hint_xenon.mst") == 0)
         {
-            pNewTextBookPath = g_userHeap.Alloc(strlen(MSG_HINT_PS3) + 1);
+            pNewFilePath = reinterpret_cast<char*>(g_userHeap.Alloc(strlen(MSG_HINT_PS3) + 1));
 
-            strcpy((char*)pNewTextBookPath, MSG_HINT_PS3);
+            strcpy(pNewFilePath, MSG_HINT_PS3);
 
-            ctx.r5.u32 = g_memory.MapVirtual(pNewTextBookPath);
+            ctx.r5.u32 = g_memory.MapVirtual(pNewFilePath);
         }
     }
 
     __imp__sub_821735B8(ctx, base);
 
-    if (!pNewTextBookPath)
+    if (!pNewFilePath)
         return;
 
-    g_userHeap.Free(pNewTextBookPath);
+    g_userHeap.Free(pNewFilePath);
 }
 
 // Sonicteam::GameImp::ProcMsgTextCardAction
