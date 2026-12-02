@@ -18,6 +18,7 @@
 
 #include <functional>       // std::less
 #include <exception>        // std::exception
+#include <new>              // std::bad_alloc
 
 namespace boost
 {
@@ -129,14 +130,12 @@ public:
     template <class P, class D>
     shared_count(P p, D d) : pi_(0)
     {
-        try
-        {
-            pi_ = new sp_counted_base_impl<P, D>(p, d);
-        }
-        catch (...)
+        pi_ = new sp_counted_base_impl<P, D>(p, d);
+
+        if (pi_ == 0)
         {
             d(p); // delete p
-            throw;
+            boost::throw_exception(std::bad_alloc());
         }
     }
 

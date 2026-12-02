@@ -18,7 +18,8 @@ namespace boost
 template<class E>
 inline void throw_exception(E const& e)
 {
-    throw e;
+    // '06 uses BOOST_NO_EXCEPTIONS and does not
+    // provide an implementation for this function.
 }
 
 } // namespace boost
