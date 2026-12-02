@@ -294,6 +294,7 @@
 #include "Sonicteam/Player/State/CommonMiscFlagsSlot.h"
 #include "Sonicteam/Player/State/CommonObject.h"
 #include "Sonicteam/Player/State/ContextSpeedAndJump.h"
+#include "Sonicteam/Player/State/FastContext.h"
 #include "Sonicteam/Player/State/ICommonContext.h"
 #include "Sonicteam/Player/State/ICommonContextIF.h"
 #include "Sonicteam/Player/State/IContext.h"
