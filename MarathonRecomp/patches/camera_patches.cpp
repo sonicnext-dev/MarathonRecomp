@@ -210,6 +210,21 @@ public:
         if (!pStateMachineContext)
             return false;
 
+        // HACK: These classes don't inherit CommonContext, so we can't access
+        // the flags we need to determine the player's state. In these cases,
+        // we'll just fall back to acceleration-based mouse look.
+        static std::array<uint32_t, 2> commonContextNonDerivatives =
+        {
+            0x8200A728, // Sonicteam::Player::State::FastContext
+            0x8200ADD8  // Sonicteam::Player::State::SnowBoardContext
+        };
+
+        for (const auto& rVftable : commonContextNonDerivatives)
+        {
+            if (rVftable == pStateMachineContext->Sonicteam::Player::IPlugIn::m_pVftable.ptr)
+                return true;
+        }
+
         static std::array<int, 2> allowedStates =
         {
             Sonicteam::Player::State::State_CommonWideSpring,
@@ -224,7 +239,7 @@ public:
 
         // TODO: figure out the true source of these flags, pulling them from a
         // random plugin that happens to store a copy of them feels a bit wrong.
-        if (const auto pGravity = pStateMachineContext->m_spGravity.get())
+        if (const auto pGravity = pPlayer->m_spGravity.get())
         {
             if ((pGravity->m_Flags.get() & Sonicteam::Player::PostureControlFlags_Rope) != 0)
                 return false;

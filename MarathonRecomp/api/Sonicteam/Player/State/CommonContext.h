@@ -18,6 +18,11 @@ namespace Sonicteam::Combo
     class AttackManager;
 }
 
+namespace Sonicteam::Player::AI
+{
+    class Amigo;
+}
+
 namespace Sonicteam::Player::State
 {
     class CommonContext : public ICommonContext, public IExportPostureRequestFlag, public IExportWeaponRequestFlag
@@ -38,7 +43,7 @@ namespace Sonicteam::Player::State
         boost::shared_ptr<Score> m_spScore;
         boost::shared_ptr<Gravity> m_spGravity;
         boost::shared_ptr<Input::ListenerNormal> m_spInputListenerNormal;
-        boost::shared_ptr<void> m_spInputListenerAmigo;
+        boost::shared_ptr<AI::Amigo> m_spInputListenerAmigo;
         MARATHON_INSERT_PADDING(0xE8);
 
         uint8_t GetMiscFlags(CommonMiscFlagsSlot in_slot) const
