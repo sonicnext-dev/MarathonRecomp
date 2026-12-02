@@ -31,45 +31,7 @@ PPC_FUNC(sub_825ECB48)
     if (pNewMessage)
         g_userHeap.Free(pNewMessage);
 
-    static char16_t* s_replacementStringPool{};
-    static ELanguage s_replacementStringPoolLanguage{};
-    static bool s_usePS3TypoFixes{};
-
     auto& replacedMessages = Config::UsePS3TypoFixes ? TextPatches::s_replacedMessagesPS3 : TextPatches::s_replacedMessages;
-
-    if (s_replacementStringPoolLanguage != Config::Language || s_usePS3TypoFixes != Config::UsePS3TypoFixes)
-    {
-        auto length = 0;
-
-        // Compute string pool length.
-        for (auto& replacement : replacedMessages)
-            length += (Localise(replacement.second.pKey).length() * 2) + 2;
-
-        if (s_replacementStringPool)
-            g_userHeap.Free(s_replacementStringPool);
-
-        s_replacementStringPool = reinterpret_cast<char16_t*>(g_userHeap.Alloc(length));
-        s_replacementStringPoolLanguage = Config::Language;
-        s_usePS3TypoFixes = Config::UsePS3TypoFixes;
-
-        auto stringPoolPos = s_replacementStringPool;
-
-        for (auto& replacement : replacedMessages)
-        {
-            auto& message = Localise(replacement.second.pKey);
-            auto  wideMessage = TransformUTF8ToWString(message);
-            auto  wideMessageLen = wideMessage.length() + 1;
-
-            replacement.second.pGuestText = stringPoolPos;
-
-            for (size_t i = 0; i < wideMessageLen; i++)
-            {
-                *stringPoolPos = ByteSwap(wideMessage.c_str()[i]);
-                stringPoolPos++;
-            }
-        }
-    }
-
     auto pspTextCard = reinterpret_cast<boost::shared_ptr<Sonicteam::TextCard>*>(base + ctx.r3.u32);
     
     for (auto& replacement : replacedMessages)
@@ -77,8 +39,15 @@ PPC_FUNC(sub_825ECB48)
         if (HashStr(pMessage) != replacement.first)
             continue;
 
-        (*pspTextCard)->m_spResource = boost::shared_array<unsigned char>(nullptr, 0x820334C4);
-        (*pspTextCard)->m_pText = replacement.second.pGuestText;
+        auto  wideMessage = TransformUTF8ToWString(Localise(replacement.second.pKey));
+        auto  wideMessageLen = wideMessage.length() + 1;
+        auto* pText = reinterpret_cast<char16_t*>(g_userHeap.Alloc(wideMessageLen * sizeof(char16_t)));
+
+        for (size_t i = 0; i < wideMessageLen; i++)
+            pText[i] = ByteSwap(wideMessage.c_str()[i]);
+
+        (*pspTextCard)->m_spResource = boost::shared_array(reinterpret_cast<unsigned char*>(pText), 0x820334C4);
+        (*pspTextCard)->m_pText = pText;
         (*pspTextCard)->m_pVariables = reinterpret_cast<const char*>(0x8200139C);
     }
 }
