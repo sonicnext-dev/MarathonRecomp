@@ -117,7 +117,7 @@ public:
 
 class weak_count;
 
-class shared_count : public MARATHON_GUEST_HEAP
+class shared_count
 {
 private:
     xpointer<sp_counted_base> pi_;
@@ -197,6 +197,8 @@ public:
 
     void _internal_set_vftable(uint32_t vftable)
     {
+        assert(pi_ && "The reference counter is null and cannot have its vftable pointer reassigned.");
+
         if (pi_ != 0)
             pi_->_internal_set_vftable(vftable);
     }
@@ -212,7 +214,7 @@ public:
     }
 };
 
-class weak_count : public MARATHON_GUEST_HEAP
+class weak_count
 {
 private:
     xpointer<sp_counted_base> pi_;

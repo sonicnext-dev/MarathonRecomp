@@ -45,7 +45,7 @@ public:
 
     explicit shared_array(T* p = 0) : px(p), pn(p, deleter()) {}
 
-    shared_array(T* p, uint32_t vftable) : px(p), pn()
+    shared_array(T* p, uint32_t vftable) : px(p), pn(p, deleter())
     {
         _internal_set_vftable(vftable);
     }
@@ -63,6 +63,11 @@ public:
     void reset(T* p = 0)
     {
         this_type(p).swap(*this);
+    }
+
+    void reset(T* p, uint32_t vftable)
+    {
+        this_type(p, vftable).swap(*this);
     }
 
     template <class D>
@@ -102,7 +107,7 @@ public:
         return pn.use_count();
     }
 
-    void swap(shared_ptr<T>& other) noexcept
+    void swap(shared_array<T>& other) noexcept
     {
         std::swap(px, other.px);
         pn.swap(other.pn);

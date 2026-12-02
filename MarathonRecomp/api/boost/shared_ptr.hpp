@@ -111,7 +111,7 @@ public:
         detail::sp_enable_shared_from_this(pn, p, p);
     }
 
-    shared_ptr(T* p, uint32_t vftable) : px(p), pn()
+    shared_ptr(T* p, uint32_t vftable) : px(p), pn(p, checked_deleter<T>())
     {
         _internal_set_vftable(vftable);
     }
@@ -169,6 +169,11 @@ public:
     void reset(Y* p) // Y must be complete
     {
         this_type(p).swap(*this);
+    }
+
+    void reset(T* p, uint32_t vftable)
+    {
+        this_type(p, vftable).swap(*this);
     }
 
     template <class Y, class D>
