@@ -49,7 +49,7 @@ PPC_FUNC(sub_825ECB48)
         for (size_t i = 0; i < wideMessageLen; i++)
             pText[i] = ByteSwap(wideMessage.c_str()[i]);
 
-        (*pspTextCard)->m_spResource = boost::shared_array(reinterpret_cast<unsigned char*>(pText), 0x820334C4);
+        (*pspTextCard)->m_spResource.reset(reinterpret_cast<unsigned char*>(pText), 0x820334C4);
         (*pspTextCard)->m_pText = pText;
         (*pspTextCard)->m_pVariables = reinterpret_cast<const char*>(0x8200139C);
     }
