@@ -111,6 +111,11 @@ public:
         detail::sp_enable_shared_from_this(pn, p, p);
     }
 
+    shared_ptr(T* p, uint32_t vftable) : px(p), pn()
+    {
+        _internal_set_vftable(vftable);
+    }
+
     //
     // Requirements: D's copy constructor must not throw
     //

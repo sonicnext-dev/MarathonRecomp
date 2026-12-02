@@ -77,10 +77,7 @@ PPC_FUNC(sub_825ECB48)
         if (HashStr(pMessage) != replacement.first)
             continue;
 
-        boost::shared_array<unsigned char> spResource{};
-        spResource._internal_set_vftable(0x820334C4);
-
-        (*pspTextCard)->m_spResource = spResource;
+        (*pspTextCard)->m_spResource = boost::shared_array<unsigned char>(nullptr, 0x820334C4);
         (*pspTextCard)->m_pText = replacement.second.pGuestText;
         (*pspTextCard)->m_pVariables = reinterpret_cast<const char*>(0x8200139C);
     }

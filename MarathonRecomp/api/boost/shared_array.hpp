@@ -45,6 +45,11 @@ public:
 
     explicit shared_array(T* p = 0) : px(p), pn(p, deleter()) {}
 
+    shared_array(T* p, uint32_t vftable) : px(p), pn()
+    {
+        _internal_set_vftable(vftable);
+    }
+
     //
     // Requirements: D's copy constructor must not throw
     //
