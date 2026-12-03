@@ -172,6 +172,7 @@ struct Profiler
     std::atomic<double> value;
     double values[PROFILER_VALUE_COUNT];
     std::chrono::steady_clock::time_point start;
+    std::chrono::steady_clock::time_point pause;
 
     void Begin()
     {
@@ -181,6 +182,16 @@ struct Profiler
     void End()
     {
         value = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    }
+
+    void Pause()
+    {
+        pause = std::chrono::steady_clock::now();
+    }
+
+    void Resume()
+    {
+        start += std::chrono::steady_clock::now() - pause;
     }
 
     void Set(double v)
@@ -2496,16 +2507,12 @@ void Video::Present()
     g_executedCommandList.wait(false);
     g_executedCommandList = false;
 
-    g_cpuFrameProfiler.End();
+    // Exclude GPU waits from CPU frame time
+    g_cpuFrameProfiler.Pause();
 
     if (g_swapChainValid)
     {
-        if (g_pendingWaitOnSwapChain)
-        {
-            g_presentWaitProfiler.Begin();
-            g_swapChain->wait(); // Never gonna happen outside loading threads as explained above.
-            g_presentWaitProfiler.End();
-        }
+        WaitOnSwapChain();
 
         RenderCommandSemaphore* signalSemaphores[] = { g_renderSemaphores[g_backBufferIndex].get() };
         g_swapChainValid = g_swapChain->present(g_backBufferIndex, signalSemaphores, std::size(signalSemaphores));
@@ -2568,9 +2575,18 @@ void Video::Present()
         s_next += 1000000000ns / Config::FPS;
     }
 
-    g_cpuFrameProfiler.Begin();
-
+    g_cpuFrameProfiler.Resume();
     g_presentProfiler.Reset();
+}
+
+void Video::BeginCpuFrame()
+{
+    g_cpuFrameProfiler.Begin();
+}
+
+void Video::EndCpuFrame()
+{
+    g_cpuFrameProfiler.End();
 }
 
 const std::map<std::string, BufferInfo> g_bufferInfo

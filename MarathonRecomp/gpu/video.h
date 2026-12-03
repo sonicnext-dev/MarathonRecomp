@@ -50,6 +50,8 @@ struct Video
     static void WaitForGPU();
     static void ComputeViewportDimensions();
     static bool RestoreCachedRenderTarget(std::string_view name, const RenderTargetType type);
+    static void BeginCpuFrame();
+    static void EndCpuFrame();
 };
 
 enum class Backend
