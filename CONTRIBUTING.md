@@ -10,7 +10,7 @@ Prior experience with Sonic '06 modding tools and game architecture is recommend
 
 Contributions should not be made referencing or using any internal or proprietary Microsoft software, documentation, or SDKs.
 
-Copyrighted or trademarked materials such as code, images, sound files, models, etc. should never be uploaded to this repository. It is a core tenant of this project that the user must supply their own legally obtained copy of the game to be able to use this project. 
+Copyrighted or trademarked materials such as code, images, sound files, models, etc. should never be uploaded to this repository. It is a core tenet of this project that the user must supply their own legally obtained copy of the game to be able to use this project. 
 
 ## Code Format
 
