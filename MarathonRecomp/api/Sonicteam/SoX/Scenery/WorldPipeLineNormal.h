@@ -4,14 +4,14 @@
 #include <Sonicteam/SoX/Graphics/Device.h>
 #include <Sonicteam/SoX/Scenery/Clump.h>
 #include <Sonicteam/SoX/Scenery/WorldPipeLine.h>
-#include <stdx/list.h>
+#include <stdx/set.h>
 
 namespace Sonicteam::SoX::Scenery
 {
     class WorldPipeLineNormal : public WorldPipeLine<Clump>
     {
     public:
-        stdx::list<Clump> m_Clumps;
+        stdx::set<xpointer<Clump>> m_Clumps;
         xpointer<Graphics::Device> m_pGraphicsDevice;
     };
 

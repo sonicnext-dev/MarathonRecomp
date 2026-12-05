@@ -4,14 +4,14 @@
 #include <Sonicteam/SoX/Graphics/Device.h>
 #include <Sonicteam/SoX/Scenery/TerrainNode.h>
 #include <Sonicteam/SoX/Scenery/WorldPipeLine.h>
-#include <stdx/list.h>
+#include <stdx/set.h>
 
 namespace Sonicteam::SoX::Scenery
 {
     class TerrainPipeLineNormal : public WorldPipeLine<TerrainNode>
     {
     public:
-        stdx::list<TerrainNode> m_TerrainNodes;
+        stdx::set<xpointer<TerrainNode>> m_TerrainNodes;
         xpointer<Graphics::Device> m_pGraphicsDevice;
     };
 
