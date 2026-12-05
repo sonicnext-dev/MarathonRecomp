@@ -9,6 +9,8 @@
 #include <Sonicteam/SoX/Physics/World.h>
 #include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Scenery/CameraImp.h>
+#include <Sonicteam/SoX/Scenery/World.h>
+#include <Sonicteam/SoX/Scenery/WorldImp.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefLinkNode.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
@@ -127,7 +129,8 @@ namespace Sonicteam
         xpointer<TextBook> m_pSystemTextBook;
         MARATHON_INSERT_PADDING(0x08);
         stdx::vector<stdx::vector<boost::shared_ptr<SoX::Scenery::Camera>>> m_Screens;
-        MARATHON_INSERT_PADDING(0x1B4);
+        stdx::vector<boost::shared_ptr<SoX::Scenery::World>> m_SceneryWorlds;
+        MARATHON_INSERT_PADDING(0x1A4);
         xpointer<SoX::Audio::Cue> m_pBgmCue;
         MARATHON_INSERT_PADDING(0x90);
         xpointer<KhronoController> m_pKhronoController;
@@ -186,7 +189,7 @@ namespace Sonicteam
             return -1;
         }
 
-        SoX::Scenery::CameraImp* GetCamera(const char* in_pName, int in_screenIndex = 0)
+        SoX::Scenery::CameraImp* FindCamera(const char* in_pName, const int in_screenIndex = 0)
         {
             if (m_Screens.empty())
                 return nullptr;
@@ -197,6 +200,22 @@ namespace Sonicteam
 
                 if (pCameraImp->m_Name == in_pName)
                     return pCameraImp;
+            }
+
+            return nullptr;
+        }
+
+        SoX::Scenery::WorldImp* FindWorld(const char* in_pName)
+        {
+            if (m_SceneryWorlds.empty())
+                return nullptr;
+
+            for (const auto& spWorld : m_SceneryWorlds)
+            {
+                const auto pWorldImp = reinterpret_cast<SoX::Scenery::WorldImp*>(spWorld.get());
+
+                if (pWorldImp->m_Name == in_pName)
+                    return pWorldImp;
             }
 
             return nullptr;
@@ -259,6 +278,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spActorManager, 0x11C4);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pSystemTextBook, 0x11CC);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_Screens, 0x11D8);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_SceneryWorlds, 0x11E8);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pBgmCue, 0x139C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pKhronoController, 0x1430);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathFiles, 0x1438);

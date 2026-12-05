@@ -327,7 +327,7 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
         {
             if (const auto pApp = App::s_pApp; const auto pGame = pApp->GetGame())
             {
-                if (const auto pMainCamera = pGame->GetCamera("Main"))
+                if (const auto pMainCamera = pGame->FindCamera("Main"))
                     result.Offset.X = g_aspectRatioOffsetX * (pMainCamera->m_AspectRatio.X / pMainCamera->m_AspectRatio.Y / g_aspectRatio);
             }
         }

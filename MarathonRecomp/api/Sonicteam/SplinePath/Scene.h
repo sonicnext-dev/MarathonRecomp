@@ -21,6 +21,9 @@ namespace Sonicteam::SplinePath
 
         Instance* Find(const char* in_pName)
         {
+            if (m_InstanceIDs.empty())
+                return nullptr;
+
             const auto it = m_InstanceIDs.find(in_pName);
 
             if (it == m_InstanceIDs.end())
