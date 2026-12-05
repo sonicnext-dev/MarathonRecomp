@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Marathon.inl>
 #include <kernel/heap.h>
 
 namespace stdx
