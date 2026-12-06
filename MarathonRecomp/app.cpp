@@ -160,6 +160,7 @@ PPC_FUNC(sub_825EA610)
     const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(base + ctx.r3.u32);
 
     Video::WaitOnSwapChain();
+    Video::BeginCpuFrame();
 
     // Correct small delta time errors.
     if (Config::FPS >= FPS_MIN && Config::FPS < FPS_MAX)
@@ -215,6 +216,8 @@ PPC_FUNC(sub_825EA610)
     {
         pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(false);
     }
+
+    Video::EndCpuFrame();
 }
 
 // Sonicteam::SpanverseHeap::Alloc
