@@ -65,7 +65,7 @@ PPC_FUNC(sub_821E8C48)
 
     if (pPlayer->m_LuaFile == "player/tails.lua")
     {
-        auto pSonicGauge = GuestToHostFunction<Sonicteam::Player::SonicGauge*>(sub_8223F208, g_userHeap.Alloc(sizeof(Sonicteam::Player::SonicGauge)));
+        auto pSonicGauge = GuestToHostFunction<Sonicteam::Player::SonicGauge*>(sub_8223F208, Guest_New<Sonicteam::Player::SonicGauge>());
 
         guest_stack_var<boost::shared_ptr<Sonicteam::Player::IGauge>> spSonicGauge;
 
@@ -580,7 +580,7 @@ PPC_FUNC(sub_8223F360)
         return;
 
     auto pSonicGauge = (Sonicteam::Player::SonicGauge*)g_memory.Translate(pIVariable - 0x20);
-    auto pVariableName = g_userHeap.Alloc<stdx::string>();
+    auto pVariableName = Guest_New<stdx::string>();
 
     *pVariableName = "c_gauge_green";
 
@@ -623,8 +623,7 @@ PPC_FUNC(sub_8223F360)
         pSonicGauge->c_gauge_super = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
 
     pVariableName->~basic_string();
-
-    g_userHeap.Free(pVariableName);
+    Guest_Delete(pVariableName);
 }
  
 void SonicGauge_FixGemSprite(PPCRegister& r)

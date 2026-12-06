@@ -3,9 +3,6 @@
 #include <algorithm>
 #include <utility>
 
-#include <kernel/heap.h>
-#include <kernel/function.h>
-
 namespace stdx
 {
     template <typename T>
@@ -40,7 +37,7 @@ namespace stdx
 
         void _Reallocate(size_t new_capacity)
         {
-            T* new_block = static_cast<T*>(g_userHeap.Alloc(sizeof(T) * new_capacity));
+            T* new_block = static_cast<T*>(Guest_New(sizeof(T) * new_capacity));
             const size_t old_size = size();
 
             for (size_t i = 0; i < old_size; ++i)
@@ -54,7 +51,7 @@ namespace stdx
             if (_Myfirst)
             {
                 _DestroyRange(_Myfirst.get(), _Mylast.get());
-                g_userHeap.Free(_Myfirst.get());
+                Guest_Delete(_Myfirst.get());
             }
 
             _Myfirst = xpointer<T>(new_block);
@@ -218,7 +215,7 @@ namespace stdx
 
         explicit vector(size_t count)
         {
-            _Myfirst = xpointer<T>(static_cast<T*>(g_userHeap.Alloc(sizeof(T) * count)));
+            _Myfirst = xpointer<T>(static_cast<T*>(Guest_New(sizeof(T) * count)));
             _Mylast = xpointer_add(_Myfirst, count);
             _Myend = _Mylast;
             _ConstructRange(_Myfirst.get(), _Mylast.get(), T());
@@ -226,7 +223,7 @@ namespace stdx
 
         vector(size_t count, const T& value)
         {
-            _Myfirst = xpointer<T>(static_cast<T*>(g_userHeap.Alloc(sizeof(T) * count)));
+            _Myfirst = xpointer<T>(static_cast<T*>(Guest_New(sizeof(T) * count)));
             _Mylast = xpointer_add(_Myfirst, count);
             _Myend = _Mylast;
             _ConstructRange(_Myfirst.get(), _Mylast.get(), value);
@@ -234,7 +231,7 @@ namespace stdx
 
         vector(const vector& other)
         {
-            _Myfirst = xpointer<T>(static_cast<T*>(g_userHeap.Alloc(sizeof(T) * other.size())));
+            _Myfirst = xpointer<T>(static_cast<T*>(Guest_New(sizeof(T) * other.size())));
             _Mylast = xpointer_add(_Myfirst, other.size());
             _Myend = _Mylast;
 
@@ -252,7 +249,7 @@ namespace stdx
             clear();
 
             if (_Myfirst)
-                g_userHeap.Free(_Myfirst.get());
+                Guest_Delete(_Myfirst.get());
         }
 
         vector& operator=(const vector& other)
@@ -273,7 +270,7 @@ namespace stdx
                 clear();
 
                 if (_Myfirst)
-                    g_userHeap.Free(_Myfirst.get());
+                    Guest_Delete(_Myfirst.get());
 
                 _Myfirst = other._Myfirst;
                 _Mylast = other._Mylast;

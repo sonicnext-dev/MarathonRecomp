@@ -1,7 +1,5 @@
 #pragma once
 
-#include <kernel/heap.h>
-
 namespace stdx
 {
     template <typename Key, typename T, typename Compare = std::less<Key>>
@@ -38,7 +36,7 @@ namespace stdx
 
         xpointer<Node> allocate_head()
         {
-            auto pHead = new (g_userHeap.Alloc(sizeof(Node))) Node(true);
+            auto pHead = new (Guest_New(sizeof(Node))) Node(true);
 
             pHead->_Left = pHead;
             pHead->_Parent = pHead;
@@ -49,7 +47,7 @@ namespace stdx
 
         xpointer<Node> allocate_node(const Key& key, const T& value, xpointer<Node> parent, char color = 0)
         {
-            auto pNode = new (g_userHeap.Alloc(sizeof(Node))) Node(key, value, parent, color);
+            auto pNode = new (Guest_New(sizeof(Node))) Node(key, value, parent, color);
 
             pNode->_Left = _Myhead;
             pNode->_Right = _Myhead;
@@ -62,7 +60,7 @@ namespace stdx
             if (node && node.get())
             {
                 node->~Node();
-                g_userHeap.Free(node.get());
+                Guest_Delete(node.get());
             }
         }
 

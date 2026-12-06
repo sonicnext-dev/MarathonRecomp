@@ -2,7 +2,7 @@
 
 #include <cpu/guest_stack_var.h>
 #include <kernel/function.h>
-#include <kernel/heap.h>
+#include <kernel/memory.h>
 
 #define MARATHON_CONCAT2(x, y) x##y
 #define MARATHON_CONCAT(x, y) MARATHON_CONCAT2(x, y)
@@ -20,6 +20,24 @@ public:
 
 #define MARATHON_VIRTUAL_FUNCTION(returnType, virtualIndex, ...) \
     GuestToHostFunction<returnType>(*(be<uint32_t>*)(g_memory.Translate(*(be<uint32_t>*)(this) + (4 * virtualIndex))), __VA_ARGS__)
+
+inline void* Guest_New(const size_t size)
+{
+    return GuestToHostFunction<void*>(sub_82186158, static_cast<uint32_t>(size));
+}
+
+template<typename T, typename... Args>
+inline T* Guest_New(Args&&... args)
+{
+    T* obj = static_cast<T*>(Guest_New(sizeof(T)));
+    new (obj) T(std::forward<Args>(args)...);
+    return obj;
+}
+
+inline void Guest_Delete(const void* ptr)
+{
+    return GuestToHostFunction<void>(sub_82186190, ptr);
+}
 
 struct MARATHON_NULL_CTOR {};
 
@@ -43,20 +61,12 @@ class MARATHON_GUEST_HEAP
 public:
     static void* operator new(const size_t in_size)
     {
-        return g_userHeap.Alloc(in_size);
-    }
-
-    static void* operator new(const size_t in_size, const std::align_val_t in_alignment)
-    {
-        const auto alignment = static_cast<size_t>(in_alignment);
-        const auto aligned = (in_size + alignment - 1) & ~(alignment - 1);
-
-        return g_userHeap.AllocPhysical(in_size, alignment);
+        return Guest_New(in_size);
     }
 
     static void operator delete(void* in_ptr) noexcept
     {
-        return g_userHeap.Free(in_ptr);
+        Guest_Delete(in_ptr);
     }
 };
 

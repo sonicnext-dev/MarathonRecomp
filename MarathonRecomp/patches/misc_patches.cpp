@@ -16,7 +16,7 @@ void SetLifeBarAnimation(PPCRegister& r3, PPCRegister& r4, PPCRegister& r5, PPCR
     if (!lifeBarSceneName)
     {
         constexpr const char* LIFE_BAR_ANIME = "life_bar_anime";
-        lifeBarSceneName = (char*)g_userHeap.Alloc(strlen(LIFE_BAR_ANIME) + 1);
+        lifeBarSceneName = static_cast<char*>(Guest_New(strlen(LIFE_BAR_ANIME) + 1));
         strcpy(lifeBarSceneName, LIFE_BAR_ANIME);
     }
 

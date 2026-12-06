@@ -1,8 +1,6 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <kernel/heap.h>
-#include <kernel/function.h>
 
 #include <algorithm>
 
@@ -14,6 +12,7 @@ namespace stdx
     private:
         static constexpr size_t _Short_buffer_size = 0x10 / sizeof(TChar);
         static constexpr size_t _Short_buffer_size_terminated = _Short_buffer_size - 1;
+        static constexpr size_t _Alloc_mask = sizeof(TChar) <= 1 ? 15 : 7;
 
         union _Bxty
         {
@@ -30,7 +29,7 @@ namespace stdx
 
         bool is_short() const
         {
-            return _Mysize <= _Short_buffer_size_terminated;
+            return _Myres < _Short_buffer_size;
         }
 
         void cleanup()
@@ -38,7 +37,7 @@ namespace stdx
             if (is_short())
                 return;
 
-            g_userHeap.Free(_bx._str.get());
+            Guest_Delete(_bx._str.get());
 
             _bx._str = nullptr;
             _Mysize = 0;
@@ -61,15 +60,14 @@ namespace stdx
             }
             else
             {
-                const auto lengthInCharsTerminated = lengthInChars + 1;
-                const auto lengthInBytesTerminated = lengthInCharsTerminated * sizeof(TChar);
-
-                if (is_short() || capacity() < lengthInCharsTerminated)
+                if (is_short() || capacity() < lengthInChars)
                 {
                     cleanup();
 
-                    _bx._str = reinterpret_cast<TChar*>(g_userHeap.Alloc(lengthInBytesTerminated));
-                    _Myres = lengthInCharsTerminated;
+                    const auto capacityInChars = lengthInChars | _Alloc_mask;
+
+                    _bx._str = reinterpret_cast<TChar*>(Guest_New((capacityInChars + 1) * sizeof(TChar)));
+                    _Myres = capacityInChars;
                 }
 
                 memcpy(_bx._str.get(), str.data(), lengthInBytes);

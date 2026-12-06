@@ -20,7 +20,7 @@ GuestThreadContext::GuestThreadContext(uint32_t cpuNumber)
 {
     assert(thread == nullptr);
 
-    thread = (uint8_t*)g_userHeap.Alloc(TOTAL_SIZE);
+    thread = (uint8_t*)g_userHeap.AllocPhysical(TOTAL_SIZE);
     memset(thread, 0, TOTAL_SIZE);
 
     *(uint32_t*)thread = ByteSwap(g_memory.MapVirtual(thread + PCR_SIZE)); // tls pointer
