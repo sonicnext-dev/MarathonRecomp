@@ -6,6 +6,7 @@
 #include <windows.h>
 #include <ShlObj_core.h>
 #include <wrl/client.h>
+#include <ntstatus.h>
 
 using Microsoft::WRL::ComPtr;
 #elif defined(__linux__) || defined(__APPLE__)

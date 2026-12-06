@@ -2,7 +2,6 @@
 #include "driver/sdl3_driver.h"
 
 #include <cpu/guest_thread.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <ui/game_window.h>
 #include <user/config.h>
@@ -110,7 +109,7 @@ uint32_t XAudioRegisterRenderDriverClient(be<uint32_t>* callback, be<uint32_t>* 
     g_audioDumpStream.open(AUDIO_DUMP_SAMPLES_PATH, std::ios::binary);
 #endif
 
-    auto* pClientParam = g_userHeap.AllocPhysical<be<uint32_t>>();
+    auto* pClientParam = g_memory.AllocPhysical<be<uint32_t>>();
     *pClientParam = callback[1];
     g_clientCallbackParam = g_memory.MapVirtual(pClientParam);
     g_clientCallback = g_memory.FindFunction(*callback);
@@ -132,7 +131,7 @@ uint32_t XAudioUnregisterRenderDriverClient(uint32_t driver)
 
     if (g_clientCallbackParam)
     {
-        g_userHeap.Free(g_memory.Translate(g_clientCallbackParam));
+        g_memory.FreePhysical(g_memory.Translate(g_clientCallbackParam));
         g_clientCallbackParam = 0;
     }
 

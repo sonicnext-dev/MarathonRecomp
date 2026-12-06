@@ -11,7 +11,6 @@
 
 #include <condition_variable>
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <utils/bit_stream.h>
 #include <utils/host_thread.h>
 #include <utils/ring_buffer.h>
@@ -114,7 +113,7 @@ struct XmaPlayback {
         outputBufferBlockCount =
             (((channelCount * outputBufferSize) << 15) & 0x7C00000) >> 22;
         outputBuffer =
-            static_cast<uint8_t*>(g_userHeap.AllocPhysical(0x2000, 0));
+            static_cast<uint8_t*>(g_memory.AllocPhysical(0x2000, 0));
         outputBufferVirtual = g_memory.MapVirtual(outputBuffer);
 
         codec = avcodec_find_decoder(AV_CODEC_ID_XMAFRAMES);
@@ -156,7 +155,7 @@ struct XmaPlayback {
         av_frame_free(&av_frame_);
         avcodec_free_context(&codec_ctx);
 
-        g_userHeap.Free(outputBuffer);
+        g_memory.FreePhysical(outputBuffer);
     }
 
     const uint32_t GetInputBufferAddress(uint8_t bufferIndex) const {
@@ -577,7 +576,7 @@ void DecoderThreadFunc(void* data) {
 }
 
 uint32_t XMAPlaybackCreate(uint32_t streams, XMAPLAYBACKINIT *init, uint32_t flags, be<uint32_t> *outPlayback) {
-    const auto xmaPlayback = g_userHeap.AllocPhysical<XmaPlayback>(
+    const auto xmaPlayback = g_memory.AllocPhysical<XmaPlayback>(
             init->sampleRate.get(), init->outputBufferSize.get(), init->channelCount,
             init->subframes);
     *outPlayback = g_memory.MapVirtual(xmaPlayback);
@@ -847,7 +846,7 @@ uint32_t XMAPlaybackDestroy(XmaPlayback *playback) {
     debug_printf("XMAPlaybackDestroy %x\n", playback);
 
     playback->~XmaPlayback();
-    g_userHeap.Free(playback);
+    g_memory.FreePhysical(playback);
 
     return 0;
 }

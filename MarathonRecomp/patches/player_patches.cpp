@@ -65,7 +65,7 @@ PPC_FUNC(sub_821E8C48)
 
     if (pPlayer->m_LuaFile == "player/tails.lua")
     {
-        auto pSonicGauge = GuestToHostFunction<Sonicteam::Player::SonicGauge*>(sub_8223F208, Guest_New<Sonicteam::Player::SonicGauge>());
+        auto pSonicGauge = GuestToHostFunction<Sonicteam::Player::SonicGauge*>(sub_8223F208, Guest_New(sizeof(Sonicteam::Player::SonicGauge)));
 
         guest_stack_var<boost::shared_ptr<Sonicteam::Player::IGauge>> spSonicGauge;
 
@@ -579,7 +579,7 @@ PPC_FUNC(sub_8223F360)
     if (!Config::RestoreSonicActionGauge)
         return;
 
-    auto pSonicGauge = (Sonicteam::Player::SonicGauge*)g_memory.Translate(pIVariable - 0x20);
+    auto pSonicGauge = static_cast<Sonicteam::Player::SonicGauge*>(g_memory.Translate(pIVariable - 0x20));
     auto pVariableName = Guest_New<stdx::string>();
 
     *pVariableName = "c_gauge_green";

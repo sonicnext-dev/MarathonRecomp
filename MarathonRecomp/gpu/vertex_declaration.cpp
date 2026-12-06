@@ -2,7 +2,7 @@
 #include "guest_convert.h"
 
 #include <kernel/function.h>
-#include <kernel/heap.h>
+#include <kernel/memory.h>
 #include <xxHashMap.h>
 
 static Mutex g_vertexDeclarationMutex;
@@ -29,7 +29,7 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
 
     if (vertexDeclaration == nullptr)
     {
-        vertexDeclaration = g_userHeap.AllocPhysical<GuestVertexDeclaration>();
+        vertexDeclaration = g_memory.AllocPhysical<GuestVertexDeclaration>();
         vertexDeclaration->type = ResourceType::VertexDeclaration;
         vertexDeclaration->hash = hash;
 
