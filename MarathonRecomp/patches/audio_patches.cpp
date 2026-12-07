@@ -108,3 +108,74 @@ void MovieVoiceLang(PPCRegister& r19)
 {
     r19.u32 = Config::VoiceLanguage == EVoiceLanguage::Japanese ? 0x80000000 : 0x40000000;
 }
+
+// OpenSound callback
+PPC_FUNC_IMPL(__imp__sub_8219DD88);
+PPC_FUNC(sub_8219DD88)
+{
+    if (Config::GetPreferredControllerIcons() != EControllerIcons::PlayStation)
+    {
+        __imp__sub_8219DD88(ctx, base);
+        return;
+    }
+
+    const auto L = reinterpret_cast<lua50::lua_State*>(base + ctx.r3.u32);
+    const auto pPlayer = reinterpret_cast<xpointer<Sonicteam::Player::Object>*>(lua50::lua_topointer(L, 1))->get();
+    const auto moduleType = static_cast<Sonicteam::Player::Sound::Module>(lua50::lua_tonumber(L, 2));
+    const auto pSoundBankName = lua50::lua_tostring(L, 3);
+
+    __imp__sub_8219DD88(ctx, base);
+
+    if (strcmp(pSoundBankName, "player_super3") != 0)
+        return;
+
+    const auto redirectSound = [&](Sonicteam::Player::Sound::Base* in_pBase, auto& in_rSounds, const char* in_src, const char* in_dst)
+    {
+        const auto soundBankId = in_pBase->m_spAudioPlayer->FindSoundBank(pSoundBankName);
+
+        if (soundBankId == -1)
+            return;
+
+        const auto srcSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_src);
+        const auto dstSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_dst);
+
+        if (srcSound.ID == -1 || dstSound.ID == -1)
+            return;
+
+        for (auto& rSound : in_rSounds)
+        {
+            if (rSound.SoundID == srcSound.SoundID)
+                rSound.SoundID = dstSound.SoundID;
+        }
+    };
+
+    switch (moduleType)
+    {
+        case Sonicteam::Player::Sound::Module_SuperSonic:
+        {
+            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperSonic>("sound"))
+                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_shadow_360", "change_request_shadow_ps3");
+
+            break;
+        }
+
+        case Sonicteam::Player::Sound::Module_SuperShadow:
+        {
+            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperShadow>("sound"))
+                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_silver_360", "change_request_silver_ps3");
+
+            break;
+        }
+
+        case Sonicteam::Player::Sound::Module_SuperSilver:
+        {
+            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperSilver>("sound"))
+                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_sonic_360", "change_request_sonic_ps3");
+
+            break;
+        }
+
+        default:
+            break;
+    }
+}

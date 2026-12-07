@@ -182,7 +182,7 @@ PPC_FUNC(sub_825EA610)
     if (App::s_isPaused)
     {
         // Update visual tasks for resizing buffers on pause.
-        pDoc->m_pRootTask->Walk([](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
+        pDoc->m_pRootTask->WalkTasks([](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
         {
             if ((in_pTask->m_Flags & 4) != 0)
                 return true;

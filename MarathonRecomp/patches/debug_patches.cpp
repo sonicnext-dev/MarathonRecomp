@@ -183,7 +183,7 @@ PPC_FUNC(sub_82195500)
                     if (pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
                     {
                         const auto pGame = App::s_pApp->GetGame();
-                        const auto pZock = pPlayer->GetPlugIn<Sonicteam::Player::Zock>("zock");
+                        const auto pZock = pPlayer->FindPlugIn<Sonicteam::Player::Zock>("zock");
                         const auto collisionFilterInfo = pZock->m_spPhantomA->m_pRigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo == 6 ? 0x383 : 6;
 
                         LOGFN("Camera Volumes: {}", collisionFilterInfo != 6 ? "Enabled" : "Disabled");

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Audio/SoundBankInfo.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/ShadowMapConfig.h>
 #include <stdx/list.h>
@@ -27,6 +28,8 @@ namespace Sonicteam
     {
         static inline stdx::string* ms_pCurrentRenderScript{};
 
+        static inline SoX::Array<SoX::Audio::SoundBankInfo, 84>* ms_pSoundBankIDs{};
+
         static inline SoX::Array<be<float>, 9>* ms_pMainDisplayColors{};
 
         static inline SoX::Array<be<float>, 4>* ms_pShadowCascadePlaneDistances{};
@@ -38,6 +41,7 @@ namespace Sonicteam
         static void Init()
         {
             ms_pCurrentRenderScript = reinterpret_cast<stdx::string*>(MmGetHostAddress(0x82B814F8));
+            ms_pSoundBankIDs = reinterpret_cast<SoX::Array<SoX::Audio::SoundBankInfo, 84>*>(MmGetHostAddress(0x8204A738));
             ms_pMainDisplayColors = reinterpret_cast<SoX::Array<be<float>, 9>*>(MmGetHostAddress(0x82036BE4));
             ms_pShadowCascadePlaneDistances = reinterpret_cast<SoX::Array<be<float>, 4>*>(MmGetHostAddress(0x8204D228));
             ms_pShadowMapConfigDefault = reinterpret_cast<ShadowMapConfig*>(MmGetHostAddress(0x82B84B20));

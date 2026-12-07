@@ -13,12 +13,12 @@ namespace HID
         {
             auto character = "sonic";
 
-            const auto pStageTitleTask = in_pLoadingTask->Find<Sonicteam::StageTitleTask>("StageTitleTask");
+            const auto pStageTitleTask = in_pLoadingTask->FindTask<Sonicteam::StageTitleTask>("StageTitleTask");
 
             if (!pStageTitleTask)
                 return character;
 
-            const auto pHUDStageTitle = pStageTitleTask->Find<Sonicteam::HUDStageTitle>("HUDStageTitle");
+            const auto pHUDStageTitle = pStageTitleTask->FindTask<Sonicteam::HUDStageTitle>("HUDStageTitle");
 
             if (!pHUDStageTitle)
                 return character;

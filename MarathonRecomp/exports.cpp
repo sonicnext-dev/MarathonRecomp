@@ -26,15 +26,15 @@ void Game_PlaySound(const char* in_pSoundBankName, const char* in_pSoundName)
     if (!pAudioPlayer)
         return;
 
-    const auto soundBankId = pAudioPlayer->GetSoundBankID(in_pSoundBankName);
+    const auto soundBankId = pAudioPlayer->FindSoundBank(in_pSoundBankName);
 
     if (soundBankId == -1)
         return;
 
-    const auto soundId = pAudioPlayer->GetSoundID(soundBankId, in_pSoundName);
+    const auto sound = pAudioPlayer->FindSound(soundBankId, in_pSoundName);
 
-    if (soundId == -1)
+    if (sound.ID == -1)
         return;
 
-    pAudioPlayer->CreateCue(soundId);
+    pAudioPlayer->CreateCue(sound);
 }

@@ -39,14 +39,14 @@ static bool CanDequeueAchievement()
     if (!pDoc || pDoc->m_IsLoading)
         return false;
 
-    const auto soundBankId = pDoc->m_spAudioPlayer->GetSoundBankID("system");
+    const auto soundBankId = pDoc->m_spAudioPlayer->FindSoundBank("system");
 
     if (soundBankId == -1)
         return false;
 
-    const auto soundId = pDoc->m_spAudioPlayer->GetSoundID(soundBankId, "deside");
+    const auto sound = pDoc->m_spAudioPlayer->FindSound(soundBankId, "deside");
 
-    if (soundId == -1)
+    if (sound.ID == -1)
         return false;
 
     // Only dequeue achievements when achievement sound is available.
