@@ -83,8 +83,15 @@ functions = [
     { address = 0x8223DD38, size = 0x1C4 },
     { address = 0x824ABA68, size = 0xE0 },
     { address = 0x824ABB10, size = 0x38 },
-    { address = 0x825E7918, size = 0x3C },
-    { address = 0x825E7958, size = 0x34 }
+    { address = 0x825E7918, size = 0x3C }, # SpkHeapAlloc
+    { address = 0x825E7958, size = 0x34 }, # SpkHeapFree
+    { address = 0x825E7A08, size = 0x7C }, # SpkHeap::GetStatus
+    { address = 0x825E7A88, size = 0x10 }, # SpkHeap::GetSize
+    { address = 0x825E7A98, size = 0x10 }, # SpkHeap::GetAlign
+    { address = 0x825E7AA8, size = 0x10 }, # SpkHeap::CheckConsistency
+    { address = 0x825E7AB8, size = 0x10 }, # SpkHeap::FindFirstFreeBlock
+    { address = 0x825E7AC8, size = 0x10 }, # SpkHeap::FindFirstUseBlock
+    { address = 0x825E7AD8, size = 0x10 }, # SpkHeap::CollectGarbage
 ]
 
 invalid_instructions = [
