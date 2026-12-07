@@ -289,6 +289,7 @@
 #include "Sonicteam/Player/Score.h"
 #include "Sonicteam/Player/SonicGauge.h"
 #include "Sonicteam/Player/Sound/Base.h"
+#include "Sonicteam/Player/Sound/Material.h"
 #include "Sonicteam/Player/Sound/Module.h"
 #include "Sonicteam/Player/Sound/Standard.h"
 #include "Sonicteam/Player/Sound/SuperShadow.h"
