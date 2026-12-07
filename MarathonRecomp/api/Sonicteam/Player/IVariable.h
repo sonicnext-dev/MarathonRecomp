@@ -11,5 +11,5 @@ namespace Sonicteam::Player
     };
 
     MARATHON_ASSERT_OFFSETOF(IVariable, m_pVftable, 0x00);
-    MARATHON_ASSERT_SIZEOF(IVariable, 4);
+    MARATHON_ASSERT_SIZEOF(IVariable, 0x04);
 }

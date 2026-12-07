@@ -14,18 +14,23 @@ namespace Sonicteam::Player
     public:
         SoX::Math::Matrix4x4 m_Field70;
         SoX::Math::Matrix4x4 m_FieldB0;
-        SoX::Math::Vector m_PositionF0;
+        SoX::Math::Vector m_Position;
         SoX::Math::Vector m_Field100;
-        SoX::Math::Vector m_Impulse;
-        MARATHON_INSERT_PADDING(0x30);
+        SoX::Math::Vector m_Velocity;
+        uint8_t m_Field120;
+        SoX::Math::Vector m_Rotation;
+        SoX::Math::Vector m_Field140;
         be<uint64_t> m_ExternalFlag;
     };
 
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field70, 0x70);
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_FieldB0, 0xB0);
-    MARATHON_ASSERT_OFFSETOF(RootFrame, m_PositionF0, 0xF0);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Position, 0xF0);
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field100, 0x100);
-    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Impulse, 0x110);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Velocity, 0x110);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field120, 0x120);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Rotation, 0x130);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field140, 0x140);
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_ExternalFlag, 0x150);
     MARATHON_ASSERT_SIZEOF(RootFrame, 0x160);
 }

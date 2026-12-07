@@ -352,7 +352,7 @@ void RestoreChainJumpFlips(PPCRegister& r31, PPCRegister& r30, PPCRegister& r11,
 
     const auto magnitudeHorz = f1.f64;
     const auto magnitudeForward = f2.f64;
-    const auto distance = pPlayer->m_spRootFrame->m_PositionF0.Distance(target);
+    const auto distance = pPlayer->m_spRootFrame->m_Position.Distance(target);
     const auto magnitude = std::sqrt(magnitudeHorz * magnitudeHorz + magnitudeForward * magnitudeForward);
 
     auto time = 1.0;
@@ -404,24 +404,34 @@ void RestoreRingExplosionPhysics(PPCRegister& vec)
     pRingSpreadVector->Z = 100.0f;
 }
 
-bool RestoreRotationInterpolation(PPCRegister& r28)
+bool RestoreRotationInterpolation(PPCRegister& r31, PPCRegister& r1, PPCRegister& r26)
 {
     if (!Config::RestoreRotationInterpolation)
         return false;
 
-    r28.u32 = 1;
+    const auto pPostureControl = reinterpret_cast<Sonicteam::Player::PostureControl*>(g_memory.Translate(r31.u32));
+
+    const auto isPathGuideActive = pPostureControl->m_pPathGuidePlugIn->IsActive();
+    const auto isImpulseManagerActive = pPostureControl->m_pImpulseManager->IsActive();
+    const auto isOutOfControl = (pPostureControl->m_CommonContextIFFlags.get() & Sonicteam::Player::CommonContextIFFlags_OutOfControl) != 0;
+
+    if (isPathGuideActive || isImpulseManagerActive || isOutOfControl)
+    {
+        // Prevent the player's rotation from interpolating when interacting with gimmicks
+        // whilst grounded, as this can result in automated sections breaking in some scenarios.
+        if ((pPostureControl->m_PostureFlags.get() & Sonicteam::Player::PostureControlFlags_Grounded) != 0)
+        {
+            const auto pSurfaceNormal = reinterpret_cast<Sonicteam::SoX::Math::Vector*>(g_memory.Translate(r1.u32 + 0xB0));
+            const auto pSurfaceNormalInterp = reinterpret_cast<Sonicteam::SoX::Math::Vector*>(g_memory.Translate(r26.u32));
+
+            // Skip surface normal interpolation.
+            *pSurfaceNormal = *pSurfaceNormalInterp;
+
+            return false;
+        }
+    }
 
     return true;
-}
-
-void RestoreRotationInterpolation2(PPCRegister& r10, PPCRegister& r31)
-{
-    if (!Config::RestoreRotationInterpolation)
-        return;
-
-    const auto base = g_memory.base;
-
-    r10.u64 = PPC_LOAD_U32(r31.u32 + 0x3F0);
 }
 
 void RestoreSilverBossThrow(PPCRegister& r12)

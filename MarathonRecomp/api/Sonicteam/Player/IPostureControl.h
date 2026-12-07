@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <boost/shared_ptr.hpp>
+#include <Sonicteam/Player/Input/Listener.h>
 #include <Sonicteam/Player/State/ICommonContextIF.h>
 #include <Sonicteam/Player/Unit/ITestCase.h>
 #include <Sonicteam/Player/CommonContextIFFlags.h>
@@ -10,8 +11,9 @@
 #include <Sonicteam/Player/IFlagCommunicator.h>
 #include <Sonicteam/Player/IPosturePlugIn.h>
 #include <Sonicteam/Player/IVariable.h>
+#include <Sonicteam/Player/PostureControlFlags.h>
+#include <Sonicteam/Player/RootFrame.h>
 #include <Sonicteam/SoX/Engine/Task.h>
-#include <Sonicteam/SoX/Math/Quaternion.h>
 #include <Sonicteam/SoX/Math/Vector.h>
 #include <Sonicteam/SoX/Physics/World.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
@@ -22,12 +24,12 @@ namespace Sonicteam::Player
     class IPostureControl : public IVariable, public IDynamicLink, public Unit::ITestCase, public IFlagCommunicator
     {
     public:
-        SoX::RefSharedPointer<> m_spRootFrame;
-        SoX::Math::Quaternion m_RotationFixed;
+        SoX::RefSharedPointer<RootFrame> m_spRootFrame;
+        SoX::Math::Vector m_RotationFixed;
         SoX::Math::Vector m_PositionFixed;
         SoX::RefSharedPointer<SoX::Physics::World> m_spWorld;
         boost::shared_ptr<Gravity> m_spGravity;
-        boost::shared_ptr<void> m_spInputListener;
+        boost::shared_ptr<Input::Listener> m_spInputListener;
         boost::shared_ptr<void> m_spAmigoListener;
         boost::shared_ptr<State::ICommonContextIF> m_spCommonContextIF;
         boost::shared_ptr<ActorManager> m_spActorManager;
@@ -37,12 +39,12 @@ namespace Sonicteam::Player
         be<float> m_GravityForce;
         SoX::Math::Vector m_SurfaceNormal;
         SoX::Math::Vector m_Position;
-        SoX::Math::Quaternion m_Rotation;
+        SoX::Math::Vector m_Rotation;
         MARATHON_INSERT_PADDING(0x20);
-        be<uint32_t> m_PostureFlag;
-        be<float> m_ImpulseForward;
-        be<float> m_ImpulseVertical;
-        SoX::Math::Vector m_ImpulseUp;
+        be<PostureControlFlags> m_PostureFlags;
+        be<float> m_ForwardSpeed;
+        be<float> m_VerticalSpeed;
+        SoX::Math::Vector m_UpVector;
         be<CommonContextIFFlags> m_CommonContextIFFlags;
         be<uint32_t> m_PostureRequestFlags;
         be<uint32_t> m_PostureFlags118;
@@ -65,10 +67,10 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_SurfaceNormal, 0xA0);
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_Position, 0xB0);
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_Rotation, 0xC0);
-    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_PostureFlag, 0xF0);
-    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_ImpulseForward, 0xF4);
-    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_ImpulseVertical, 0xF8);
-    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_ImpulseUp, 0x100);
+    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_PostureFlags, 0xF0);
+    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_ForwardSpeed, 0xF4);
+    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_VerticalSpeed, 0xF8);
+    MARATHON_ASSERT_OFFSETOF(IPostureControl, m_UpVector, 0x100);
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_CommonContextIFFlags, 0x110);
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_PostureRequestFlags, 0x114);
     MARATHON_ASSERT_OFFSETOF(IPostureControl, m_PostureFlags118, 0x118);
