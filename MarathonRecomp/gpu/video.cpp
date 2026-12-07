@@ -663,11 +663,6 @@ static void FlushBarriers()
 
 moodycamel::BlockingConcurrentQueue<RenderCommand> g_renderQueue;
 
-static void SetRenderStateUnimplemented(GuestDevice* device, uint32_t value)
-{
-    LOGF_WARNING("{:x}\n", value);
-}
-
 static void SetAlphaTestMode(bool enable)
 {
     uint32_t specConstants = 0;
@@ -1611,50 +1606,7 @@ void Video::WaitForGPU()
     g_queue->waitForCommandFence(g_waitCommandFence.get());
 }
 
-static constexpr GuestRenderState g_implementedRenderStates[] =
-{
-    D3DRS_ZENABLE,
-    D3DRS_ZWRITEENABLE,
-    D3DRS_ALPHATESTENABLE,
-    D3DRS_SRCBLEND,
-    D3DRS_DESTBLEND,
-    D3DRS_CULLMODE,
-    D3DRS_ZFUNC,
-    D3DRS_ALPHAREF,
-    D3DRS_ALPHABLENDENABLE,
-    D3DRS_BLENDOP,
-    D3DRS_SCISSORTESTENABLE,
-    D3DRS_SLOPESCALEDEPTHBIAS,
-    D3DRS_DEPTHBIAS,
-    D3DRS_SRCBLENDALPHA,
-    D3DRS_DESTBLENDALPHA,
-    D3DRS_BLENDOPALPHA,
-    D3DRS_COLORWRITEENABLE,
-    D3DRS_STENCILENABLE,
-    D3DRS_TWOSIDEDSTENCILMODE,
-    D3DRS_STENCILFAIL,
-    D3DRS_STENCILZFAIL,
-    D3DRS_STENCILPASS,
-    D3DRS_STENCILFUNC,
-    D3DRS_STENCILREF,
-    D3DRS_STENCILMASK,
-    D3DRS_STENCILWRITEMASK,
-    D3DRS_CCW_STENCILFAIL,
-    D3DRS_CCW_STENCILZFAIL,
-    D3DRS_CCW_STENCILPASS,
-    D3DRS_CCW_STENCILFUNC,
-    D3DRS_CLIPPLANEENABLE
-};
-
-static uint32_t getSetAddress(uint32_t base, int index) {
-    uint32_t entryOffset = index * 0xC;
-    uint32_t entryAddress = base + entryOffset;
-    uint32_t setAddress = entryAddress + sizeof(uint32_t);
-    return setAddress;
-}
-
-static uint32_t CreateDevice(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, be<uint32_t>* a6)
-{
+void GuestDeviceInitialized() {
     g_xdbfTextureCache = std::unordered_map<uint16_t, GuestTexture*>();
 
     for (auto &achievement : g_xdbfWrapper.GetAchievements(XDBF_LANGUAGE_ENGLISH))
@@ -1663,7 +1615,7 @@ static uint32_t CreateDevice(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4,
             continue;
 
         g_xdbfTextureCache[achievement.ID] =
-            LoadTexture((uint8_t *)achievement.pImageBuffer, achievement.ImageBufferSize).release();
+            LoadTexture(achievement.pImageBuffer, achievement.ImageBufferSize).release();
     }
 
     // Move backbuffer to guest memory.
@@ -1676,37 +1628,6 @@ static uint32_t CreateDevice(uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4,
 
     // Free the host backbuffer.
     g_backBufferHolder = nullptr;
-
-    auto device = g_userHeap.AllocPhysical<GuestDevice>();
-    memset(device, 0, sizeof(*device));
-
-    // Append render state functions to the end of guest function table.
-    uint32_t functionOffsetUnimplemented = PPC_CODE_BASE + PPC_CODE_SIZE;
-    g_memory.InsertFunction(functionOffsetUnimplemented, HostToGuestFunction<SetRenderStateUnimplemented>);
-
-    uint32_t functionOffset = 0x82B79868;
-    for (size_t i = 0; i < std::size(device->setRenderStateFunctions); i++) {
-        device->setRenderStateFunctions[i] = functionOffsetUnimplemented;
-    }
-
-    // Point implemented states at the game's own setters, which are hooked by address.
-    for (auto state : g_implementedRenderStates)
-    {
-        auto funcOffset = getSetAddress(functionOffset, state / 4);
-        uint32_t addr = __builtin_bswap32(*static_cast<uint32_t *>(g_memory.Translate(funcOffset)));
-        device->setRenderStateFunctions[state / 4] = addr;
-    }
-
-    for (size_t i = 0; i < std::size(device->setSamplerStateFunctions); i++)
-        device->setSamplerStateFunctions[i] = *static_cast<uint32_t*>(g_memory.Translate(0x82B79CFC + i * 0xC));
-
-    device->viewport.width = 1280.0f;
-    device->viewport.height = 720.0f;
-    device->viewport.maxZ = 1.0f;
-
-    *a6 = g_memory.MapVirtual(device);
-
-    return 0;
 }
 
 static void ProcRenderCommand(const RenderCommands::DestructResource& args)
@@ -4195,8 +4116,6 @@ void VideoConfigValueChangedCallback(const IConfigDef* config)
     if (shouldRecompile)
         EnqueuePipelineRecompilation();
 }
-
-GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
 
 GUEST_FUNCTION_HOOK(sub_825586B0, Video::Present);
 GUEST_FUNCTION_HOOK(sub_82543B58, GetBackBuffer);

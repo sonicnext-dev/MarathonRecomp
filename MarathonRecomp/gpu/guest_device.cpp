@@ -1,7 +1,9 @@
 #include "guest_device.h"
 #include "render_command.h"
+#include "video_internal.h"
 
 #include <kernel/function.h>
+#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <user/config.h>
 
@@ -55,6 +57,89 @@ static IntermediaryUploadAllocator g_intermediaryUploadAllocator;
 void ResetIntermediaryUploadAllocator()
 {
     g_intermediaryUploadAllocator.reset();
+}
+
+static constexpr GuestRenderState g_implementedRenderStates[] =
+{
+    D3DRS_ZENABLE,
+    D3DRS_ZWRITEENABLE,
+    D3DRS_ALPHATESTENABLE,
+    D3DRS_SRCBLEND,
+    D3DRS_DESTBLEND,
+    D3DRS_CULLMODE,
+    D3DRS_ZFUNC,
+    D3DRS_ALPHAREF,
+    D3DRS_ALPHABLENDENABLE,
+    D3DRS_BLENDOP,
+    D3DRS_SCISSORTESTENABLE,
+    D3DRS_SLOPESCALEDEPTHBIAS,
+    D3DRS_DEPTHBIAS,
+    D3DRS_SRCBLENDALPHA,
+    D3DRS_DESTBLENDALPHA,
+    D3DRS_BLENDOPALPHA,
+    D3DRS_COLORWRITEENABLE,
+    D3DRS_STENCILENABLE,
+    D3DRS_TWOSIDEDSTENCILMODE,
+    D3DRS_STENCILFAIL,
+    D3DRS_STENCILZFAIL,
+    D3DRS_STENCILPASS,
+    D3DRS_STENCILFUNC,
+    D3DRS_STENCILREF,
+    D3DRS_STENCILMASK,
+    D3DRS_STENCILWRITEMASK,
+    D3DRS_CCW_STENCILFAIL,
+    D3DRS_CCW_STENCILZFAIL,
+    D3DRS_CCW_STENCILPASS,
+    D3DRS_CCW_STENCILFUNC,
+    D3DRS_CLIPPLANEENABLE
+};
+
+static uint32_t getSetAddress(uint32_t base, int index) {
+    uint32_t entryOffset = index * 0xC;
+    uint32_t entryAddress = base + entryOffset;
+    uint32_t setAddress = entryAddress + sizeof(uint32_t);
+    return setAddress;
+}
+
+static void SetRenderStateUnimplemented(GuestDevice* device, uint32_t value)
+{
+    LOGF_WARNING("{:x}\n", value);
+}
+
+static uint32_t CreateDevice(uint32_t Adapter, uint32_t DeviceType, void*, uint32_t BehaviorFlags, void* pPresentationParameters, xpointer<void>* ppReturnedDeviceInterface)
+{
+    GuestDeviceInitialized();
+
+    auto device = g_userHeap.AllocPhysical<GuestDevice>();
+    memset(device, 0, sizeof(*device));
+
+    // Append render state functions to the end of guest function table.
+    uint32_t functionOffsetUnimplemented = PPC_CODE_BASE + PPC_CODE_SIZE;
+    g_memory.InsertFunction(functionOffsetUnimplemented, HostToGuestFunction<SetRenderStateUnimplemented>);
+
+    uint32_t functionOffset = 0x82B79868;
+    for (size_t i = 0; i < std::size(device->setRenderStateFunctions); i++) {
+        device->setRenderStateFunctions[i] = functionOffsetUnimplemented;
+    }
+
+    // Point implemented states at the game's own setters, which are hooked by address.
+    for (auto state : g_implementedRenderStates)
+    {
+        auto funcOffset = getSetAddress(functionOffset, state / 4);
+        uint32_t addr = __builtin_bswap32(*static_cast<uint32_t *>(g_memory.Translate(funcOffset)));
+        device->setRenderStateFunctions[state / 4] = addr;
+    }
+
+    for (size_t i = 0; i < std::size(device->setSamplerStateFunctions); i++)
+        device->setSamplerStateFunctions[i] = *static_cast<uint32_t*>(g_memory.Translate(0x82B79CFC + i * 0xC));
+
+    device->viewport.width = 1280.0f;
+    device->viewport.height = 720.0f;
+    device->viewport.maxZ = 1.0f;
+
+    *ppReturnedDeviceInterface = device;
+
+    return 0;
 }
 
 template<GuestRenderState TType>
@@ -417,6 +502,8 @@ int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t 
 
     return 0;
 }
+
+GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
 
 GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DRS_ZENABLE>);
 GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DRS_ZWRITEENABLE>);
