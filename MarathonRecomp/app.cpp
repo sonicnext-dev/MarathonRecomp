@@ -220,19 +220,12 @@ PPC_FUNC(sub_825EA610)
     Video::EndCpuFrame();
 }
 
+#if _DEBUG
 // Sonicteam::SpanverseHeap::Alloc
 PPC_FUNC_IMPL(__imp__sub_825E7918);
 PPC_FUNC(sub_825E7918)
 {
-#if _DEBUG
     os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
-#endif
-
-    // This function checks if R4 is non-zero
-    // to allow an allocation, but it's always
-    // passed in as zero.
-    ctx.r4.u32 = 1;
-
     __imp__sub_825E7918(ctx, base);
 }
 
@@ -240,17 +233,10 @@ PPC_FUNC(sub_825E7918)
 PPC_FUNC_IMPL(__imp__sub_825E7958);
 PPC_FUNC(sub_825E7958)
 {
-#if _DEBUG
     os::logger::Log(fmt::format("Freed {:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
-#endif
-
-    // This function checks if R4 is non-zero
-    // to allow a free, but it's always
-    // passed in as zero.
-    ctx.r4.u32 = 1;
-
     __imp__sub_825E7958(ctx, base);
 }
+#endif
 
 // DiscReadError
 PPC_FUNC(sub_82537750)
