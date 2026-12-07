@@ -739,26 +739,50 @@ uint32_t KeSetAffinityThread(uint32_t Thread, uint32_t Affinity, be<uint32_t>* l
     return 0;
 }
 
-void RtlLeaveCriticalSection(XRTL_CRITICAL_SECTION* cs)
+uint32_t RtlInitializeCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
-    cs->RecursionCount = cs->RecursionCount.get() - 1;
+    cs->Header.Absolute = 0;
+    cs->LockCount = -1;
+    cs->RecursionCount = 0;
+    cs->OwningThread = 0;
 
-    if (cs->RecursionCount.get() != 0)
-        return;
+    return 0;
+}
+
+void RtlInitializeCriticalSectionAndSpinCount(XRTL_CRITICAL_SECTION* cs, uint32_t spinCount)
+{
+    cs->Header.Absolute = (spinCount + 255) >> 8;
+    cs->LockCount = -1;
+    cs->RecursionCount = 0;
+    cs->OwningThread = 0;
+}
+
+bool RtlTryEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
+{
+    be<uint32_t> thisThread = GetPPCContext()->r13.u32;
+    assert(thisThread != 0);
 
     std::atomic_ref owningThread(cs->OwningThread);
-    owningThread.store(0);
-    owningThread.notify_one();
+
+    be<uint32_t> previousOwner = 0;
+
+    if (owningThread.compare_exchange_weak(previousOwner, thisThread) || previousOwner == thisThread)
+    {
+        cs->RecursionCount = cs->RecursionCount.get() + 1;
+        return true;
+    }
+
+    return false;
 }
 
 void RtlEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
 {
-    be<uint32_t> thisThread = g_ppcContext->r13.u32;
-    assert(thisThread != NULL);
+    be<uint32_t> thisThread = GetPPCContext()->r13.u32;
+    assert(thisThread != 0);
 
     std::atomic_ref owningThread(cs->OwningThread);
 
-    while (true) 
+    while (true)
     {
         be<uint32_t> previousOwner = 0;
 
@@ -770,6 +794,18 @@ void RtlEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
 
         owningThread.wait(previousOwner);
     }
+}
+
+void RtlLeaveCriticalSection(XRTL_CRITICAL_SECTION* cs)
+{
+    cs->RecursionCount = cs->RecursionCount.get() - 1;
+
+    if (cs->RecursionCount.get() != 0)
+        return;
+
+    std::atomic_ref owningThread(cs->OwningThread);
+    owningThread.store(0);
+    owningThread.notify_one();
 }
 
 void RtlImageXexHeaderField()
@@ -797,19 +833,21 @@ uint32_t KeGetCurrentProcessType()
     return 1;
 }
 
-void RtlCompareMemoryUlong()
+uint32_t RtlCompareMemoryUlong(uint32_t Source, uint32_t Length, uint32_t Pattern)
 {
-    LOG_UTILITY("!!! STUB !!!");
-}
+    if ((Source & 3u) != 0 || (Length & 3u) != 0)
+        return 0;
 
-uint32_t RtlInitializeCriticalSection(XRTL_CRITICAL_SECTION* cs)
-{
-    cs->Header.Absolute = 0;
-    cs->LockCount = -1;
-    cs->RecursionCount = 0;
-    cs->OwningThread = 0;
+    const be<uint32_t>* mem = static_cast<be<uint32_t>*>(g_memory.Translate(Source));
+    assert(mem);
 
-    return 0;
+    for (uint32_t i = 0; i < Length / 4; i++)
+    {
+        if (mem[i] != Pattern)
+            return i * 4;
+    }
+
+    return Length;
 }
 
 void RtlRaiseException_x()
@@ -825,12 +863,15 @@ void KfReleaseSpinLock(uint32_t* spinLock)
 
 void KfAcquireSpinLock(uint32_t* spinLock)
 {
+    uint32_t thisThread = GetPPCContext()->r13.u32;
+    assert(thisThread != 0);
+
     std::atomic_ref spinLockRef(*spinLock);
 
     while (true)
     {
         uint32_t expected = 0;
-        if (spinLockRef.compare_exchange_weak(expected, g_ppcContext->r13.u32))
+        if (spinLockRef.compare_exchange_weak(expected, thisThread))
             break;
 
         std::this_thread::yield();
@@ -840,12 +881,6 @@ void KfAcquireSpinLock(uint32_t* spinLock)
 uint64_t KeQueryPerformanceFrequency()
 {
     return 49875000;
-}
-
-void MmFreePhysicalMemory(uint32_t type, uint32_t guestAddress)
-{
-    if (guestAddress != NULL)
-        g_userHeap.Free(g_memory.Translate(guestAddress));
 }
 
 bool VdPersistDisplay(uint32_t a1, uint32_t* a2)
@@ -872,12 +907,15 @@ void KeReleaseSpinLockFromRaisedIrql(uint32_t* spinLock)
 
 void KeAcquireSpinLockAtRaisedIrql(uint32_t* spinLock)
 {
+    uint32_t thisThread = GetPPCContext()->r13.u32;
+    assert(thisThread != 0);
+
     std::atomic_ref spinLockRef(*spinLock);
 
     while (true)
     {
         uint32_t expected = 0;
-        if (spinLockRef.compare_exchange_weak(expected, g_ppcContext->r13.u32))
+        if (spinLockRef.compare_exchange_weak(expected, thisThread))
             break;
 
         std::this_thread::yield();
@@ -1021,6 +1059,12 @@ uint32_t MmAllocatePhysicalMemoryEx
 )
 {
     return g_memory.MapVirtual(g_userHeap.AllocPhysical(size, alignment));
+}
+
+void MmFreePhysicalMemory(uint32_t type, uint32_t guestAddress)
+{
+    if (guestAddress != NULL)
+        g_userHeap.Free(g_memory.Translate(guestAddress));
 }
 
 void ObDeleteSymbolicLink()
@@ -1318,32 +1362,6 @@ void XMsgStartIORequestEx()
 void XexGetModuleHandle()
 {
     LOG_UTILITY("!!! STUB !!!");
-}
-
-bool RtlTryEnterCriticalSection(XRTL_CRITICAL_SECTION* cs)
-{
-    be<uint32_t> thisThread = g_ppcContext->r13.u32;
-    assert(thisThread != NULL);
-
-    std::atomic_ref owningThread(cs->OwningThread);
-
-    be<uint32_t> previousOwner = 0;
-
-    if (owningThread.compare_exchange_weak(previousOwner, thisThread) || previousOwner == thisThread)
-    {
-        cs->RecursionCount = cs->RecursionCount.get() + 1;
-        return true;
-    }
-
-    return false;
-}
-
-void RtlInitializeCriticalSectionAndSpinCount(XRTL_CRITICAL_SECTION* cs, uint32_t spinCount)
-{
-    cs->Header.Absolute = (spinCount + 255) >> 8;
-    cs->LockCount = -1;
-    cs->RecursionCount = 0;
-    cs->OwningThread = 0;
 }
 
 void _vswprintf_x()
@@ -1875,20 +1893,21 @@ GUEST_FUNCTION_HOOK(__imp__ObReferenceObjectByHandle, ObReferenceObjectByHandle)
 GUEST_FUNCTION_HOOK(__imp__KeQueryBasePriorityThread, KeQueryBasePriorityThread);
 GUEST_FUNCTION_HOOK(__imp__NtSuspendThread, NtSuspendThread);
 GUEST_FUNCTION_HOOK(__imp__KeSetAffinityThread, KeSetAffinityThread);
-GUEST_FUNCTION_HOOK(__imp__RtlLeaveCriticalSection, RtlLeaveCriticalSection);
+GUEST_FUNCTION_HOOK(__imp__RtlInitializeCriticalSection, RtlInitializeCriticalSection);
+GUEST_FUNCTION_HOOK(__imp__RtlInitializeCriticalSectionAndSpinCount, RtlInitializeCriticalSectionAndSpinCount);
+GUEST_FUNCTION_HOOK(__imp__RtlTryEnterCriticalSection, RtlTryEnterCriticalSection);
 GUEST_FUNCTION_HOOK(__imp__RtlEnterCriticalSection, RtlEnterCriticalSection);
+GUEST_FUNCTION_HOOK(__imp__RtlLeaveCriticalSection, RtlLeaveCriticalSection);
 GUEST_FUNCTION_HOOK(__imp__RtlImageXexHeaderField, RtlImageXexHeaderField);
 GUEST_FUNCTION_HOOK(__imp__HalReturnToFirmware, HalReturnToFirmware);
 GUEST_FUNCTION_HOOK(__imp__RtlFillMemoryUlong, RtlFillMemoryUlong);
 GUEST_FUNCTION_HOOK(__imp__KeBugCheckEx, KeBugCheckEx);
 GUEST_FUNCTION_HOOK(__imp__KeGetCurrentProcessType, KeGetCurrentProcessType);
 GUEST_FUNCTION_HOOK(__imp__RtlCompareMemoryUlong, RtlCompareMemoryUlong);
-GUEST_FUNCTION_HOOK(__imp__RtlInitializeCriticalSection, RtlInitializeCriticalSection);
 GUEST_FUNCTION_HOOK(__imp__RtlRaiseException, RtlRaiseException_x);
 GUEST_FUNCTION_HOOK(__imp__KfReleaseSpinLock, KfReleaseSpinLock);
 GUEST_FUNCTION_HOOK(__imp__KfAcquireSpinLock, KfAcquireSpinLock);
 GUEST_FUNCTION_HOOK(__imp__KeQueryPerformanceFrequency, KeQueryPerformanceFrequency);
-GUEST_FUNCTION_HOOK(__imp__MmFreePhysicalMemory, MmFreePhysicalMemory);
 GUEST_FUNCTION_HOOK(__imp__VdPersistDisplay, VdPersistDisplay);
 GUEST_FUNCTION_HOOK(__imp__VdSwap, VdSwap);
 GUEST_FUNCTION_HOOK(__imp__VdGetSystemCommandBuffer, VdGetSystemCommandBuffer);
@@ -1916,6 +1935,7 @@ GUEST_FUNCTION_HOOK(__imp__VdRetrainEDRAM, VdRetrainEDRAM);
 GUEST_FUNCTION_HOOK(__imp__VdRetrainEDRAMWorker, VdRetrainEDRAMWorker);
 GUEST_FUNCTION_HOOK(__imp__KeEnterCriticalRegion, KeEnterCriticalRegion);
 GUEST_FUNCTION_HOOK(__imp__MmAllocatePhysicalMemoryEx, MmAllocatePhysicalMemoryEx);
+GUEST_FUNCTION_HOOK(__imp__MmFreePhysicalMemory, MmFreePhysicalMemory);
 GUEST_FUNCTION_HOOK(__imp__ObDeleteSymbolicLink, ObDeleteSymbolicLink);
 GUEST_FUNCTION_HOOK(__imp__ObCreateSymbolicLink, ObCreateSymbolicLink);
 GUEST_FUNCTION_HOOK(__imp__MmQueryAddressProtect, MmQueryAddressProtect);
@@ -1951,8 +1971,6 @@ GUEST_FUNCTION_HOOK(__imp__XamInputGetCapabilities, XamInputGetCapabilities);
 GUEST_FUNCTION_HOOK(__imp__XamInputGetState, XamInputGetState);
 GUEST_FUNCTION_HOOK(__imp__XamInputSetState, XamInputSetState);
 GUEST_FUNCTION_HOOK(__imp__XexGetModuleHandle, XexGetModuleHandle);
-GUEST_FUNCTION_HOOK(__imp__RtlTryEnterCriticalSection, RtlTryEnterCriticalSection);
-GUEST_FUNCTION_HOOK(__imp__RtlInitializeCriticalSectionAndSpinCount, RtlInitializeCriticalSectionAndSpinCount);
 GUEST_FUNCTION_HOOK(__imp__XeCryptBnQwBeSigVerify, XeCryptBnQwBeSigVerify);
 GUEST_FUNCTION_HOOK(__imp__XeKeysGetKey, XeKeysGetKey);
 GUEST_FUNCTION_HOOK(__imp__XeCryptRotSumSha, XeCryptRotSumSha);

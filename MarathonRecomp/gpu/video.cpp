@@ -14,6 +14,7 @@
 
 #include <Marathon.h>
 #include <app.h>
+#include <cpu/guest_thread.h>
 #include <cstdint>
 #include <hid/peripheral/keyboard.h>
 #include <hid/peripheral/mouse.h>
@@ -2934,10 +2935,10 @@ bool Video::Resize(uint32_t width, uint32_t height)
     }
 
     if (pDoc->m_pSFXAgent->m_aSFXMatrices1)
-        g_userHeap.Free(pDoc->m_pSFXAgent->m_aSFXMatrices1->GetArray());
+        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices1->GetArray());
 
     if (pDoc->m_pSFXAgent->m_aSFXMatrices2)
-        g_userHeap.Free(pDoc->m_pSFXAgent->m_aSFXMatrices2->GetArray());
+        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices2->GetArray());
 
     pDoc->m_pSFXAgent->m_aSFXMatrices1 = sfxMatrices1;
     pDoc->m_pSFXAgent->m_aSFXMatrices2 = sfxMatrices2;
@@ -4160,11 +4161,15 @@ static HostThread g_renderThread("Render Thread", []
     {
         HostThread::SetCurrentThreadPriority(HostThreadPriority::High);
 
+        std::unique_ptr<GuestThreadContext> ctx;
         RenderCommand commands[32];
 
         while (true)
         {
             size_t count = g_renderQueue.wait_dequeue_bulk(commands, std::size(commands));
+
+            if (ctx == nullptr)
+                ctx = std::make_unique<GuestThreadContext>(0);
 
             for (size_t i = 0; i < count; i++)
                 std::visit([](const auto& cmd) { ProcRenderCommand(cmd); }, commands[i]);

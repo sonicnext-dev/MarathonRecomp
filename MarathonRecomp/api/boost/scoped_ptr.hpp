@@ -33,7 +33,7 @@ private:
 
     T* alloc()
     {
-        return ptr = reinterpret_cast<T*>(g_userHeap.AllocPhysical(sizeof(T), alignof(T)));
+        return ptr = reinterpret_cast<T*>(Guest_New(sizeof(T)));
     }
 
 public:

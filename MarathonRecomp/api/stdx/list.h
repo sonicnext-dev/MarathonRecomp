@@ -1,7 +1,5 @@
 #pragma once
 
-#include <kernel/heap.h>
-
 namespace stdx
 {
     template <typename Value>
@@ -31,13 +29,13 @@ namespace stdx
 
         xpointer<_List_node> allocate_node(const Value& value)
         {
-            void* memory = g_userHeap.Alloc(sizeof(_List_node));
+            void* memory = Guest_New(sizeof(_List_node));
             return xpointer<_List_node>(new (memory) _List_node(value));
         }
 
         xpointer<_List_node> allocate_node(Value&& value)
         {
-            void* memory = g_userHeap.Alloc(sizeof(_List_node));
+            void* memory = Guest_New(sizeof(_List_node));
             return xpointer<_List_node>(new (memory) _List_node(std::move(value)));
         }
 
@@ -46,7 +44,7 @@ namespace stdx
             if (node && node.get())
             {
                 node->~_List_node();
-                g_userHeap.Free(node.get());
+                Guest_Delete(node.get());
             }
         }
 

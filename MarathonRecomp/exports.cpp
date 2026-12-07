@@ -1,7 +1,6 @@
 #include "exports.h"
 #include <apu/embedded_player.h>
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <app.h>
 
 void Game_PlaySound(const char* in_pName)

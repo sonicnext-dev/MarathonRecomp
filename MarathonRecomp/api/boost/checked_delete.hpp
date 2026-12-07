@@ -15,7 +15,6 @@
 //
 
 #include <Marathon.inl>
-#include <kernel/heap.h>
 
 namespace boost
 {
@@ -28,7 +27,7 @@ inline void checked_delete(T* x)
     // intentionally complex - simplification causes regressions
     typedef char type_must_be_complete[sizeof(T) ? 1 : -1];
     (void) sizeof(type_must_be_complete);
-    g_userHeap.Free(x);
+    Guest_Delete(x);
 }
 
 template<class T>
@@ -36,7 +35,7 @@ inline void checked_array_delete(T* x)
 {
     typedef char type_must_be_complete[sizeof(T) ? 1 : -1];
     (void) sizeof(type_must_be_complete);
-    g_userHeap.Free(x);
+    Guest_Delete(x);
 }
 
 template<class T>

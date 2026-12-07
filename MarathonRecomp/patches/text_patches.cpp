@@ -1,7 +1,6 @@
 #include "text_patches.h"
 #include <api/Marathon.h>
 #include <hid/hid.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <os/logger.h>
 #include <user/config.h>
@@ -20,7 +19,7 @@ PPC_FUNC(sub_825ECB48)
         if (HashStr(pKey) != redirect.first)
             continue;
 
-        pNewKey = reinterpret_cast<char*>(g_userHeap.Alloc(strlen(redirect.second) + 1));
+        pNewKey = reinterpret_cast<char*>(Guest_New(strlen(redirect.second) + 1));
 
         strcpy(pNewKey, redirect.second);
 
@@ -32,10 +31,10 @@ PPC_FUNC(sub_825ECB48)
     const auto pspTextCard = reinterpret_cast<boost::shared_ptr<Sonicteam::TextCard>*>(base + ctx.r3.u32);
 
     if (pNewKey)
-        g_userHeap.Free(pNewKey);
+        Guest_Delete(pNewKey);
 
     const auto& rReplacedMessages = Config::UsePS3TypoFixes ? TextPatches::s_replacedMessagesPS3 : TextPatches::s_replacedMessages;
-    
+
     for (auto& rReplacement : rReplacedMessages)
     {
         if (HashStr(pKey) != rReplacement.first)
@@ -44,7 +43,7 @@ PPC_FUNC(sub_825ECB48)
         const auto wideMessage = TransformUTF8ToWString(Localise(rReplacement.second.pKey));
         const auto wideMessageLen = wideMessage.length() + 1;
 
-        const auto pText = reinterpret_cast<char16_t*>(g_userHeap.Alloc(wideMessageLen * sizeof(char16_t)));
+        const auto pText = reinterpret_cast<char16_t*>(Guest_New(wideMessageLen * sizeof(char16_t)));
 
         for (size_t i = 0; i < wideMessageLen; i++)
             pText[i] = ByteSwap(wideMessage.c_str()[i]);
@@ -69,7 +68,7 @@ PPC_FUNC(sub_821735B8)
 
         if (strcmp(pFilePath, "text/msg_hint_xenon.mst") == 0)
         {
-            pNewFilePath = reinterpret_cast<char*>(g_userHeap.Alloc(strlen(MSG_HINT_PS3) + 1));
+            pNewFilePath = reinterpret_cast<char*>(Guest_New(strlen(MSG_HINT_PS3) + 1));
 
             strcpy(pNewFilePath, MSG_HINT_PS3);
 
@@ -82,7 +81,7 @@ PPC_FUNC(sub_821735B8)
     if (!pNewFilePath)
         return;
 
-    g_userHeap.Free(pNewFilePath);
+    Guest_Delete(pNewFilePath);
 }
 
 // Sonicteam::GameImp::ProcMsgTextCardAction

@@ -1,6 +1,7 @@
 #include <api/Marathon.h>
 #include <gpu/render_resolution.h>
 #include <gpu/video.h>
+#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <os/logger.h>
 #include <user/config.h>

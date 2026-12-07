@@ -1,5 +1,4 @@
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <kernel/io/file_system.h>
 #include <kernel/memory.h>
 #include <app.h>
@@ -297,13 +296,12 @@ void MoviePlayer::OpenAudio(const int32_t audioStreamId, const bool isMusic)
         return;
     }
 
-    m_pAudioPackets = static_cast<XAUDIOPACKET *>(
-        g_userHeap.Alloc(sizeof(XAUDIOPACKET) * AUDIO_PACKET_COUNT));
+    m_pAudioPackets = static_cast<XAUDIOPACKET*>(
+        Guest_New(sizeof(XAUDIOPACKET) * AUDIO_PACKET_COUNT));
     memset(m_pAudioPackets, 0, sizeof(XAUDIOPACKET) * AUDIO_PACKET_COUNT);
 
-    m_pAudioBuffers = static_cast<be<int16_t> *>(
-        g_userHeap.Alloc(AUDIO_PACKET_FRAMES * m_audioChannels *
-                         sizeof(int16_t) * AUDIO_PACKET_COUNT));
+    m_pAudioBuffers = static_cast<be<int16_t>*>(
+        Guest_New(AUDIO_PACKET_FRAMES * m_audioChannels * sizeof(int16_t) * AUDIO_PACKET_COUNT));
 }
 
 bool MoviePlayer::CreateAudioRenderer(bool isMusic)
@@ -342,10 +340,10 @@ void MoviePlayer::CloseAudio()
     m_pAudioRenderer = nullptr;
 
     if (m_pAudioPackets)
-        g_userHeap.Free(m_pAudioPackets);
+        Guest_Delete(m_pAudioPackets);
 
     if (m_pAudioBuffers)
-        g_userHeap.Free(m_pAudioBuffers);
+        Guest_Delete(m_pAudioBuffers);
 
     m_pAudioPackets = nullptr;
     m_pAudioBuffers = nullptr;
@@ -654,7 +652,7 @@ PPC_FUNC(sub_82733B78)
         return;
     }
 
-    const auto pHandle = static_cast<XmvPlayer*>(g_userHeap.Alloc(sizeof(XmvPlayer)));
+    const auto pHandle = Guest_New<XmvPlayer>();
     pHandle->pVftable = nullptr;
 
     {
@@ -735,7 +733,7 @@ PPC_FUNC(sub_82631338)
     }
 
     pPlayer.reset();
-    g_userHeap.Free(g_memory.Translate(handle));
+    Guest_Delete(g_memory.Translate(handle));
 
     ctx.r3.u64 = 0;
 }
