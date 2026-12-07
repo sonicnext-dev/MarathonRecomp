@@ -113,7 +113,7 @@ void MovieVoiceLang(PPCRegister& r19)
 PPC_FUNC_IMPL(__imp__sub_8219DD88);
 PPC_FUNC(sub_8219DD88)
 {
-    if (Config::GetPreferredControllerIcons() != EControllerIcons::PlayStation)
+    if (!Config::FixWaterSliderSound && Config::GetPreferredControllerIcons() != EControllerIcons::PlayStation)
     {
         __imp__sub_8219DD88(ctx, base);
         return;
@@ -126,56 +126,91 @@ PPC_FUNC(sub_8219DD88)
 
     __imp__sub_8219DD88(ctx, base);
 
-    if (strcmp(pSoundBankName, "player_super3") != 0)
+    const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::Standard>("sound");
+
+    if (!pSound)
         return;
 
-    const auto redirectSound = [&](Sonicteam::Player::Sound::Base* in_pBase, auto& in_rSounds, const char* in_src, const char* in_dst)
+    if (Config::FixWaterSliderSound)
     {
-        const auto soundBankId = in_pBase->m_spAudioPlayer->FindSoundBank(pSoundBankName);
+        const auto soundBankId = pSound->m_spAudioPlayer->FindSoundBank("player_common");
 
-        if (soundBankId == -1)
-            return;
-
-        const auto srcSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_src);
-        const auto dstSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_dst);
-
-        if (srcSound.ID == -1 || dstSound.ID == -1)
-            return;
-
-        for (auto& rSound : in_rSounds)
+        if (soundBankId != -1)
         {
-            if (rSound.SoundID == srcSound.SoundID)
-                rSound.SoundID = dstSound.SoundID;
-        }
-    };
+            const auto seaspray = pSound->m_spAudioPlayer->FindSound(soundBankId, "seaspray");
 
-    switch (moduleType)
+            if (seaspray.ID != -1)
+            {
+                const auto& rCommonSounds = *Sonicteam::Globals::ms_pCommonSounds;
+
+                int i{};
+                bool found{};
+
+                // Find "seaspray " index.
+                // We cant search for it in the class array, as it's -1.
+                // The index *should* be a fixed position, but just being safe.
+                for (; i < rCommonSounds.Capacity(); i++)
+                {
+                    if (strcmp(rCommonSounds[i].pSoundName.get(), "seaspray ") == 0)
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (found)
+                    pSound->m_CommonSounds[i].ID = seaspray.ID;
+            }
+        }
+    }
+
+    if (strcmp(pSoundBankName, "player_super3") == 0)
     {
-        case Sonicteam::Player::Sound::Module_SuperSonic:
+        const auto redirectSound = [&](Sonicteam::Player::Sound::Base* in_pBase, auto& in_rSounds, const char* in_src, const char* in_dst)
         {
-            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperSonic>("sound"))
-                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_shadow_360", "change_request_shadow_ps3");
+            const auto soundBankId = in_pBase->m_spAudioPlayer->FindSoundBank(pSoundBankName);
 
-            break;
-        }
+            if (soundBankId == -1)
+                return;
 
-        case Sonicteam::Player::Sound::Module_SuperShadow:
+            const auto srcSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_src);
+            const auto dstSound = in_pBase->m_spAudioPlayer->FindSound(soundBankId, in_dst);
+
+            if (srcSound.ID == -1 || dstSound.ID == -1)
+                return;
+
+            for (auto& rSound : in_rSounds)
+            {
+                if (rSound.SoundID == srcSound.SoundID)
+                    rSound.SoundID = dstSound.SoundID;
+            }
+        };
+
+        switch (moduleType)
         {
-            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperShadow>("sound"))
-                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_silver_360", "change_request_silver_ps3");
+            case Sonicteam::Player::Sound::Module_SuperSonic:
+            {
+                const auto pSuperSonicSound = static_cast<Sonicteam::Player::Sound::SuperSonic*>(pSound);
+                redirectSound(pSuperSonicSound, pSuperSonicSound->m_PlayerSounds, "change_request_shadow_360", "change_request_shadow_ps3");
+                break;
+            }
 
-            break;
+            case Sonicteam::Player::Sound::Module_SuperShadow:
+            {
+                const auto pSuperShadowSound = static_cast<Sonicteam::Player::Sound::SuperShadow*>(pSound);
+                redirectSound(pSuperShadowSound, pSuperShadowSound->m_PlayerSounds, "change_request_silver_360", "change_request_silver_ps3");
+                break;
+            }
+
+            case Sonicteam::Player::Sound::Module_SuperSilver:
+            {
+                const auto pSuperSilverSound = static_cast<Sonicteam::Player::Sound::SuperSilver*>(pSound);
+                redirectSound(pSuperSilverSound, pSuperSilverSound->m_PlayerSounds, "change_request_sonic_360", "change_request_sonic_ps3");
+                break;
+            }
+
+            default:
+                break;
         }
-
-        case Sonicteam::Player::Sound::Module_SuperSilver:
-        {
-            if (const auto pSound = pPlayer->FindPlugIn<Sonicteam::Player::Sound::SuperSilver>("sound"))
-                redirectSound(pSound, pSound->m_PlayerSounds, "change_request_sonic_360", "change_request_sonic_ps3");
-
-            break;
-        }
-
-        default:
-            break;
     }
 }
