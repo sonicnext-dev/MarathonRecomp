@@ -105,8 +105,8 @@ template <class P, class D>
 class sp_counted_base_impl : public sp_counted_base
 {
 private:
-    P ptr; // copy constructor must not throw
-    D del; // copy constructor must not throw
+    xpointer<std::remove_pointer_t<P>> ptr; // copy constructor must not throw
+    D del;                                  // copy constructor must not throw
 
     typedef sp_counted_base_impl<P, D> this_type;
 
@@ -308,7 +308,7 @@ inline shared_count::shared_count(weak_count const& r) : pi_(r.pi_)
 }
 
 MARATHON_ASSERT_SIZEOF(sp_counted_base, 0x0C);
-static_assert(sizeof(sp_counted_base_impl<xpointer<void>, boost::checked_deleter<void>>) == 0x14);
+static_assert(sizeof(sp_counted_base_impl<void*, boost::checked_deleter<void>>) == 0x14);
 MARATHON_ASSERT_SIZEOF(shared_count, 0x04);
 MARATHON_ASSERT_SIZEOF(weak_count, 0x04);
 
