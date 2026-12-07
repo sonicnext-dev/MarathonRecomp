@@ -27,11 +27,11 @@ namespace Sonicteam::SoX::Engine
         LinkNode<Task> m_lnTask;
 
         template <typename T = Task>
-        T* Find(const char* in_pName)
+        T* FindTask(const char* in_pName)
         {
             T* result{};
 
-            Walk([&](Task* in_pNode) -> bool
+            WalkTasks([&](Task* in_pNode) -> bool
             {
                 if (strcmp(in_pNode->GetName(), in_pName) == 0)
                 {
@@ -66,10 +66,10 @@ namespace Sonicteam::SoX::Engine
         template <typename T = Doc>
         T* GetDoc()
         {
-            return (T*)m_pDoc.get();
+            return static_cast<T*>(m_pDoc.get());
         }
 
-        void Walk(const std::function<bool(Task*)>& in_rVisitor, bool in_walkDependencies = true)
+        void WalkTasks(const std::function<bool(Task*)>& in_rVisitor, bool in_walkDependencies = true)
         {
             for (auto& rTask : *this)
             {
@@ -77,7 +77,7 @@ namespace Sonicteam::SoX::Engine
                     break;
 
                 if (in_walkDependencies && rTask.m_pDependencies)
-                    rTask.m_pDependencies->Walk(in_rVisitor);
+                    rTask.m_pDependencies->WalkTasks(in_rVisitor);
             }
         }
 

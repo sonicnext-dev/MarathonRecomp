@@ -646,7 +646,7 @@ void SonicGauge_FixFlags(PPCRegister& r3, PPCRegister& r31)
         return;
 
     auto pSonicContext = (Sonicteam::Player::State::SonicContext*)g_memory.Translate(r31.u32);
-    auto pSonicWeapons = pSonicContext->m_spScore->m_pPlayer->GetPlugIn<Sonicteam::Player::Weapon::SonicWeapons>("sonic_weapons");
+    auto pSonicWeapons = pSonicContext->m_spScore->m_pPlayer->FindPlugIn<Sonicteam::Player::Weapon::SonicWeapons>("sonic_weapons");
 
     static constexpr uint8_t s_groundedAnims[4] = { 0xCB, 0xCC, 0x46, 0xCE };
 

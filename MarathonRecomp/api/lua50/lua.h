@@ -25,6 +25,11 @@ namespace lua50
         lua_CFunction func;
     };
 
+    inline double lua_tonumber(lua_State* L, int idx)
+    {
+        return GuestToHostFunction<double>(sub_825D55B0, L, idx);
+    }
+
     inline void* lua_topointer(lua_State* L, int index)
     {
         return GuestToHostFunction<void*>(sub_825D5800, L, index);

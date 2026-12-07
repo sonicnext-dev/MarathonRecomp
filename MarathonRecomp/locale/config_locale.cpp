@@ -1078,6 +1078,11 @@ CONFIG_DEFINE_LOCALE(FixPowerUpJingleDuration)
     { ELanguage::English, { "Fix Power Up Jingle Duration", "Fixes the power up jingle ending before the power up has expired." } }
 };
 
+CONFIG_DEFINE_LOCALE(FixWaterSliderSound)
+{
+    { ELanguage::English, { "Fix Water Slider Sound", "Fixes the water slider state not playing any sound." } }
+};
+
 CONFIG_DEFINE_LOCALE(IncreasedChaosBlastRange)
 {
     { ELanguage::English, { "Increased Chaos Blast Range", "Increases the range of Shadow's Chaos Blast." } }

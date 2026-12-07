@@ -39,11 +39,11 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x04);
         xpointer<xpointer<const char>> m_pPaths;
 
-        int GetSoundID(const char* in_pName)
+        uint32_t GetSoundID(const char* in_pName)
         {
             auto name = guest_stack_var<stdx::string>(in_pName);
 
-            return GuestToHostFunction<int>(static_cast<Vftable*>(m_pVftable.get())->fpGetSoundID, this, name->c_str());
+            return GuestToHostFunction<uint32_t>(static_cast<Vftable*>(m_pVftable.get())->fpGetSoundID, this, name->c_str());
         }
 
         const char* GetName()

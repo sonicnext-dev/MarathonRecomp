@@ -54,7 +54,7 @@ PPC_FUNC(sub_824F05D8)
 
         if (pMsgChangeState->State == 0)
         {
-            if (const auto pHUDMessageWindow = App::s_pApp->m_pDoc->m_pRootTask->Find<Sonicteam::HUDMessageWindow>("HUDMessageWindow"))
+            if (const auto pHUDMessageWindow = App::s_pApp->m_pDoc->m_pRootTask->FindTask<Sonicteam::HUDMessageWindow>("HUDMessageWindow"))
             {
                 // Close message window upon pausing.
                 guest_stack_var<Sonicteam::Message::HUDMessageWindow::MsgChangeState> msgChangeState(2);
@@ -133,7 +133,7 @@ PPC_FUNC(sub_82509870)
 
     if (Config::RestoreLoadingTransition || Config::RestorePauseMissionText)
     {
-        App::s_pApp->m_pDoc->m_pRootTask->Walk([&](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
+        App::s_pApp->m_pDoc->m_pRootTask->WalkTasks([&](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
         {
             const auto pTaskName = in_pTask->GetName();
 

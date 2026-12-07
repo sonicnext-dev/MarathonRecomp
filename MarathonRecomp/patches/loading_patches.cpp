@@ -8,7 +8,7 @@ Sonicteam::LoadingTask* GetLoadingTask(PPCRegister& r31)
 {
     const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(g_memory.Translate(r31.u32));
 
-    return pDoc->m_pRootTask->Find<Sonicteam::LoadingTask>("LoadingTask");
+    return pDoc->m_pRootTask->FindTask<Sonicteam::LoadingTask>("LoadingTask");
 }
 
 void DocMarathon_SetLoading_StartThread(PPCRegister& r31)

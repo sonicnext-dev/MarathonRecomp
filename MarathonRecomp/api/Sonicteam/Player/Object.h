@@ -77,11 +77,11 @@ namespace Sonicteam::Player
         }
 
         template <typename T = IPlugIn>
-        inline T* GetPlugIn(const char* pluginName)
+        inline T* FindPlugIn(const char* in_pName)
         {
             for (auto& spPlugIn : m_PlugIns)
             {
-                if (spPlugIn->m_Name == pluginName)
+                if (spPlugIn->m_Name == in_pName)
                     return static_cast<T*>(spPlugIn.get());
             }
 
