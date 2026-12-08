@@ -3,9 +3,11 @@
 #include <Marathon.inl>
 #include <boost/shared_ptr.hpp>
 #include <Sonicteam/Camera/Cameraman.h>
+#include <Sonicteam/Combo/AttackManager.h>
 #include <Sonicteam/Player/State/Machine2.h>
 #include <Sonicteam/Player/Gravity.h>
 #include <Sonicteam/Player/IGauge.h>
+#include <Sonicteam/Player/IImpulseManager.h>
 #include <Sonicteam/Player/IPlugIn.h>
 #include <Sonicteam/Player/RootFrame.h>
 #include <Sonicteam/Player/IPostureControl.h>
@@ -34,12 +36,12 @@ namespace Sonicteam::Player
         stdx::string m_LuaFile;
         stdx::string m_PackageFile;
         be<uint32_t> m_TargetCameraActorID; 
-        xpointer<SoX::MessageReceiver> m_pCameraman;
+        xpointer<SoX::MessageReceiver> m_pCameramanMessageReceiver;
         be<uint32_t> m_Index;
         be<uint32_t> m_PadID;
-        SoX::Math::Quaternion m_SpawnRotation;
-        SoX::Math::Vector m_SpawnPosition;
-        be<uint32_t> m_SpawnRingCount;
+        SoX::Math::Quaternion m_DefaultRotation;
+        SoX::Math::Vector m_DefaultPosition;
+        be<uint32_t> m_DefaultRingCount;
         SoX::RefSharedPointer<> m_spSpawnSource;
         bool m_IsPlayer;
         bool m_IsPosture;
@@ -51,7 +53,7 @@ namespace Sonicteam::Player
         boost::shared_ptr<IPostureControl> m_spPostureControl;
         boost::shared_ptr<State::IMachine> m_spStateMachine;
         boost::shared_ptr<Gravity> m_spGravity;
-        boost::shared_ptr<void> m_spImpulse;
+        boost::shared_ptr<IImpulseManager> m_spImpulseManager;
         be<uint32_t> m_SetupModuleIndexPrefix;
         be<uint32_t> m_SetupModuleIndexPostfix;
         boost::shared_ptr<IGauge> m_spGauge;
@@ -66,20 +68,31 @@ namespace Sonicteam::Player
         SoX::RefSharedPointer<Combo::AttackManager> m_spAttackManager;
         MARATHON_INSERT_PADDING(0x04);
 
+        Camera::Cameraman* GetCameraman() const
+        {
+            return static_cast<Camera::Cameraman*>(m_pCameramanMessageReceiver.get());
+        }
+
         template <typename T = State::IMachine>
-        T* GetStateMachine()
+        T* GetStateMachine() const
         {
             return static_cast<T*>(m_spStateMachine.get());
         }
 
+        template <typename T = IImpulseManager>
+        T* GetImpulseManager() const
+        {
+            return static_cast<T*>(m_spImpulseManager.get());
+        }
+
         template <typename T = IGauge>
-        T* GetGauge()
+        T* GetGauge() const
         {
             return static_cast<T*>(m_spGauge.get());
         }
 
         template <typename T = IPlugIn>
-        inline T* FindPlugIn(const char* in_pName)
+        T* FindPlugIn(const char* in_pName)
         {
             for (auto& spPlugIn : m_PlugIns)
             {
@@ -90,7 +103,7 @@ namespace Sonicteam::Player
             return nullptr;
         }
 
-        int GetPlayerIndex()
+        int GetPlayerIndex() const
         {
             if (const auto pGameMode = GetDoc<DocMarathonState>()->GetDocMode<GameMode>("GameMode"))
                 return pGameMode->GetGame()->GetPlayerIndexFromActorID(m_ActorID);
@@ -98,7 +111,7 @@ namespace Sonicteam::Player
             return -1;
         }
 
-        SoX::Input::Manager* GetInputManager()
+        SoX::Input::Manager* GetInputManager() const
         {
             if (!m_IsPlayer)
                 return nullptr;
@@ -124,12 +137,12 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_LuaFile, 0x58);
     MARATHON_ASSERT_OFFSETOF(Object, m_PackageFile, 0x74);
     MARATHON_ASSERT_OFFSETOF(Object, m_TargetCameraActorID, 0x90);
-    MARATHON_ASSERT_OFFSETOF(Object, m_pCameraman, 0x94);
+    MARATHON_ASSERT_OFFSETOF(Object, m_pCameramanMessageReceiver, 0x94);
     MARATHON_ASSERT_OFFSETOF(Object, m_Index, 0x98);
     MARATHON_ASSERT_OFFSETOF(Object, m_PadID, 0x9C);
-    MARATHON_ASSERT_OFFSETOF(Object, m_SpawnRotation, 0xA0);
-    MARATHON_ASSERT_OFFSETOF(Object, m_SpawnPosition, 0xB0);
-    MARATHON_ASSERT_OFFSETOF(Object, m_SpawnRingCount, 0xC0);
+    MARATHON_ASSERT_OFFSETOF(Object, m_DefaultRotation, 0xA0);
+    MARATHON_ASSERT_OFFSETOF(Object, m_DefaultPosition, 0xB0);
+    MARATHON_ASSERT_OFFSETOF(Object, m_DefaultRingCount, 0xC0);
     MARATHON_ASSERT_OFFSETOF(Object, m_spSpawnSource, 0xC4);
     MARATHON_ASSERT_OFFSETOF(Object, m_IsPlayer, 0xC8);
     MARATHON_ASSERT_OFFSETOF(Object, m_IsPosture, 0xC9);
@@ -140,7 +153,7 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_spPostureControl, 0xDC);
     MARATHON_ASSERT_OFFSETOF(Object, m_spStateMachine, 0xE4);
     MARATHON_ASSERT_OFFSETOF(Object, m_spGravity, 0xEC);
-    MARATHON_ASSERT_OFFSETOF(Object, m_spImpulse, 0xF4);
+    MARATHON_ASSERT_OFFSETOF(Object, m_spImpulseManager, 0xF4);
     MARATHON_ASSERT_OFFSETOF(Object, m_SetupModuleIndexPrefix, 0xFC);
     MARATHON_ASSERT_OFFSETOF(Object, m_SetupModuleIndexPostfix, 0x100);
     MARATHON_ASSERT_OFFSETOF(Object, m_spGauge, 0x104);

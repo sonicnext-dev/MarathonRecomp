@@ -9,9 +9,9 @@ namespace Sonicteam::Player
     class RotationGravityAxis : public IPosturePlugIn
     {
     public:
-        SoX::Math::Vector m_UpVector;
+        SoX::Math::Vector m_Up;
     };
 
-    MARATHON_ASSERT_OFFSETOF(RotationGravityAxis, m_UpVector, 0x10);
+    MARATHON_ASSERT_OFFSETOF(RotationGravityAxis, m_Up, 0x10);
     MARATHON_ASSERT_SIZEOF(RotationGravityAxis, 0x20);
 }

@@ -8,10 +8,10 @@ namespace Sonicteam::Player::State
     {
     public:
         be<float> m_FlightTime;
-        MARATHON_INSERT_PADDING(8);
-        be<float> m_FlightDuration;
-        be<float> m_FlightLimit;
-        MARATHON_INSERT_PADDING(8);
+        MARATHON_INSERT_PADDING(0x08);
+        be<float> m_FlightDuration; // c_flight_timer
+        be<float> m_FlightLimit;    // c_flight_timer_b
+        MARATHON_INSERT_PADDING(0x08);
     };
 
     MARATHON_ASSERT_OFFSETOF(TailsContext, m_FlightTime, 0x230);

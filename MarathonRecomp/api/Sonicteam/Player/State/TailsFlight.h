@@ -7,7 +7,7 @@ namespace Sonicteam::Player::State
     class TailsFlight : public CommonFall
     {
     public:
-        MARATHON_INSERT_PADDING(4);
+        MARATHON_INSERT_PADDING(0x04);
         be<float> m_FlightTime;
     };
 
