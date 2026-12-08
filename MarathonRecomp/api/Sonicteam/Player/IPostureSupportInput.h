@@ -13,6 +13,7 @@ namespace Sonicteam::Player
         be<float> m_CurrentStickBorder;
         be<uint32_t> m_Field24;
         be<float> m_RotationSpeed; // c_rotation_speed
+        MARATHON_INSERT_PADDING(0x04);
     };
 
     MARATHON_ASSERT_OFFSETOF(IPostureSupportInput, m_pVftable, 0x00);
