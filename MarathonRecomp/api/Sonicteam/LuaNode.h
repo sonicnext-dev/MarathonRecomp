@@ -21,9 +21,9 @@ namespace Sonicteam
             be<uint32_t> fpEnterTableNode;
             be<uint32_t> fpEnterParentNode;
             be<uint32_t> fpEnterRootNode;
-            be<uint32_t> fpCallFunctionUdString;
-            be<uint32_t> fpCallFunctionUdInt;
-            be<uint32_t> fpCallFunctionUd;
+            be<uint32_t> fpCallFunctionString;
+            be<uint32_t> fpCallFunctionInteger;
+            be<uint32_t> fpCallFunction;
             be<uint32_t> fpIsNumber;
             be<uint32_t> fpGetInteger;
             be<uint32_t> fpSetInteger;
@@ -107,26 +107,26 @@ namespace Sonicteam
             return GuestToHostFunction<bool>(m_pVftable->fpEnterRootNode.get(), this);
         }
 
-        bool CallFunction(const char* in_pFunc, void* in_pUd, const char* in_pArg)
+        bool CallFunction(const char* in_pName, void* in_pUserData, const char* in_pArg)
         {
-            const auto func = guest_stack_var<stdx::string>(in_pFunc);
+            const auto name = guest_stack_var<stdx::string>(in_pName);
             const auto arg = guest_stack_var<stdx::string>(in_pArg);
 
-            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionUdString.get(), this, func->c_str(), in_pUd, arg->c_str());
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionString.get(), this, name->c_str(), in_pUserData, arg->c_str());
         }
 
-        bool CallFunction(const char* in_pFunc, void* in_pUd, int arg)
+        bool CallFunction(const char* in_pName, void* in_pUserData, int in_arg)
         {
-            const auto func = guest_stack_var<stdx::string>(in_pFunc);
+            const auto name = guest_stack_var<stdx::string>(in_pName);
 
-            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionUdInt.get(), this, func->c_str(), in_pUd, arg);
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionInteger.get(), this, name->c_str(), in_pUserData, in_arg);
         }
 
-        bool CallFunction(const char* in_pFunc, void* in_pUd)
+        bool CallFunction(const char* in_pName, void* in_pUserData)
         {
-            const auto func = guest_stack_var<stdx::string>(in_pFunc);
+            const auto name = guest_stack_var<stdx::string>(in_pName);
 
-            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionUd.get(), this, func->c_str(), in_pUd);
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunction.get(), this, name->c_str(), in_pUserData);
         }
 
         bool IsNumber(const char* in_pName)
@@ -232,9 +232,9 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterTableNode, 0x18);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterParentNode, 0x1C);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterRootNode, 0x20);
-    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionUdString, 0x24);
-    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionUdInt, 0x28);
-    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionUd, 0x2C);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionString, 0x24);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionInteger, 0x28);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunction, 0x2C);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpIsNumber, 0x30);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetInteger, 0x34);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpSetInteger, 0x38);
