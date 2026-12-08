@@ -4110,6 +4110,3 @@ void VideoConfigValueChangedCallback(const IConfigDef* config)
 GUEST_FUNCTION_HOOK(sub_825586B0, Video::Present);
 GUEST_FUNCTION_HOOK(sub_82543B58, GetBackBuffer);
 GUEST_FUNCTION_HOOK(sub_82543BA0, GetDepthStencil);
-
-GUEST_FUNCTION_STUB(sub_82547278); // D3DDevice_SetShaderGPRAllocation
-GUEST_FUNCTION_STUB(sub_8253EAE0); // D3DDevice_Release
