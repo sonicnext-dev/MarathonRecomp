@@ -1,8 +1,10 @@
-#include "audio.h"
 #include "driver/sdl3_driver.h"
 
+#include <apu/audio.h>
 #include <cpu/guest_thread.h>
+#include <kernel/function.h>
 #include <kernel/memory.h>
+#include <os/logger.h>
 #include <ui/game_window.h>
 #include <user/config.h>
 #include <utils/host_thread.h>
@@ -101,6 +103,17 @@ void XAudioConfigValueChangedCallback(IConfigDef* configDef)
         CreateAudioDriver();
         CreateAudioThread();
     }
+}
+
+void XAudioGetVoiceCategoryVolume()
+{
+    LOG_UTILITY("!!! STUB !!!");
+}
+
+uint32_t XAudioGetVoiceCategoryVolumeChangeMask(uint32_t Driver, be<uint32_t>* Mask)
+{
+    *Mask = 0;
+    return 0;
 }
 
 uint32_t XAudioRegisterRenderDriverClient(be<uint32_t>* callback, be<uint32_t>* driver)
@@ -207,3 +220,9 @@ uint32_t XAudioSubmitRenderDriverFrame(uint32_t driver, void* samples)
 
     return 0;
 }
+
+GUEST_FUNCTION_HOOK(__imp__XAudioGetVoiceCategoryVolume, XAudioGetVoiceCategoryVolume);
+GUEST_FUNCTION_HOOK(__imp__XAudioGetVoiceCategoryVolumeChangeMask, XAudioGetVoiceCategoryVolumeChangeMask);
+GUEST_FUNCTION_HOOK(__imp__XAudioRegisterRenderDriverClient, XAudioRegisterRenderDriverClient);
+GUEST_FUNCTION_HOOK(__imp__XAudioUnregisterRenderDriverClient, XAudioUnregisterRenderDriverClient);
+GUEST_FUNCTION_HOOK(__imp__XAudioSubmitRenderDriverFrame, XAudioSubmitRenderDriverFrame);

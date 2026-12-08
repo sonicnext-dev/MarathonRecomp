@@ -1,12 +1,10 @@
-#include "file_system.h"
 #include <cpu/guest_thread.h>
-#include <cstdio>
+#include <kernel/function.h>
+#include <kernel/io/file_system.h>
 #include <kernel/xam.h>
 #include <kernel/xdm.h>
-#include <kernel/function.h>
 #include <mod/mod_loader.h>
 #include <os/logger.h>
-#include <user/config.h>
 #include <user/paths.h>
 #include <stdafx.h>
 
@@ -429,15 +427,12 @@ std::filesystem::path FileSystem::ResolvePath(const std::string_view& path, bool
     return std::u8string_view((const char8_t*)builtPath.c_str());
 }
 
-GUEST_FUNCTION_HOOK(sub_82537400, XCreateFileA); // replaced
-GUEST_FUNCTION_HOOK(sub_826FD090, XGetFileSizeA); // replaced
-GUEST_FUNCTION_HOOK(sub_826FDC88, XGetFileSizeExA); // replaced
-GUEST_FUNCTION_HOOK(sub_82537118, XReadFile); // replaced
-GUEST_FUNCTION_HOOK(sub_825372B8, XSetFilePointer); // replaced
-// GUEST_FUNCTION_HOOK(sub_831CE888, XSetFilePointerEx);
-GUEST_FUNCTION_HOOK(sub_826F2570, XFindFirstFileA); // replaced
-GUEST_FUNCTION_HOOK(sub_826FD2B8, XFindNextFileA); // replaced
-// GUEST_FUNCTION_HOOK(sub_831CDF40, XReadFileEx);
-GUEST_FUNCTION_HOOK(sub_826FD250, XGetFileAttributesA); // replaced
-// GUEST_FUNCTION_HOOK(sub_831CE3F8, XCreateFileA);
-GUEST_FUNCTION_HOOK(sub_826FCBD0, XWriteFile); // replaced
+GUEST_FUNCTION_HOOK(sub_82537400, XCreateFileA);
+GUEST_FUNCTION_HOOK(sub_826FD090, XGetFileSizeA);
+GUEST_FUNCTION_HOOK(sub_826FDC88, XGetFileSizeExA);
+GUEST_FUNCTION_HOOK(sub_82537118, XReadFile);
+GUEST_FUNCTION_HOOK(sub_825372B8, XSetFilePointer);
+GUEST_FUNCTION_HOOK(sub_826F2570, XFindFirstFileA);
+GUEST_FUNCTION_HOOK(sub_826FD2B8, XFindNextFileA);
+GUEST_FUNCTION_HOOK(sub_826FD250, XGetFileAttributesA);
+GUEST_FUNCTION_HOOK(sub_826FCBD0, XWriteFile);

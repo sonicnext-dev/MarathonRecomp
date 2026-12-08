@@ -1,6 +1,5 @@
 #include <stdafx.h>
-#include "xdm.h"
-#include "freelist.h"
+#include <kernel/xdm.h>
 
 Mutex g_kernelLock;
 

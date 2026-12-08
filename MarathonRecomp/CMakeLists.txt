@@ -72,7 +72,7 @@ set(MARATHON_RECOMP_PRECOMPILED_HEADERS
 )
 
 set(MARATHON_RECOMP_KERNEL_CXX_SOURCES
-    "kernel/imports.cpp"
+    "kernel/xboxkrnl.cpp"
     "kernel/xdm.cpp"
     "kernel/memory.cpp"
     "kernel/misc.cpp"
