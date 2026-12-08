@@ -1,4 +1,3 @@
-#include <cstdio>
 #include <stdafx.h>
 #ifdef __x86_64__
 #include <cpuid.h>
@@ -9,7 +8,6 @@
 #include <kernel/function.h>
 #include <kernel/memory.h>
 #include <kernel/xam.h>
-#include <kernel/io/file_system.h>
 #include <file.h>
 #include <vector>
 #include <image.h>
@@ -17,7 +15,6 @@
 #include <hid/hid.h>
 #include <user/config.h>
 #include <user/paths.h>
-#include <user/registry.h>
 #include <kernel/xdbf.h>
 #include <install/installer.h>
 #include <install/update_checker.h>
@@ -26,9 +23,7 @@
 #include <os/registry.h>
 #include <ui/game_window.h>
 #include <ui/installer_wizard.h>
-#include <mod/mod_loader.h>
 #include <preload_executable.h>
-#include <iostream>
 #include <app.h>
 
 #ifdef _WIN32
@@ -304,12 +299,3 @@ int main(int argc, char *argv[])
 
     return 0;
 }
-
-GUEST_FUNCTION_STUB(__imp__vsprintf);
-GUEST_FUNCTION_STUB(__imp___vsnprintf);
-GUEST_FUNCTION_STUB(__imp__sprintf);
-GUEST_FUNCTION_STUB(__imp___snprintf);
-GUEST_FUNCTION_STUB(__imp___snwprintf);
-GUEST_FUNCTION_STUB(__imp__vswprintf);
-GUEST_FUNCTION_STUB(__imp___vscwprintf);
-GUEST_FUNCTION_STUB(__imp__swprintf);

@@ -136,9 +136,25 @@ static uint32_t CreateDevice(uint32_t Adapter, uint32_t DeviceType, void*, uint3
     device->viewport.height = 720.0f;
     device->viewport.maxZ = 1.0f;
 
+    device->refCount = 1;
     *ppReturnedDeviceInterface = device;
 
     return 0;
+}
+
+static uint32_t ReleaseDevice(GuestDevice* device)
+{
+    if (device->refCount <= 1)
+    {
+        g_memory.FreePhysical(device);
+        return 0;
+    }
+    return --device->refCount;
+}
+
+static void SetShaderGPRAllocation(GuestDevice* pDevice, uint32_t Flags, uint32_t VertexShaderCount, uint32_t PixelShaderCount)
+{
+    // Unimplemented
 }
 
 template<GuestRenderState TType>
@@ -503,6 +519,8 @@ int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t 
 }
 
 GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
+GUEST_FUNCTION_HOOK(sub_8253EAE0, ReleaseDevice);
+GUEST_FUNCTION_HOOK(sub_82547278, SetShaderGPRAllocation);
 
 GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DRS_ZENABLE>);
 GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DRS_ZWRITEENABLE>);

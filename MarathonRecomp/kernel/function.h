@@ -350,6 +350,3 @@ T GuestToHostFunction(const TFunction& func, TArgs&&... argv)
 
 #define GUEST_FUNCTION_HOOK(subroutine, function) \
     PPC_FUNC(subroutine) { HostToGuestFunction<function>(ctx, base); }
-
-#define GUEST_FUNCTION_STUB(subroutine) \
-    PPC_FUNC(subroutine) { }
