@@ -301,6 +301,7 @@
 #include "Sonicteam/Player/PostureControl.h"
 #include "Sonicteam/Player/PostureControlFlags.h"
 #include "Sonicteam/Player/PostureEdge.h"
+#include "Sonicteam/Player/PostureRodeo.h"
 #include "Sonicteam/Player/RootFrame.h"
 #include "Sonicteam/Player/RotationGravityAxis.h"
 #include "Sonicteam/Player/Score.h"
