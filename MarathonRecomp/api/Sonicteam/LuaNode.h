@@ -12,9 +12,18 @@ namespace Sonicteam
     public:
         struct Vftable
         {
-            MARATHON_INSERT_PADDING(0x0C);
+            be<uint32_t> fpDtor;
+            be<uint32_t> fpCreateTableNode;
+            be<uint32_t> fpGetOrCreateTableNode;
             be<uint32_t> fpGetTableNode;
-            MARATHON_INSERT_PADDING(0x20);
+            be<uint32_t> fpGetParentNode;
+            be<uint32_t> fpGetRootNode;
+            be<uint32_t> fpEnterTableNode;
+            be<uint32_t> fpEnterParentNode;
+            be<uint32_t> fpEnterRootNode;
+            be<uint32_t> fpCallFunctionString;
+            be<uint32_t> fpCallFunctionInteger;
+            be<uint32_t> fpCallFunction;
             be<uint32_t> fpIsNumber;
             be<uint32_t> fpGetInteger;
             be<uint32_t> fpSetInteger;
@@ -33,6 +42,26 @@ namespace Sonicteam
         xpointer<Vftable> m_pVftable;
         xpointer<lua50::lua_State> m_pLuaState;
 
+        boost::shared_ptr<LuaNode> CreateTableNode(const char* in_pName)
+        {
+            const auto result = guest_stack_var<boost::shared_ptr<LuaNode>>();
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+
+            GuestToHostFunction<LuaNode*>(m_pVftable->fpCreateTableNode.get(), result.get(), this, name->c_str());
+
+            return *result;
+        }
+
+        boost::shared_ptr<LuaNode> GetOrCreateTableNode(const char* in_pName)
+        {
+            const auto result = guest_stack_var<boost::shared_ptr<LuaNode>>();
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+
+            GuestToHostFunction<LuaNode*>(m_pVftable->fpGetOrCreateTableNode.get(), result.get(), this, name->c_str());
+
+            return *result;
+        }
+
         boost::shared_ptr<LuaNode> GetTableNode(const char* in_pName)
         {
             const auto result = guest_stack_var<boost::shared_ptr<LuaNode>>();
@@ -41,6 +70,63 @@ namespace Sonicteam
             GuestToHostFunction<LuaNode*>(m_pVftable->fpGetTableNode.get(), result.get(), this, name->c_str());
 
             return *result;
+        }
+
+        boost::shared_ptr<LuaNode> GetParentNode()
+        {
+            const auto result = guest_stack_var<boost::shared_ptr<LuaNode>>();
+
+            GuestToHostFunction<LuaNode*>(m_pVftable->fpGetParentNode.get(), result.get(), this);
+
+            return *result;
+        }
+
+        boost::shared_ptr<LuaNode> GetRootNode()
+        {
+            const auto result = guest_stack_var<boost::shared_ptr<LuaNode>>();
+
+            GuestToHostFunction<LuaNode*>(m_pVftable->fpGetRootNode.get(), result.get(), this);
+
+            return *result;
+        }
+
+        bool EnterTableNode(const char* in_pName)
+        {
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+
+            return GuestToHostFunction<bool>(m_pVftable->fpEnterTableNode.get(), this, name->c_str());
+        }
+
+        bool EnterParentNode()
+        {
+            return GuestToHostFunction<bool>(m_pVftable->fpEnterParentNode.get(), this);
+        }
+
+        bool EnterRootNode()
+        {
+            return GuestToHostFunction<bool>(m_pVftable->fpEnterRootNode.get(), this);
+        }
+
+        bool CallFunction(const char* in_pName, void* in_pUserData, const char* in_pArg)
+        {
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+            const auto arg = guest_stack_var<stdx::string>(in_pArg);
+
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionString.get(), this, name->c_str(), in_pUserData, arg->c_str());
+        }
+
+        bool CallFunction(const char* in_pName, void* in_pUserData, int in_arg)
+        {
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunctionInteger.get(), this, name->c_str(), in_pUserData, in_arg);
+        }
+
+        bool CallFunction(const char* in_pName, void* in_pUserData)
+        {
+            const auto name = guest_stack_var<stdx::string>(in_pName);
+
+            return GuestToHostFunction<bool>(m_pVftable->fpCallFunction.get(), this, name->c_str(), in_pUserData);
         }
 
         bool IsNumber(const char* in_pName)
@@ -137,7 +223,18 @@ namespace Sonicteam
         }
     };
 
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpDtor, 0x00);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCreateTableNode, 0x04);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetOrCreateTableNode, 0x08);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetTableNode, 0x0C);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetParentNode, 0x10);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetRootNode, 0x14);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterTableNode, 0x18);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterParentNode, 0x1C);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpEnterRootNode, 0x20);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionString, 0x24);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunctionInteger, 0x28);
+    MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpCallFunction, 0x2C);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpIsNumber, 0x30);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpGetInteger, 0x34);
     MARATHON_ASSERT_OFFSETOF(LuaNode::Vftable, fpSetInteger, 0x38);
