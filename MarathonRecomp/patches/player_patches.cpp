@@ -411,8 +411,22 @@ bool RestoreRotationInterpolation(PPCRegister& r31, PPCRegister& r1, PPCRegister
 
     const auto pPostureControl = reinterpret_cast<Sonicteam::Player::PostureControl*>(g_memory.Translate(r31.u32));
 
-    const auto isPathGuideActive = pPostureControl->m_pPathGuidePlugIn->IsActive();
-    const auto isImpulseManagerActive = pPostureControl->m_pImpulseManager->IsActive();
+    // Allow rotation interpolation for chain jumps as fast Sonic.
+    if ((pPostureControl->m_CommonContextIFFlags.get() & Sonicteam::Player::CommonContextIFFlags_ChainJump) == 0)
+    {
+        // We're very lucky they create a homing plugin for fast Sonic,
+        // otherwise this would've been a lot more expensive to do...
+        if (const auto pHoming = pPostureControl->GetHoming())
+        {
+            // Don't apply rotation interpolation for super speed sections, as moving too fast
+            // often causes the interpolation to stick the player to the ground when jumping.
+            if (pHoming->GetPlayer()->GetType() == Sonicteam::Player::Object::Type_Fast)
+                return false;
+        }
+    }
+
+    const auto isPathGuideActive = pPostureControl->m_spPathGuidePlugIn->IsActive();
+    const auto isImpulseManagerActive = pPostureControl->m_spImpulseManager->IsActive();
     const auto isOutOfControl = (pPostureControl->m_CommonContextIFFlags.get() & Sonicteam::Player::CommonContextIFFlags_OutOfControl) != 0;
 
     if (isPathGuideActive || isImpulseManagerActive || isOutOfControl)

@@ -20,6 +20,27 @@ namespace Sonicteam::Player
     class Object : public Actor
     {
     public:
+        enum Type
+        {
+            Type_Unknown = -1,
+            Type_Sonic,
+            Type_Shadow,
+            Type_Silver,
+            Type_SnowBoard,
+            Type_Fast,
+            Type_Tails,
+            Type_Knuckles,
+            Type_Amy,
+            Type_Blaze,
+            Type_Omega,
+            Type_Rouge,
+            Type_Super,
+            Type_Princess,
+            Type_BossSonic,
+            Type_BossShadow,
+            Type_BossSilver
+        };
+
         struct CreationParams
         {
             xpointer<const char> pPlayerLua;
@@ -67,6 +88,39 @@ namespace Sonicteam::Player
         MARATHON_INSERT_PADDING(0x108);
         SoX::RefSharedPointer<Combo::AttackManager> m_spAttackManager;
         MARATHON_INSERT_PADDING(0x04);
+
+        Type GetType() const
+        {
+            const auto pStateMachine = GetStateMachine<Sonicteam::Player::State::Machine2>();
+
+            if (!pStateMachine)
+                return Type_Unknown;
+
+            const auto pStateMachineContext = pStateMachine->GetContext();
+
+            // TODO: use RTTI for type checking instead of this garbage.
+            switch (pStateMachineContext->Sonicteam::Player::IPlugIn::m_pVftable.ptr.get())
+            {
+                case 0x8200B55C: return Type_Sonic;
+                case 0x8200ACFC: return Type_Shadow;
+                case 0x8200B8C8: return Type_Silver;
+                case 0x8200ADD8: return Type_SnowBoard;
+                case 0x8200A728: return Type_Fast;
+                case 0x8200B860: return Type_Tails;
+                case 0x8200AA44: return Type_Knuckles;
+                case 0x82009650: return Type_Amy;
+                case 0x82009744: return Type_Blaze;
+                case 0x8200AADC: return Type_Omega;
+                case 0x8200AC54: return Type_Rouge;
+                case 0x8200B71C: return Type_Super;
+                case 0x8200ABB8: return Type_Princess;
+                case 0x8200998C: return Type_BossSonic;
+                case 0x820097B0: return Type_BossShadow;
+                case 0x82009870: return Type_BossSilver;
+            }
+
+            return Type_Unknown;
+        }
 
         Camera::Cameraman* GetCameraman() const
         {
