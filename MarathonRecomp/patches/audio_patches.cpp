@@ -133,33 +133,38 @@ PPC_FUNC(sub_8219DD88)
 
     if (Config::FixWaterSliderSound)
     {
-        const auto soundBankId = pSound->m_spAudioPlayer->FindSoundBank("player_common");
-
-        if (soundBankId != -1)
+        // Skip modules that don't inherit Sonicteam::Player::Sound::Standard.
+        if (moduleType != Sonicteam::Player::Sound::Module_SnowBoard &&
+            moduleType != Sonicteam::Player::Sound::Module_Fast)
         {
-            const auto seaspray = pSound->m_spAudioPlayer->FindSound(soundBankId, "seaspray");
+            const auto soundBankId = pSound->m_spAudioPlayer->FindSoundBank("player_common");
 
-            if (seaspray.ID != -1)
+            if (soundBankId != -1)
             {
-                const auto& rCommonSounds = *Sonicteam::Globals::ms_pCommonSounds;
+                const auto seaspray = pSound->m_spAudioPlayer->FindSound(soundBankId, "seaspray");
 
-                int i{};
-                bool found{};
-
-                // Find "seaspray " index.
-                // We cant search for it in the class array, as it's -1.
-                // The index *should* be a fixed position, but just being safe.
-                for (; i < rCommonSounds.Capacity(); i++)
+                if (seaspray.ID != -1)
                 {
-                    if (strcmp(rCommonSounds[i].pSoundName.get(), "seaspray ") == 0)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
+                    const auto& rCommonSounds = *Sonicteam::Globals::ms_pCommonSounds;
 
-                if (found)
-                    pSound->m_CommonSounds[i].ID = seaspray.ID;
+                    int i{};
+                    bool found{};
+
+                    // Find "seaspray " index.
+                    // We cant search for it in the class array, as it's -1.
+                    // The index *should* be a fixed position, but just being safe.
+                    for (; i < rCommonSounds.Capacity(); i++)
+                    {
+                        if (strcmp(rCommonSounds[i].pSoundName.get(), "seaspray ") == 0)
+                        {
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (found && i < pSound->m_CommonSounds.Capacity())
+                        pSound->m_CommonSounds[i].ID = seaspray.ID;
+                }
             }
         }
     }
