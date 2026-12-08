@@ -3,7 +3,6 @@
 #include <api/Marathon.h>
 #include <fmt/format.h>
 #include <kernel/memory.h>
-#include <kernel/heap.h>
 #include <kernel/function.h>
 #include <os/logger.h>
 #include "ppc_context.h"
@@ -20,7 +19,7 @@ GuestThreadContext::GuestThreadContext(uint32_t cpuNumber)
 {
     assert(thread == nullptr);
 
-    thread = (uint8_t*)g_userHeap.AllocPhysical(TOTAL_SIZE);
+    thread = (uint8_t*)g_memory.AllocPhysical(TOTAL_SIZE);
     memset(thread, 0, TOTAL_SIZE);
 
     *(uint32_t*)thread = ByteSwap(g_memory.MapVirtual(thread + PCR_SIZE)); // tls pointer
@@ -40,7 +39,7 @@ GuestThreadContext::GuestThreadContext(uint32_t cpuNumber)
 
 GuestThreadContext::~GuestThreadContext()
 {
-    g_userHeap.Free(thread);
+    g_memory.FreePhysical(thread);
 }
 
 static std::string GetGuestThreadName(const GuestThreadParams& params)

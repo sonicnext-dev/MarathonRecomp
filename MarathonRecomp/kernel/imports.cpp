@@ -7,17 +7,12 @@
 #include "function.h"
 #include "xex.h"
 #include "xbox.h"
-#include "heap.h"
 #include "memory.h"
 #include <memory>
 #include "xam.h"
 #include "xdm.h"
 #include <user/config.h>
 #include <os/logger.h>
-
-#ifdef _WIN32
-#include <ntstatus.h>
-#endif
 
 std::unordered_map<uint32_t, uint32_t> g_handleDuplicates{};
 
@@ -689,15 +684,28 @@ uint32_t NtDuplicateObject(uint32_t SourceHandle, be<uint32_t>* TargetHandle, ui
     }
 }
 
-void NtAllocateVirtualMemory()
+uint32_t NtAllocateVirtualMemory(be<uint32_t>* BaseAddress, be<uint32_t>* RegionSize, uint32_t AllocationType, uint32_t Protect, uint32_t DebugMemory)
 {
-    __builtin_trap();
-    LOG_UTILITY("!!! STUB !!!");
+    uint32_t address = *BaseAddress;
+    uint32_t size = *RegionSize;
+    uint32_t status = g_memory.AllocateVirtual(address, size, AllocationType);
+
+    *BaseAddress = address;
+    *RegionSize = size;
+
+    return status;
 }
 
-void NtFreeVirtualMemory()
+uint32_t NtFreeVirtualMemory(be<uint32_t>* BaseAddress, be<uint32_t>* RegionSize, uint32_t FreeType, uint32_t DebugMemory)
 {
-    LOG_UTILITY("!!! STUB !!!");
+    uint32_t address = *BaseAddress;
+    uint32_t size = *RegionSize;
+    uint32_t status = g_memory.FreeVirtual(address, size, FreeType);
+
+    *BaseAddress = address;
+    *RegionSize = size;
+
+    return status;
 }
 
 void ObDereferenceObject()
@@ -1058,13 +1066,13 @@ uint32_t MmAllocatePhysicalMemoryEx
     uint32_t alignment
 )
 {
-    return g_memory.MapVirtual(g_userHeap.AllocPhysical(size, alignment));
+    return g_memory.MapVirtual(g_memory.AllocPhysical(size, alignment));
 }
 
 void MmFreePhysicalMemory(uint32_t type, uint32_t guestAddress)
 {
     if (guestAddress != NULL)
-        g_userHeap.Free(g_memory.Translate(guestAddress));
+        g_memory.FreePhysical(g_memory.Translate(guestAddress));
 }
 
 void ObDeleteSymbolicLink()
@@ -1818,14 +1826,6 @@ void XMACreateContext()
     LOG_UTILITY("!!! STUB !!!");
 }
 
-void XapiInitProcess()
-{
-    int *XapiProcessHeap = (int *)g_memory.Translate(0x82D57540);
-
-    *XapiProcessHeap = 1;
-}
-
-GUEST_FUNCTION_HOOK(sub_825383D8, XapiInitProcess)
 GUEST_FUNCTION_HOOK(__imp__XGetVideoMode, VdQueryVideoMode); // XGetVideoMode
 GUEST_FUNCTION_HOOK(__imp__XNotifyGetNext, XNotifyGetNext);
 GUEST_FUNCTION_HOOK(__imp__XGetGameRegion, XGetGameRegion);

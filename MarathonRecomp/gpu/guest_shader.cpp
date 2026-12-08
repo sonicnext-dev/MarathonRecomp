@@ -2,7 +2,7 @@
 #include "video_internal.h"
 
 #include <kernel/function.h>
-#include <kernel/heap.h>
+#include <kernel/memory.h>
 #include <shader/shader_cache.h>
 #include <user/config.h>
 
@@ -293,7 +293,7 @@ GuestShader* GetOrCreateShader(XXH64_hash_t hash, ResourceType resourceType) {
     {
         if (findResult->guestShader == nullptr)
         {
-            shader = g_userHeap.AllocPhysical<GuestShader>();
+            shader = g_memory.AllocPhysical<GuestShader>();
             shader->type = resourceType;
             shader->shaderCacheEntry = findResult;
 #ifdef ASYNC_PSO_DEBUG
@@ -310,7 +310,7 @@ GuestShader* GetOrCreateShader(XXH64_hash_t hash, ResourceType resourceType) {
 
     if (shader == nullptr)
     {
-        shader = g_userHeap.AllocPhysical<GuestShader>();
+        shader = g_memory.AllocPhysical<GuestShader>();
         shader->type = resourceType;
     }
     else

@@ -7,6 +7,7 @@
 #include <user/config.h>
 #include <utils/string_utils.h>
 #include <app.h>
+#include <cinttypes>
 #include <decompressor.h>
 #include <nfd.h>
 #include <xxHashMap.h>
@@ -33,7 +34,7 @@ static void EmplacePath(Chao::CSD::Project* in_pProject, const void* in_pKey, co
     rProject.Paths[in_pKey] = hash;
 
 #ifdef _DEBUG
-    printf("[*] CSD hierarchy: %s (0x%llx) (0x%llx)\n", in_value.data(), hash, reinterpret_cast<uintptr_t>(in_pKey));
+    printf("[*] CSD hierarchy: %s (0x%llx) (0x%" PRIxPTR ")\n", in_value.data(), hash, reinterpret_cast<uintptr_t>(in_pKey));
 #endif
 }
 

@@ -8,7 +8,6 @@
 #include <gpu/video.h>
 #include <kernel/function.h>
 #include <kernel/memory.h>
-#include <kernel/heap.h>
 #include <kernel/xam.h>
 #include <kernel/io/file_system.h>
 #include <file.h>
@@ -49,7 +48,6 @@ const size_t XMAIOBegin = 0x7FEA0000;
 const size_t XMAIOEnd = XMAIOBegin + 0x0000FFFF;
 
 Memory g_memory;
-Heap g_userHeap;
 XDBFWrapper g_xdbfWrapper;
 std::unordered_map<uint16_t, GuestTexture*> g_xdbfTextureCache;
 
@@ -70,8 +68,6 @@ void KiSystemStartup()
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, GameWindow::GetTitle(), Localise("System_MemoryAllocationFailed").c_str(), GameWindow::s_pWindow);
         std::_Exit(1);
     }
-
-    g_userHeap.Init();
 
     const auto gameContent = XamMakeContent(XCONTENTTYPE_RESERVED, "Game");
     const std::string gamePath = (const char*)(GetGamePath() / "game").u8string().c_str();

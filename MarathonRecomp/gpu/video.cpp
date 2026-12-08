@@ -20,7 +20,6 @@
 #include <hid/peripheral/mouse.h>
 #include <hid/hid.h>
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <kernel/xdbf.h>
 #include <os/process.h>
@@ -519,7 +518,7 @@ static void DestructTempResources()
                 ClearSliceRedirect(surface);
 
             if (texture->mappedMemory != nullptr) {
-                g_userHeap.Free(texture->mappedMemory);
+                g_memory.FreePhysical(texture->mappedMemory);
             }
 
             g_textureDescriptorSet->setTexture(texture->descriptorIndex, nullptr, {});
@@ -541,7 +540,7 @@ static void DestructTempResources()
             const auto buffer = reinterpret_cast<GuestBuffer*>(resource);
 
             if (buffer->mappedMemory != nullptr)
-                g_userHeap.Free(buffer->mappedMemory);
+                g_memory.FreePhysical(buffer->mappedMemory);
 
             buffer->~GuestBuffer();
             break;
@@ -600,7 +599,7 @@ static void DestructTempResources()
         }
         }
 
-        g_userHeap.Free(resource);
+        g_memory.FreePhysical(resource);
     }
 
     g_tempResources[g_frame].clear();
@@ -1620,7 +1619,7 @@ void GuestDeviceInitialized() {
 
     // Move backbuffer to guest memory.
     assert(!g_memory.IsInMemoryRange(g_backBuffer) && g_backBufferHolder != nullptr);
-    g_backBuffer = g_userHeap.AllocPhysical<GuestSurface>(std::move(*g_backBufferHolder));
+    g_backBuffer = g_memory.AllocPhysical<GuestSurface>(std::move(*g_backBufferHolder));
 
     // Check for stale reference. BeginCommandList() gets called before CreateDevice() which is where the assignment happens.
     if (g_renderTarget == g_backBufferHolder.get()) g_renderTarget = g_backBuffer;
@@ -1760,23 +1759,14 @@ static void DrawProfiler()
             ImGui::Checkbox("Show FPS", &Config::ShowFPS.Value);
         }
 
-        if (g_userHeap.heap && g_userHeap.physicalHeap)
+        if (ImGui::CollapsingHeader("Memory", ImGuiTreeNodeFlags_DefaultOpen))
         {
-            if (ImGui::CollapsingHeader("Memory", ImGuiTreeNodeFlags_DefaultOpen))
+            if (ImGui::BeginTable("Memory", 2))
             {
-                std::lock_guard heapLock(g_userHeap.mutex);
-                O1HeapDiagnostics heapDiagnostics = o1heapGetDiagnostics(g_userHeap.heap);
+                IMGUI_GENERIC_ROW("Virtual Allocated", "%.2f MiB", static_cast<double>(g_memory.GetVirtualUsage() / (1024.0 * 1024.0)));
+                IMGUI_GENERIC_ROW("Physical Allocated", "%.2f MiB", static_cast<double>(g_memory.GetPhysicalUsage() / (1024.0 * 1024.0)));
 
-                std::lock_guard physicalHeapLock(g_userHeap.physicalMutex);
-                O1HeapDiagnostics physicalHeapDiagnostics = o1heapGetDiagnostics(g_userHeap.physicalHeap);
-
-                if (ImGui::BeginTable("Memory", 2))
-                {
-                    IMGUI_GENERIC_ROW("Heap Allocated", "%.2f MiB", static_cast<double>(heapDiagnostics.allocated / (1024.0 * 1024.0)));
-                    IMGUI_GENERIC_ROW("Physical Heap Allocated", "%.2f MiB", static_cast<double>(physicalHeapDiagnostics.allocated / (1024.0 * 1024.0)));
-
-                    ImGui::EndTable();
-                }
+                ImGui::EndTable();
             }
         }
 
@@ -2821,7 +2811,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         if (rListeners.empty())
             continue;
 
-        const auto pDetached = g_userHeap.AllocPhysical<RenderProcessListenerList>();
+        const auto pDetached = static_cast<RenderProcessListenerList*>(g_memory.AllocPhysical(sizeof(RenderProcessListenerList)));
         pDetached->m_pPrev = pDetached;
         pDetached->m_pNext = pDetached;
 
@@ -2852,7 +2842,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
 
         // Listeners whose render process wasn't recreated are left unlinked.
         pDetached->clear();
-        g_userHeap.Free(pDetached);
+        g_memory.FreePhysical(pDetached);
     }
 
     if (pDoc->m_pSFXAgent->m_aSFXMatrices1)

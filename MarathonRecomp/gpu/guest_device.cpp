@@ -3,7 +3,6 @@
 #include "video_internal.h"
 
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <user/config.h>
 
@@ -110,7 +109,7 @@ static uint32_t CreateDevice(uint32_t Adapter, uint32_t DeviceType, void*, uint3
 {
     GuestDeviceInitialized();
 
-    auto device = g_userHeap.AllocPhysical<GuestDevice>();
+    auto device = g_memory.AllocPhysical<GuestDevice>();
     memset(device, 0, sizeof(*device));
 
     // Append render state functions to the end of guest function table.

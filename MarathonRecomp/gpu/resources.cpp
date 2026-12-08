@@ -5,7 +5,6 @@
 #include "guest_convert.h"
 
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <user/config.h>
 #include <utils/host_thread.h>
@@ -75,7 +74,7 @@ GuestTexture* CreateTexture(uint32_t width, uint32_t height, uint32_t depth, uin
         break;
     }
 
-    const auto texture = g_userHeap.AllocPhysical<GuestTexture>();
+    const auto texture = g_memory.AllocPhysical<GuestTexture>();
 
     texture->type = resourceType;
     texture->textureHolder = Video::GetRenderDevice()->createTexture(desc);
@@ -111,7 +110,7 @@ GuestSurface* CreateSurface(uint32_t width, uint32_t height, uint32_t format, ui
     const RenderSampleCounts sampleCount = multiSample != 0 ? GetRenderSampleCount() : RenderSampleCount::COUNT_1;
     const bool isDepthStencil = RenderFormatIsDepth(renderFormat);
 
-    const auto surface = g_userHeap.AllocPhysical<GuestSurface>();
+    const auto surface = g_memory.AllocPhysical<GuestSurface>();
 
     surface->type = isDepthStencil ? ResourceType::DepthStencil : ResourceType::RenderTarget;
     surface->width = width;
@@ -180,7 +179,7 @@ static void LockTextureRect(GuestTexture* texture, uint32_t, GuestLockedRect* lo
     uint32_t slicePitch = pitch * texture->height;
 
     if (texture->mappedMemory == nullptr)
-        texture->mappedMemory = g_userHeap.AllocPhysical(slicePitch, 0x10);
+        texture->mappedMemory = g_memory.AllocPhysical(slicePitch, 0x10);
 
     lockedRect->pitch = pitch;
     lockedRect->bits = g_memory.MapVirtual(texture->mappedMemory);
@@ -200,7 +199,7 @@ static RenderHeapType GetBufferHeapType()
 
 static GuestBuffer* CreateVertexBuffer(uint32_t length)
 {
-    auto buffer = g_userHeap.AllocPhysical<GuestBuffer>();
+    auto buffer = g_memory.AllocPhysical<GuestBuffer>();
     buffer->type = ResourceType::VertexBuffer;
     buffer->buffer = Video::GetRenderDevice()->createBuffer(RenderBufferDesc::VertexBuffer(length, GetBufferHeapType(), RenderBufferFlag::INDEX));
     buffer->dataSize = length;
@@ -212,7 +211,7 @@ static GuestBuffer* CreateVertexBuffer(uint32_t length)
 
 static GuestBuffer* CreateIndexBuffer(uint32_t length, uint32_t, uint32_t format)
 {
-    auto buffer = g_userHeap.AllocPhysical<GuestBuffer>();
+    auto buffer = g_memory.AllocPhysical<GuestBuffer>();
     buffer->type = ResourceType::IndexBuffer;
     buffer->buffer = Video::GetRenderDevice()->createBuffer(RenderBufferDesc::IndexBuffer(length, GetBufferHeapType()));
     buffer->dataSize = length;
@@ -280,7 +279,7 @@ static void* LockBuffer(GuestBuffer* buffer, uint32_t flags)
     buffer->lockedReadOnly = (flags & 0x10) != 0;
 
     if (buffer->mappedMemory == nullptr)
-        buffer->mappedMemory = g_userHeap.AllocPhysical(buffer->dataSize, 0x10);
+        buffer->mappedMemory = g_memory.AllocPhysical(buffer->dataSize, 0x10);
 
     return buffer->mappedMemory;
 }

@@ -3,7 +3,6 @@
 #include <bc_diff.h>
 #include <decompressor.h>
 #include <kernel/function.h>
-#include <kernel/heap.h>
 #include <kernel/memory.h>
 #include <res/bc_diff/button_bc_diff.bin.h>
 #include <Marathon.h>
@@ -439,7 +438,7 @@ static bool MakePictureData(Sonicteam::MyTexture* pictureData, uint8_t* data, ui
 #endif
             DiffPatchTexture(texture, data, dataSize);
 
-            pictureData->m_pTexture = g_userHeap.AllocPhysical<GuestTexture>(std::move(texture));
+            pictureData->m_pTexture = g_memory.AllocPhysical<GuestTexture>(std::move(texture));
             pictureData->m_Width = texture.width;
             pictureData->m_Height = texture.height;
             return true;

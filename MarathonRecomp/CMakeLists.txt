@@ -74,7 +74,6 @@ set(MARATHON_RECOMP_PRECOMPILED_HEADERS
 set(MARATHON_RECOMP_KERNEL_CXX_SOURCES
     "kernel/imports.cpp"
     "kernel/xdm.cpp"
-    "kernel/heap.cpp"
     "kernel/memory.cpp"
     "kernel/misc.cpp"
     "kernel/xam.cpp"
