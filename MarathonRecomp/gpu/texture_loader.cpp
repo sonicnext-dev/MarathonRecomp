@@ -425,7 +425,7 @@ static void DiffPatchTexture(GuestTexture& texture, uint8_t* data, uint32_t data
     }
 }
 
-static void MakePictureData(Sonicteam::MyTexture* pictureData, uint8_t* data, uint32_t dataSize)
+static bool MakePictureData(Sonicteam::MyTexture* pictureData, uint8_t* data, uint32_t dataSize)
 {
     if (data != nullptr)
     {
@@ -439,11 +439,14 @@ static void MakePictureData(Sonicteam::MyTexture* pictureData, uint8_t* data, ui
 #endif
             DiffPatchTexture(texture, data, dataSize);
 
-            pictureData->m_pTexture = (void*)g_memory.MapVirtual(g_userHeap.AllocPhysical<GuestTexture>(std::move(texture)));
+            pictureData->m_pTexture = g_userHeap.AllocPhysical<GuestTexture>(std::move(texture));
             pictureData->m_Width = texture.width;
             pictureData->m_Height = texture.height;
+            return true;
         }
     }
+
+    return false;
 }
 
 GUEST_FUNCTION_HOOK(sub_82656B68, MakePictureData);
