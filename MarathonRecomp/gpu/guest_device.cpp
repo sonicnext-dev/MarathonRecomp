@@ -152,6 +152,11 @@ static uint32_t ReleaseDevice(GuestDevice* device)
     return --device->refCount;
 }
 
+static void SetShaderGPRAllocation(GuestDevice* pDevice, uint32_t Flags, uint32_t VertexShaderCount, uint32_t PixelShaderCount)
+{
+    // Unimplemented
+}
+
 template<GuestRenderState TType>
 static void SetRenderState(GuestDevice* device, uint32_t value)
 {
@@ -515,6 +520,7 @@ int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t 
 
 GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
 GUEST_FUNCTION_HOOK(sub_8253EAE0, ReleaseDevice);
+GUEST_FUNCTION_HOOK(sub_82547278, SetShaderGPRAllocation);
 
 GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DRS_ZENABLE>);
 GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DRS_ZWRITEENABLE>);
@@ -580,5 +586,3 @@ GUEST_FUNCTION_HOOK(sub_82555B30, Clear);
 GUEST_FUNCTION_HOOK(sub_825436F0, SetViewport);
 
 GUEST_FUNCTION_HOOK(sub_825466E8, BeginShaderConstantF4);
-
-GUEST_FUNCTION_STUB(sub_82547278); // D3DDevice_SetShaderGPRAllocation
