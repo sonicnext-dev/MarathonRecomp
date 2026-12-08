@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <boost/shared_ptr.hpp>
+#include <Sonicteam/PathAnimation/Controller.h>
 #include <Sonicteam/Player/Gravity.h>
 #include <Sonicteam/Player/IDynamicLink.h>
 #include <Sonicteam/Player/IFlagCommunicator.h>
@@ -10,6 +11,7 @@
 #include <Sonicteam/Player/IStepable.h>
 #include <Sonicteam/Player/IVariable.h>
 #include <Sonicteam/Player/RootFrame.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::Player
 {
@@ -20,7 +22,7 @@ namespace Sonicteam::Player
         be<float> m_Field38;
         be<float> m_Field3C;
         be<float> m_Field40;
-        be<uint32_t> m_Field44;
+        SoX::RefSharedPointer<PathAnimation::Controller> m_spPathAnimationController;
         boost::shared_ptr<Gravity> m_spGravity;
     };
 
@@ -28,7 +30,7 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(IPath, m_Field38, 0x38);
     MARATHON_ASSERT_OFFSETOF(IPath, m_Field3C, 0x3C);
     MARATHON_ASSERT_OFFSETOF(IPath, m_Field40, 0x40);
-    MARATHON_ASSERT_OFFSETOF(IPath, m_Field44, 0x44);
+    MARATHON_ASSERT_OFFSETOF(IPath, m_spPathAnimationController, 0x44);
     MARATHON_ASSERT_OFFSETOF(IPath, m_spGravity, 0x48);
     MARATHON_ASSERT_SIZEOF(IPath, 0x50);
 }
