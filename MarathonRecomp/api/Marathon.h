@@ -298,6 +298,7 @@
 #include "Sonicteam/Player/IntersectRay.h"
 #include "Sonicteam/Player/LockOn.h"
 #include "Sonicteam/Player/LockOnListener.h"
+#include "Sonicteam/Player/MovableBody.h"
 #include "Sonicteam/Player/Object.h"
 #include "Sonicteam/Player/Path.h"
 #include "Sonicteam/Player/PathCollision.h"
