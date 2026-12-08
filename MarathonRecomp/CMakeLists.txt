@@ -76,6 +76,7 @@ set(MARATHON_RECOMP_KERNEL_CXX_SOURCES
     "kernel/xdm.cpp"
     "kernel/heap.cpp"
     "kernel/memory.cpp"
+    "kernel/misc.cpp"
     "kernel/xam.cpp"
     "kernel/io/file_system.cpp"
 )
@@ -281,7 +282,6 @@ set(MARATHON_RECOMP_CXX_SOURCES
     "app.cpp"
     "exports.cpp"
     "main.cpp"
-    "misc_impl.cpp"
     "preload_executable.cpp"
     "sdl_listener.cpp"
     "stdafx.cpp"
