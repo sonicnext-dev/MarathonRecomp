@@ -56,6 +56,7 @@ add_custom_command(
 )
 
 set(XENOS_RECOMP_IN_DIR "${CMAKE_CURRENT_BINARY_DIR}/shader")
+set(XENOS_RECOMP_XEX_IN_DIR "${XENOS_RECOMP_IN_DIR}/xex")
 set(XENOS_RECOMP_OUT_DIR "${GENERATED_OUT_DIR}/shader")
 set(XENOS_RECOMP_OUT_FILE "${XENOS_RECOMP_OUT_DIR}/shader_cache.cpp")
 file(MAKE_DIRECTORY "${XENOS_RECOMP_IN_DIR}")
@@ -68,10 +69,14 @@ add_custom_command(
         $<TARGET_FILE:u8extract> "${CMAKE_CURRENT_SOURCE_DIR}/private/shader.arc" "${XENOS_RECOMP_IN_DIR}"
     COMMAND
         $<TARGET_FILE:u8extract> "${CMAKE_CURRENT_SOURCE_DIR}/private/shader_lt.arc" "${XENOS_RECOMP_IN_DIR}"
+    COMMAND
+        $<TARGET_FILE:xexshaderextract> "${XENON_RECOMP_IN_XEX}" "${XENOS_RECOMP_XEX_IN_DIR}"
     DEPENDS
         u8extract
         "${CMAKE_CURRENT_SOURCE_DIR}/private/shader.arc"
         "${CMAKE_CURRENT_SOURCE_DIR}/private/shader_lt.arc"
+        xexshaderextract
+        "${XENON_RECOMP_IN_XEX}"
 )
 
 set(XENOS_RECOMP_ROOT "${MARATHON_RECOMP_TOOLS_ROOT}/XenosRecomp/XenosRecomp")
