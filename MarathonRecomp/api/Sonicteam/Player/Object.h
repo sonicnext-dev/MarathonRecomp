@@ -62,7 +62,9 @@ namespace Sonicteam::Player
         MARATHON_INSERT_PADDING(0x48);
         stdx::vector<EquipFlags> m_EquipFlags;
         stdx::string m_Name;
-        MARATHON_INSERT_PADDING(0x110);
+        MARATHON_INSERT_PADDING(0x108);
+        SoX::RefSharedPointer<Combo::AttackManager> m_spAttackManager;
+        MARATHON_INSERT_PADDING(0x04);
 
         template <typename T = State::IMachine>
         T* GetStateMachine()
@@ -146,5 +148,6 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_DeltaTime, 0x17C);
     MARATHON_ASSERT_OFFSETOF(Object, m_EquipFlags, 0x1C8);
     MARATHON_ASSERT_OFFSETOF(Object, m_Name, 0x1D8);
+    MARATHON_ASSERT_OFFSETOF(Object, m_spAttackManager, 0x2FC);
     MARATHON_ASSERT_SIZEOF(Object, 0x310);
 }

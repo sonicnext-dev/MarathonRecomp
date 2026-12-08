@@ -142,6 +142,8 @@
 #include "Sonicteam/Camera/DemoGMCamera.h"
 #include "Sonicteam/Camera/SnipeCamera.h"
 #include "Sonicteam/Camera/SonicCamera.h"
+#include "Sonicteam/Combo/AttackManager.h"
+#include "Sonicteam/Combo/ScoreManager.h"
 #include "Sonicteam/CommonObjectHint.h"
 #include "Sonicteam/CsdLink.h"
 #include "Sonicteam/CsdManager.h"
