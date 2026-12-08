@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/SplinePath/Spline3D.h>
 #include <stdx/vector.h>
 
@@ -11,7 +12,7 @@ namespace Sonicteam::SplinePath
     {
     public:
         be<float> m_Field08;
-        stdx::vector<xpointer<Spline3D>> m_Splines;
+        stdx::vector<SoX::RefSharedPointer<Spline3D>> m_Splines;
     };
 
     MARATHON_ASSERT_OFFSETOF(Spline, m_Field08, 0x08);

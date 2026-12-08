@@ -19,9 +19,9 @@ namespace Sonicteam::Player
     public:
         uint8_t m_Field50;
         be<float> m_DeltaTime;
-        be<float> m_Field58;
-        be<float> m_Field5C;
-        be<float> m_Field60;
+        be<float> m_Weight; // c_weight
+        be<float> m_SlopeA; // c_slope_rad
+        be<float> m_SlopeB; // c_slope_rad_b
         SoX::RefSharedPointer<RootFrame> m_spRootFrame;
         SoX::RefSharedPointer<SoX::Physics::World> m_spWorld;
         SoX::RefSharedPointer<SoX::Physics::RayCast> m_spRayCast;
@@ -34,9 +34,9 @@ namespace Sonicteam::Player
 
     MARATHON_ASSERT_OFFSETOF(PathGuide, m_Field50, 0x50);
     MARATHON_ASSERT_OFFSETOF(PathGuide, m_DeltaTime, 0x54);
-    MARATHON_ASSERT_OFFSETOF(PathGuide, m_Field58, 0x58);
-    MARATHON_ASSERT_OFFSETOF(PathGuide, m_Field5C, 0x5C);
-    MARATHON_ASSERT_OFFSETOF(PathGuide, m_Field60, 0x60);
+    MARATHON_ASSERT_OFFSETOF(PathGuide, m_Weight, 0x58);
+    MARATHON_ASSERT_OFFSETOF(PathGuide, m_SlopeA, 0x5C);
+    MARATHON_ASSERT_OFFSETOF(PathGuide, m_SlopeB, 0x60);
     MARATHON_ASSERT_OFFSETOF(PathGuide, m_spRootFrame, 0x64);
     MARATHON_ASSERT_OFFSETOF(PathGuide, m_spWorld, 0x68);
     MARATHON_ASSERT_OFFSETOF(PathGuide, m_spRayCast, 0x6C);

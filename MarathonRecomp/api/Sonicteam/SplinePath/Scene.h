@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/IResource2.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/SplinePath/SceneMgr.h>
 #include <stdx/compare/string_compare.h>
 #include <stdx/map.h>
@@ -16,10 +17,10 @@ namespace Sonicteam::SplinePath
     {
     public:
         stdx::map<stdx::string, uint32_t, stdx::string_compare> m_InstanceIDs;
-        stdx::vector<xpointer<Instance>> m_Instances;
+        stdx::vector<SoX::RefSharedPointer<Instance>> m_Instances;
         stdx::vector<stdx::string> m_InstanceNames;
 
-        Instance* Find(const char* in_pName)
+        SoX::RefSharedPointer<Instance> Find(const char* in_pName)
         {
             const auto it = m_InstanceIDs.find(in_pName);
 

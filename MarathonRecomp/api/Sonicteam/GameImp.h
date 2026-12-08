@@ -133,7 +133,7 @@ namespace Sonicteam
         xpointer<KhronoController> m_pKhronoController;
         MARATHON_INSERT_PADDING(0x04);
         SoX::Array<stdx::string, 5> m_SplinePathFiles;
-        SoX::Array<xpointer<SplinePath::Scene>, 5> m_SplinePathScenes;
+        SoX::Array<SoX::RefSharedPointer<SplinePath::Scene>, 5> m_SplinePathScenes;
         MARATHON_INSERT_PADDING(0x234);
         xpointer<TextBook> m_pHintTextBook;
         MARATHON_INSERT_PADDING(0x04);

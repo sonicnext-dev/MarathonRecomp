@@ -117,6 +117,9 @@ namespace Sonicteam::Player
                 case 0x8200998C: return Type_BossSonic;
                 case 0x820097B0: return Type_BossShadow;
                 case 0x82009870: return Type_BossSilver;
+
+                default:
+                    break;
             }
 
             return Type_Unknown;
