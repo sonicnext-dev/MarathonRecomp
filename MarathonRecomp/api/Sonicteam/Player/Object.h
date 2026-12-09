@@ -98,7 +98,10 @@ namespace Sonicteam::Player
 
             const auto pStateMachineContext = pStateMachine->GetContext();
 
-            // TODO: use RTTI for type checking instead of this garbage.
+            if (!pStateMachineContext)
+                return Type_Unknown;
+
+            // TODO: use RTTI for type checking.
             switch (pStateMachineContext->Sonicteam::Player::IPlugIn::m_pVftable.ptr.get())
             {
                 case 0x8200B55C: return Type_Sonic;
