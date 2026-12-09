@@ -64,7 +64,7 @@ namespace Sonicteam::SoX::Engine
         }
 
         template <typename T = Doc>
-        T* GetDoc()
+        T* GetDoc() const
         {
             return static_cast<T*>(m_pDoc.get());
         }

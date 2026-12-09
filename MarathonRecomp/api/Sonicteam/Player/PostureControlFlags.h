@@ -39,18 +39,21 @@ namespace Sonicteam::Player
         PostureControlFlags_MoveOnly = (1 << 16),
 
         // The player is water sliding.
-        PostureControlFlags_WaterSlide = (1 << 17),
+        PostureControlFlags_WaterSlider = (1 << 17),
 
         // The player is on grass collision.
         PostureControlFlags_Grass = (1 << 20),
 
-        // The player is on dirt collision.
-        PostureControlFlags_Dirt = (1 << 21),
+        // The player is on clay collision.
+        PostureControlFlags_Clay = (1 << 21),
 
         // The player is on stone collision.
         PostureControlFlags_Stone = (1 << 22),
 
         // The player is on sand collision.
-        PostureControlFlags_Sand = (1 << 24)
+        PostureControlFlags_Sand = (1 << 24),
+
+        // The player has landed on the ground.
+        PostureControlFlags_Landed = PostureControlFlags_Grounded | PostureControlFlags_Fall
     };
 }

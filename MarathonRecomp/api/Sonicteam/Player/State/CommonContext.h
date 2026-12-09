@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <boost/shared_ptr.hpp>
+#include <Sonicteam/Combo/AttackManager.h>
 #include <Sonicteam/Player/State/CommonMiscFlagsSlot.h>
 #include <Sonicteam/Player/State/ICommonContext.h>
 #include <Sonicteam/Player/State/VehicleFlags.h>
@@ -12,11 +13,6 @@
 #include <Sonicteam/Player/Score.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
-
-namespace Sonicteam::Combo
-{
-    class AttackManager;
-}
 
 namespace Sonicteam::Player::AI
 {

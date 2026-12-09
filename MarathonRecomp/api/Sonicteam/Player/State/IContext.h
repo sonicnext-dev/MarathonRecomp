@@ -9,4 +9,6 @@
 namespace Sonicteam::Player::State
 {
     class IContext : public IPlugIn, public IVariable, public IDynamicLink, public IFlagCommunicator {};
+
+    MARATHON_ASSERT_SIZEOF(IContext, 0x2C);
 }

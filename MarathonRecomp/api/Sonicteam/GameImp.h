@@ -12,6 +12,7 @@
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefLinkNode.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
+#include <Sonicteam/SplinePath/Scene.h>
 #include <Sonicteam/ActorManager.h>
 #include <Sonicteam/Game.h>
 #include <Sonicteam/KhronoController.h>
@@ -96,6 +97,15 @@ namespace Sonicteam
             MARATHON_INSERT_PADDING(0x10);
         };
 
+        enum PathLayer : uint32_t
+        {
+            PathLayer_Default,
+            PathLayer_Grind,
+            PathLayer_Guide,
+            PathLayer_PathObj,
+            PathLayer_PhysicsPath
+        };
+
         MARATHON_INSERT_PADDING(0x04);
         be<GameState> m_State;
         xpointer<DocMarathonState> m_pDoc;
@@ -121,7 +131,10 @@ namespace Sonicteam
         xpointer<SoX::Audio::Cue> m_pBgmCue;
         MARATHON_INSERT_PADDING(0x90);
         xpointer<KhronoController> m_pKhronoController;
-        MARATHON_INSERT_PADDING(0x2D8);
+        MARATHON_INSERT_PADDING(0x04);
+        SoX::Array<stdx::string, 5> m_SplinePathFiles;
+        SoX::Array<SoX::RefSharedPointer<SplinePath::Scene>, 5> m_SplinePathScenes;
+        MARATHON_INSERT_PADDING(0x234);
         xpointer<TextBook> m_pHintTextBook;
         MARATHON_INSERT_PADDING(0x04);
         xpointer<Mission::Core> m_pMissionCore;
@@ -248,6 +261,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_Screens, 0x11D8);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pBgmCue, 0x139C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pKhronoController, 0x1430);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathFiles, 0x1438);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathScenes, 0x14C4);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pHintTextBook, 0x170C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pMissionCore, 0x1714);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rMovieTask, 0x1750);

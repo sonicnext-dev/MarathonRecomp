@@ -22,6 +22,21 @@ namespace Sonicteam::SoX::Math
             W = in_w;
         }
 
+        static Vector Right()
+        {
+            return Vector(1.0f, 0, 0, 1.0f);
+        }
+
+        static Vector Up()
+        {
+            return Vector(0, 1.0f, 0, 1.0f);
+        }
+
+        static Vector Forward()
+        {
+            return Vector(0, 0, 1.0f, 1.0f);
+        }
+
         static Vector Zero()
         {
             return Vector(0, 0, 0, 0);

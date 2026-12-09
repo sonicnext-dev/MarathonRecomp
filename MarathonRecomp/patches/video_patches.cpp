@@ -167,7 +167,7 @@ PPC_FUNC(sub_822740A8)
         if (!pPlayer)
             continue;
 
-        const auto pCameraman = static_cast<Sonicteam::Camera::Cameraman*>(pPlayer->m_pCameraman.get());
+        const auto pCameraman = pPlayer->GetCameraman();
 
         if (!pCameraman)
             continue;

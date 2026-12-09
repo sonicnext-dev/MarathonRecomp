@@ -200,7 +200,7 @@ PPC_FUNC(sub_82195500)
         // Toggle demo camera on right stick press.
         if (Config::RestoreDemoCameraMode && pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_RightStick))
         {
-            const auto pCameraman = static_cast<Sonicteam::Camera::Cameraman*>(pPlayer->m_pCameraman.get());
+            const auto pCameraman = pPlayer->GetCameraman();
 
             if (const auto pCameraMode = pCameraman->m_spCameraModeManager->m_spCameraMode.get())
             {
