@@ -418,10 +418,15 @@ bool RestoreRotationInterpolation(PPCRegister& r31, PPCRegister& r1, PPCRegister
         // otherwise this would've been a lot more expensive to do...
         if (const auto pHoming = pPostureControl->GetHoming())
         {
-            // Don't apply rotation interpolation for super speed sections, as moving too fast
-            // often causes the interpolation to stick the player to the ground when jumping.
-            if (pHoming->GetPlayer()->GetType() == Sonicteam::Player::Object::Type_Fast)
-                return false;
+            // Ensure we're looking at Sonicteam::Player::Homing.
+            // TODO: use RTTI for type checking.
+            if (pHoming->Sonicteam::Player::IPlugIn::m_pVftable.ptr == 0x82008C18)
+            {
+                // Don't apply rotation interpolation for super speed sections, as moving too fast
+                // often causes the interpolation to stick the player to the ground when jumping.
+                if (pHoming->GetPlayer()->GetType() == Sonicteam::Player::Object::Type_Fast)
+                    return false;
+            }
         }
     }
 

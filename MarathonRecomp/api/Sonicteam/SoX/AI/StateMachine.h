@@ -22,12 +22,18 @@ namespace Sonicteam::SoX::AI
 
         TContext* GetContext()
         {
+            if (!m_spState)
+                return nullptr;
+
             return m_spState->GetContext();
         }
 
         template <typename T = TContext>
         T* GetContext()
         {
+            if (!m_spState)
+                return nullptr;
+
             return m_spState->template GetContext<T>();
         }
     };
