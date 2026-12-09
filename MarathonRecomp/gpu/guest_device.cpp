@@ -152,11 +152,6 @@ static uint32_t ReleaseDevice(GuestDevice* device)
     return --device->refCount;
 }
 
-static void SetShaderGPRAllocation(GuestDevice* pDevice, uint32_t Flags, uint32_t VertexShaderCount, uint32_t PixelShaderCount)
-{
-    // Unimplemented
-}
-
 template<GuestRenderState TType>
 static void SetRenderState(GuestDevice* device, uint32_t value)
 {
@@ -437,6 +432,26 @@ static void SetDefaultViewport(GuestDevice* device, const GuestSurface* surface)
     }
 }
 
+static GuestSurface* GetRenderTarget(GuestDevice* device, uint32_t index)
+{
+    // Multiple targets are not currently handled.
+    if (index != 0)
+        return nullptr;
+
+    if (g_backBuffer)
+        g_backBuffer->AddRef();
+
+    return g_backBuffer;
+}
+
+static GuestSurface* GetDepthStencilSurface(GuestDevice* device)
+{
+    if (g_depthStencil)
+        g_depthStencil->AddRef();
+
+    return g_depthStencil;
+}
+
 void SetRenderTarget(GuestDevice* device, uint32_t index, GuestSurface* renderTarget)
 {
     if (index == 0)
@@ -490,7 +505,7 @@ static void SetViewport(GuestDevice* device, const GuestViewport* viewport)
     device->viewport.maxZ = viewport->maxZ;
 }
 
-int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t startRegister, be<uint32_t>* cachedConstantData, be<uint32_t>* writeCombinedConstantData, uint32_t vectorCount)
+static int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t startRegister, be<uint32_t>* cachedConstantData, be<uint32_t>* writeCombinedConstantData, uint32_t vectorCount)
 {
     uint32_t* constants;
     be<uint64_t>* dirtyFlags;
@@ -518,9 +533,17 @@ int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t 
     return 0;
 }
 
+static void SetShaderGPRAllocation(GuestDevice* pDevice, uint32_t Flags, uint32_t VertexShaderCount, uint32_t PixelShaderCount)
+{
+    // Unimplemented
+}
+
+static void Swap(GuestDevice* pDevice, GuestTexture* pFrontBuffer, const void* pParameters) {
+    Video::Present();
+}
+
 GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
 GUEST_FUNCTION_HOOK(sub_8253EAE0, ReleaseDevice);
-GUEST_FUNCTION_HOOK(sub_82547278, SetShaderGPRAllocation);
 
 GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DRS_ZENABLE>);
 GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DRS_ZWRITEENABLE>);
@@ -577,8 +600,9 @@ GUEST_FUNCTION_HOOK(sub_826FE5C0, DrawPrimitiveUP);
 
 GUEST_FUNCTION_HOOK(sub_825575B8, StretchRect);
 
+GUEST_FUNCTION_HOOK(sub_82543B58, GetRenderTarget);
+GUEST_FUNCTION_HOOK(sub_82543BA0, GetDepthStencilSurface);
 GUEST_FUNCTION_HOOK(sub_82543EE0, SetRenderTarget);
-GUEST_FUNCTION_HOOK(sub_825444F0, SetRenderTarget);
 GUEST_FUNCTION_HOOK(sub_82544210, SetDepthStencilSurface);
 
 GUEST_FUNCTION_HOOK(sub_82555B30, Clear);
@@ -586,3 +610,7 @@ GUEST_FUNCTION_HOOK(sub_82555B30, Clear);
 GUEST_FUNCTION_HOOK(sub_825436F0, SetViewport);
 
 GUEST_FUNCTION_HOOK(sub_825466E8, BeginShaderConstantF4);
+
+GUEST_FUNCTION_HOOK(sub_82547278, SetShaderGPRAllocation);
+
+GUEST_FUNCTION_HOOK(sub_825586B0, Swap);

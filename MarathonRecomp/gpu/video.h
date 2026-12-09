@@ -112,9 +112,9 @@ struct GuestSamplerState
 
 struct GuestDevice
 {
-    be<uint64_t> dirtyFlags[6]; // 0x0 + 0x30
+    be<uint64_t> dirtyFlags[5]; // 0x0 + 0x28
 
-    uint8_t padding30[4]; // 0x30 + 0x4
+    xpointer<void> ringBuffer[3]; // 0x28 + 0xC
 
     be<uint32_t> refCount; // 0x34 + 0x4
 

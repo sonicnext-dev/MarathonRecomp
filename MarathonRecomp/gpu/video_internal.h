@@ -36,6 +36,9 @@ extern Backend g_backend;
 extern uint32_t g_mainThreadId;
 extern std::unique_ptr<RenderPipelineLayout> g_pipelineLayout;
 
+extern GuestSurface* g_backBuffer;
+extern GuestSurface* g_depthStencil;
+
 void GuestDeviceInitialized();
 
 RenderSampleCounts GetRenderSampleCount();

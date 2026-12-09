@@ -105,7 +105,7 @@ struct SharedConstants
 // and the values get assigned in the pipeline state instead.
 
 static GuestSurface* g_renderTarget;
-static GuestSurface* g_depthStencil;
+GuestSurface* g_depthStencil;
 static RenderFramebuffer* g_framebuffer;
 static RenderViewport g_viewport(0.0f, 0.0f, 1280.0f, 720.0f);
 static PipelineState g_pipelineState;
@@ -269,7 +269,7 @@ static std::unique_ptr<RenderCommandSemaphore> g_acquireSemaphores[NUM_FRAMES];
 static std::vector<std::unique_ptr<RenderCommandSemaphore>> g_renderSemaphores;
 static uint32_t g_backBufferIndex;
 static std::unique_ptr<GuestSurface> g_backBufferHolder;
-static GuestSurface* g_backBuffer;
+GuestSurface* g_backBuffer;
 
 static std::unique_ptr<RenderTexture> g_intermediaryBackBufferTexture;
 static uint32_t g_intermediaryBackBufferTextureWidth;
@@ -2984,22 +2984,6 @@ static void ProcRenderCommand(const RenderCommands::BeginCommandList& cmd)
     BeginCommandList();
 }
 
-static GuestSurface* GetBackBuffer()
-{
-    if (g_backBuffer)
-        g_backBuffer->AddRef();
-
-    return g_backBuffer;
-}
-
-static GuestSurface* GetDepthStencil()
-{
-    if (g_depthStencil)
-        g_depthStencil->AddRef();
-
-    return g_depthStencil;
-}
-
 RenderSampleCounts GetRenderSampleCount()
 {
     switch (Config::AntiAliasing)
@@ -4106,7 +4090,3 @@ void VideoConfigValueChangedCallback(const IConfigDef* config)
     if (shouldRecompile)
         EnqueuePipelineRecompilation();
 }
-
-GUEST_FUNCTION_HOOK(sub_825586B0, Video::Present);
-GUEST_FUNCTION_HOOK(sub_82543B58, GetBackBuffer);
-GUEST_FUNCTION_HOOK(sub_82543BA0, GetDepthStencil);
