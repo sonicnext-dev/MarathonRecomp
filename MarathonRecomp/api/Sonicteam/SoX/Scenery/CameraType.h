@@ -2,11 +2,12 @@
 
 namespace Sonicteam::SoX::Scenery
 {
-    enum CameraType
+    enum CameraType : uint32_t
     {
         CameraType_Main,
         CameraType_MainXp,
         CameraType_MainSky,
+        CameraType_MainPsi,
         CameraType_MainOC,
         CameraType_MainGlare,
         CameraType_MainAfterPP,

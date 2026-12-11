@@ -1,8 +1,11 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <boost/shared_ptr.hpp>
 #include <Sonicteam/SoX/Engine/Doc.h>
 #include <Sonicteam/SoX/Engine/DocMode.h>
+#include <Sonicteam/SoX/Scenery/Camera.h>
+#include <Sonicteam/SoX/Scenery/CameraType.h>
 #include <Sonicteam/DocState.h>
 #include <Sonicteam/StateMainMode.h>
 #include <Sonicteam/TextBook.h>
@@ -14,7 +17,9 @@ namespace Sonicteam
     public:
         struct Vftable : public Doc::Vftable
         {
-            MARATHON_INSERT_PADDING(0x48);
+            MARATHON_INSERT_PADDING(0x08);
+            be<uint32_t> fpGetCamera;
+            MARATHON_INSERT_PADDING(0x3C);
             be<uint32_t> fpSetDocState;
             MARATHON_INSERT_PADDING(0x0C);
             be<uint32_t> fpGetTextBookContext;
@@ -27,6 +32,15 @@ namespace Sonicteam
             MARATHON_INSERT_PADDING(0x4C);
             be<uint32_t> fpStartMainMode;
         };
+
+        boost::shared_ptr<SoX::Scenery::Camera> GetCamera(const std::underlying_type_t<SoX::Scenery::CameraType> in_type, const uint32_t in_screenIndex)
+        {
+            auto result = guest_stack_var<boost::shared_ptr<SoX::Scenery::Camera>>();
+
+            GuestToHostFunction<void*>(static_cast<Vftable*>(m_pVftable.get())->fpGetCamera, result.get(), this, in_type, in_screenIndex);
+
+            return *result;
+        }
 
         DocMarathon* SetDocState(DocState* in_pDocState)
         {
@@ -59,6 +73,7 @@ namespace Sonicteam
         }
     };
 
+    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetCamera, 0x14);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetDocState, 0x54);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetTextBookContext, 0x64);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetPause, 0x94);
