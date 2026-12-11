@@ -30,7 +30,7 @@ namespace Sonicteam
 
                 result.push_back(pStageMap->m_Name.c_str());
 
-                pStageMap = pStageMap->GetParent<Sonicteam::StageMap>();
+                pStageMap = pStageMap->GetParentComponent<Sonicteam::StageMap>();
             }
 
             std::reverse(result.begin(), result.end());

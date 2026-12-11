@@ -14,7 +14,7 @@ static class MainMenuCameraUpdateEvent : public ContextHookEvent<Sonicteam::Main
 public:
     void Update(Sonicteam::MainMenuTask* pThis, float deltaTime) override
     {
-        auto pMainMode = pThis->GetParent<Sonicteam::MainMode>();
+        auto pMainMode = pThis->GetParentTask<Sonicteam::MainMode>();
 
         if (!pMainMode)
             return;

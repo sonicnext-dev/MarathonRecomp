@@ -40,7 +40,7 @@ PPC_FUNC(sub_824D7340)
     if (App::s_isLoading)
     {
         for (auto& event : LoadingPatches::Events)
-            event->Update(pHUDLoading->GetParent<Sonicteam::LoadingTask>(), ctx.f1.f64);
+            event->Update(pHUDLoading->GetParentTask<Sonicteam::LoadingTask>(), ctx.f1.f64);
     }
 
     __imp__sub_824D7340(ctx, base);
