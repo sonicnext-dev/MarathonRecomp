@@ -24,12 +24,12 @@ namespace Sonicteam::SoX::Audio
         template <typename T = Player>
         T* GetPlayer()
         {
-            return (T*)m_pPlayer.get();
+            return static_cast<T*>(m_pPlayer.get());
         }
 
-        void SetPause(bool isPaused)
+        void SetPause(bool in_isPaused)
         {
-            GuestToHostFunction<int>(static_cast<Vftable*>(m_pVftable.get())->fpSetPause, this, isPaused);
+            GuestToHostFunction<int>(static_cast<Vftable*>(m_pVftable.get())->fpSetPause, this, in_isPaused);
         }
     };
 

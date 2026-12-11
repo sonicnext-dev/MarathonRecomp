@@ -14,7 +14,7 @@ namespace Sonicteam::SoX::Engine
     public:
         struct Vftable
         {
-            be<uint32_t> fpDestroy;
+            be<uint32_t> fpDtor;
             be<uint32_t> fpFunc04;
         };
 

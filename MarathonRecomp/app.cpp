@@ -221,19 +221,19 @@ PPC_FUNC(sub_825EA610)
 }
 
 #if _DEBUG
-// Sonicteam::SpanverseHeap::Alloc
+// SpkHeapAlloc
 PPC_FUNC_IMPL(__imp__sub_825E7918);
 PPC_FUNC(sub_825E7918)
 {
-    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
+    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
     __imp__sub_825E7918(ctx, base);
 }
 
-// Sonicteam::SpanverseHeap::Free
+// SpkHeapFree
 PPC_FUNC_IMPL(__imp__sub_825E7958);
 PPC_FUNC(sub_825E7958)
 {
-    os::logger::Log(fmt::format("Freed {:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
+    os::logger::Log(fmt::format("Freed 0x{:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
     __imp__sub_825E7958(ctx, base);
 }
 #endif
