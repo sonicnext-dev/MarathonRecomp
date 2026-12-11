@@ -7,7 +7,9 @@
 #include <Sonicteam/SoX/Audio/ObjectManager.h>
 #include <Sonicteam/SoX/Audio/Player.h>
 #include <Sonicteam/SoX/Engine/Doc.h>
+#include <Sonicteam/SoX/Graphics/FrameSynchronizer.h>
 #include <Sonicteam/SoX/Input/Manager.h>
+#include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/LinkNode.h>
 #include <Sonicteam/SoX/Thread.h>
@@ -17,6 +19,7 @@
 #include <Sonicteam/PostprocessController.h>
 #include <Sonicteam/RaderMapManager.h>
 #include <Sonicteam/RenderTargetContainer.h>
+#include <Sonicteam/SceneCollection.h>
 #include <Sonicteam/SceneParamManager.h>
 #include <Sonicteam/SFXAgent.h>
 #include <Sonicteam/sonicXmaPlayer.h>
@@ -60,7 +63,9 @@ namespace Sonicteam
         xpointer<DocState> m_pDocState;
         xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
         xpointer<SceneParamManager> m_pSceneParamManager;
-        MARATHON_INSERT_PADDING(0x34);
+        MARATHON_INSERT_PADDING(0x08);
+        SceneCollection<SoX::Scenery::Camera> m_Cameras;
+        SoX::Graphics::FrameSynchronizer m_FrameSynchronizer;
         stdx::vector<boost::shared_ptr<SoX::Input::Manager>> m_InputManagers;
         MARATHON_INSERT_PADDING(0x1C);
         boost::shared_ptr<SoX::Audio::Player> m_spAudioPlayer;
@@ -110,6 +115,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pDocState, 0x5C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pMyGraphicsDevice, 0x60);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pSceneParamManager, 0x64);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_Cameras, 0x70);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_FrameSynchronizer, 0x80);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_InputManagers, 0x9C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spAudioPlayer, 0xC8);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_VFrame, 0xD0);
