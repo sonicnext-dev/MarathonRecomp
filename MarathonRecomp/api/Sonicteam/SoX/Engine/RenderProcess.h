@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/LinkedList.h>
 
 namespace Sonicteam::SoX::Engine
 {
@@ -27,7 +27,7 @@ namespace Sonicteam::SoX::Engine
         be<float> m_Field18;
         MARATHON_INSERT_PADDING(4);
         xpointer<RenderScheduler> m_pRenderScheduler;
-        LinkNode<RenderProcessListener> m_Listeners;
+        LinkedList<RenderProcessListener> m_Listeners;
     };
 
     MARATHON_ASSERT_OFFSETOF(RenderProcess, m_Flag1, 0x04);

@@ -2322,7 +2322,7 @@ static std::vector<std::pair<stdx::string, boost::shared_ptr<Sonicteam::SoX::Eng
 
 static bool CacheRenderProcess(Sonicteam::SoX::Engine::RenderScheduler* pRenderScheduler, const char* pName)
 {
-    for (auto& rRenderProcess : pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pRenderScheduler->m_RenderProcesses)
     {
         if (rRenderProcess.first != pName)
             continue;
@@ -2348,15 +2348,13 @@ static bool FindRenderProcess(lua50::lua_State* L, const char* pName)
         return false;
 
     // Cache hit, push cached render process to scheduler.
-    pCallbackData->pRenderScheduler->m_lRenderProcesses.push_back(*it);
+    pCallbackData->pRenderScheduler->m_RenderProcesses.push_back(*it);
 
     // Remove cached render process.
     g_renderProcessCache.erase(it);
 
     return true;
 }
-
-using RenderProcessListenerList = Sonicteam::SoX::LinkNode<Sonicteam::SoX::Engine::RenderProcessListener>;
 
 // RenderGE1Particle callback
 PPC_FUNC_IMPL(__imp__sub_8260AAB0);
@@ -2761,14 +2759,14 @@ bool Video::Resize(uint32_t width, uint32_t height)
     pRenderTargetContainer->m_PostEffectTextures.clear();
 
     Sonicteam::HUDRaderMap* pHUDRaderMap{};
-    Sonicteam::Enemy::FigureFirstMefiress* pFirstMefiress{};
+    Sonicteam::Enemy::FigureFirstMefiress* pFigureFirstMefiress{};
 
     const auto pGame = pApp->GetGame();
     auto& rTextureResources = pResourceManager->m_Resources[pTextureMgr->m_ID];
 
     if (pGame && rTextureResources.find("radermap") != rTextureResources.end())
     {
-        if (const auto pPopupScreenTask = pGame->m_rPopupScreenTask.m_pRef)
+        if (const auto pPopupScreenTask = pGame->m_rPopupScreenTask.m_pOwner)
         {
             pHUDRaderMap = pPopupScreenTask->GetHUDPopupScreen<Sonicteam::HUDRaderMap>();
 
@@ -2778,19 +2776,19 @@ bool Video::Resize(uint32_t width, uint32_t height)
         }
     }
 
-    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
     {
-        for (auto& rNode : rRenderProcess.second.get()->m_Listeners)
+        for (auto& rNode : rRenderProcess.second->m_Listeners)
         {
-            const auto pListener = static_cast<Sonicteam::Enemy::FigureFirstMefiress::MyRenderProcessListener*>(rNode.m_pData.get());
-
+            const auto pListener = static_cast<Sonicteam::Enemy::FigureFirstMefiress::MyRenderProcessListener*>(&rNode);
+    
             if (pListener->m_pVftable.ptr == 0x820226C0) // MyRenderProcessListener::`vftable'
-                pFirstMefiress = pListener->m_pFigure.get();
+                pFigureFirstMefiress = pListener->m_pFigure;
         }
     }
 
-    if (pFirstMefiress)
-        pFirstMefiress->m_spUserTexture.reset();
+    if (pFigureFirstMefiress)
+        pFigureFirstMefiress->m_spUserTexture.reset();
 
     const auto sfxMatrices1 = pDoc->m_pSFXAgent->m_aSFXMatrices1;
     const auto sfxMatrices2 = pDoc->m_pSFXAgent->m_aSFXMatrices2;
@@ -2802,20 +2800,22 @@ bool Video::Resize(uint32_t width, uint32_t height)
     CacheRenderProcess(pDoc->m_pRenderScheduler, "Postprocess");
     CacheRenderProcess(pDoc->m_pRenderScheduler, "Spanverse");
 
+    using RenderProcessListenerList = Sonicteam::SoX::LinkedList<Sonicteam::SoX::Engine::RenderProcessListener>;
+
     std::vector<std::pair<std::string, RenderProcessListenerList*>> detachedListeners{};
 
-    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
     {
         auto& rListeners = rRenderProcess.second.get()->m_Listeners;
 
-        if (rListeners.empty())
+        if (rListeners.Empty())
             continue;
 
         const auto pDetached = static_cast<RenderProcessListenerList*>(g_memory.AllocPhysical(sizeof(RenderProcessListenerList)));
         pDetached->m_pPrev = pDetached;
         pDetached->m_pNext = pDetached;
 
-        pDetached->splice_front(rListeners);
+        pDetached->SpliceFront(rListeners);
         detachedListeners.emplace_back(rRenderProcess.first.c_str(), pDetached);
     }
 
@@ -2831,17 +2831,18 @@ bool Video::Resize(uint32_t width, uint32_t height)
     // Reattach listeners to the render processes recreated by the Lua script reload.
     for (auto& [name, pDetached] : detachedListeners)
     {
-        for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+        for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
         {
             if (rRenderProcess.first != name.c_str())
                 continue;
 
-            rRenderProcess.second.get()->m_Listeners.splice_front(*pDetached);
+            rRenderProcess.second.get()->m_Listeners.SpliceFront(*pDetached);
+
             break;
         }
 
         // Listeners whose render process wasn't recreated are left unlinked.
-        pDetached->clear();
+        pDetached->Clear();
         g_memory.FreePhysical(pDetached);
     }
 
@@ -2867,10 +2868,10 @@ bool Video::Resize(uint32_t width, uint32_t height)
         setTexture("radermap_mask", &pHUDRaderMap->m_pMaskTexture);
     }
 
-    if (pFirstMefiress)
+    if (pFigureFirstMefiress)
     {
         if (auto it = rTextureResources.find("user0"); it != rTextureResources.end())
-            pFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
+            pFigureFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
     }
 
     return true;

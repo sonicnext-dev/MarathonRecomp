@@ -19,6 +19,10 @@ namespace Sonicteam::SoX::Engine
         };
 
         xpointer<Vftable> m_pVftable;
-        stdx::list<std::pair<stdx::string, boost::shared_ptr<RenderProcess>>> m_lRenderProcesses;
+        stdx::list<std::pair<stdx::string, boost::shared_ptr<RenderProcess>>> m_RenderProcesses;
     };
+
+    MARATHON_ASSERT_OFFSETOF(RenderScheduler, m_pVftable, 0x00);
+    MARATHON_ASSERT_OFFSETOF(RenderScheduler, m_RenderProcesses, 0x04);
+    MARATHON_ASSERT_SIZEOF(RenderScheduler, 0x10);
 }

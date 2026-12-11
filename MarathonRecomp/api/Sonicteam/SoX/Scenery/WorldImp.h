@@ -12,8 +12,8 @@
 #include <Sonicteam/SoX/Scenery/VoxelSpace.h>
 #include <Sonicteam/SoX/Scenery/World.h>
 #include <Sonicteam/SoX/Scenery/WorldPipeLineNormal.h>
-#include <Sonicteam/SoX/LinkNeighbor.h>
-#include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/LinkedList.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <stdx/deque.h>
 #include <stdx/string.h>
 
@@ -26,23 +26,23 @@ namespace Sonicteam::SoX::Scenery
         stdx::string m_Name;
         MARATHON_INSERT_PADDING(0x04);
         be<uint32_t> m_FrameCount;
-        LinkNode<Camera> m_LinkedCameras;
-        LinkNode<void> m_Field60;
-        LinkNode<Drawable> m_LinkedDrawables;
-        LinkNode<void> m_Field78;
-        LinkNode<void> m_Field84;
-        LinkNode<TerrainNode> m_LinkedTerrainNodes;
-        LinkNode<void> m_Field9C;
-        xpointer<WorldPipeLineNormal> m_pWorldPipeLine;
-        xpointer<TerrainPipeLineNormal> m_pTerrainPipeLine;
-        xpointer<VoxelSpace> m_pVoxelSpace;
+        LinkedList<Camera> m_Cameras;
+        LinkedList<void> m_Field60;
+        LinkedList<Drawable> m_Drawables;
+        LinkedList<void> m_Field78;
+        LinkedList<void> m_Field84;
+        LinkedList<TerrainNode> m_TerrainNodes;
+        LinkedList<void> m_Field9C;
+        SoX::RefSharedPointer<WorldPipeLineNormal> m_spWorldPipeLine;
+        SoX::RefSharedPointer<TerrainPipeLineNormal> m_spTerrainPipeLine;
+        SoX::RefSharedPointer<VoxelSpace> m_spVoxelSpace;
         be<uint32_t> m_FieldB4;
         be<uint32_t> m_FieldB8;
-        stdx::deque<be<uint32_t>> m_FieldBC;                // Contains drawable IDs.
+        stdx::deque<be<uint32_t>> m_FieldBC;                         // Contains drawable IDs.
         MARATHON_INSERT_PADDING(0x3C);
-        stdx::vector<xpointer<Drawable>> m_Drawables;       // Capacity: 0x1000
-        stdx::vector<xpointer<TerrainNode>> m_TerrainNodes; // Capacity: 0x1000
-        stdx::vector<uint8_t> m_Field12C;                   // Capacity: 0x1000
+        stdx::vector<SoX::RefSharedPointer<Drawable>> m_Field10C;    // Capacity: 0x1000
+        stdx::vector<SoX::RefSharedPointer<TerrainNode>> m_Field11C; // Capacity: 0x1000
+        stdx::vector<uint8_t> m_Field12C;                            // Capacity: 0x1000
         be<uint32_t> m_DrawableCount;
         MARATHON_INSERT_PADDING(0x04);
         be<uint32_t> m_TerrainNodeCount;
@@ -53,21 +53,21 @@ namespace Sonicteam::SoX::Scenery
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_AABB, 0x10);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Name, 0x30);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_FrameCount, 0x50);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_LinkedCameras, 0x54);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_Cameras, 0x54);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field60, 0x60);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_LinkedDrawables, 0x6C);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_Drawables, 0x6C);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field78, 0x78);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field84, 0x84);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_LinkedTerrainNodes, 0x90);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_TerrainNodes, 0x90);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field9C, 0x9C);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_pWorldPipeLine, 0xA8);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_pTerrainPipeLine, 0xAC);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_pVoxelSpace, 0xB0);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_spWorldPipeLine, 0xA8);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_spTerrainPipeLine, 0xAC);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_spVoxelSpace, 0xB0);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_FieldB4, 0xB4);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_FieldB8, 0xB8);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_FieldBC, 0xBC);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_Drawables, 0x10C);
-    MARATHON_ASSERT_OFFSETOF(WorldImp, m_TerrainNodes, 0x11C);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field10C, 0x10C);
+    MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field11C, 0x11C);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_Field12C, 0x12C);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_DrawableCount, 0x13C);
     MARATHON_ASSERT_OFFSETOF(WorldImp, m_TerrainNodeCount, 0x144);

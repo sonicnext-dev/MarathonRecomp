@@ -496,7 +496,7 @@ PPC_FUNC(sub_8218EEB8)
 
     // do you think god stays in heaven,
     // because he, too, lives in fear of what he's created?
-    const auto pPlayer = pSnipeCamera->m_rPlayer.m_Node.m_pData->m_pRef;
+    const auto pPlayer = pSnipeCamera->m_rPlayer.m_Node.m_pOwner->m_pOwner;
 
     float x{}, y{};
     GetRelativeMouseForPlayer(pPlayer->GetPlayerIndex(), &x, &y);

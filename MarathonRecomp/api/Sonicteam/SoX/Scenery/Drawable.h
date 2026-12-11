@@ -5,7 +5,9 @@
 #include <Sonicteam/SoX/Scenery/AABB.h>
 #include <Sonicteam/SoX/Scenery/CameraEventCallback.h>
 #include <Sonicteam/SoX/Scenery/World.h>
+#include <Sonicteam/SoX/LinkNode.h>
 #include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::SoX::Scenery
 {
@@ -15,10 +17,9 @@ namespace Sonicteam::SoX::Scenery
         class frameObserver : public Graphics::FrameObserver
         {
         public:
-            xpointer<Drawable> m_pDrawable;
-            MARATHON_INSERT_PADDING(0x08);
+            SoX::RefSharedPointer<Drawable> m_spDrawable;
             AABB m_AABB;
-            MARATHON_INSERT_PADDING(0x10);
+            LinkNode<Drawable> m_DrawableSiblings;
         };
 
         xpointer<World> m_pWorld;
@@ -28,6 +29,11 @@ namespace Sonicteam::SoX::Scenery
         be<uint32_t> m_FrameCount;
         frameObserver m_FrameObserver;
     };
+
+    MARATHON_ASSERT_OFFSETOF(Drawable::frameObserver, m_spDrawable, 0x14);
+    MARATHON_ASSERT_OFFSETOF(Drawable::frameObserver, m_AABB, 0x20);
+    MARATHON_ASSERT_OFFSETOF(Drawable::frameObserver, m_DrawableSiblings, 0x40);
+    MARATHON_ASSERT_SIZEOF(Drawable::frameObserver, 0x50);
 
     MARATHON_ASSERT_OFFSETOF(Drawable, m_pWorld, 0x0C);
     MARATHON_ASSERT_OFFSETOF(Drawable, m_ID, 0x10);

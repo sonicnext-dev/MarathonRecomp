@@ -16,9 +16,9 @@ namespace Sonicteam::SoX::Engine
         };
 
         xpointer<Vftable> m_pVftable;
-        LinkNode<RenderProcessListener> m_Node; // The end is never the end...
+        LinkNode<RenderProcessListener> m_Siblings;
     };
 
-    MARATHON_ASSERT_OFFSETOF(RenderProcessListener, m_Node, 0x04);
+    MARATHON_ASSERT_OFFSETOF(RenderProcessListener, m_Siblings, 0x04);
     MARATHON_ASSERT_SIZEOF(RenderProcessListener, 0x10);
 }

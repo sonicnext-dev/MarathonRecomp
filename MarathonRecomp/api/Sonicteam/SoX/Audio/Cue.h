@@ -17,7 +17,7 @@ namespace Sonicteam::SoX::Audio
         };
 
         MARATHON_INSERT_PADDING(0x0C);
-        LinkNode<Cue> m_Field14;
+        LinkNode<Cue> m_Siblings;
         MARATHON_INSERT_PADDING(8);
         xpointer<Player> m_pPlayer;
 
@@ -33,7 +33,7 @@ namespace Sonicteam::SoX::Audio
         }
     };
 
-    MARATHON_ASSERT_OFFSETOF(Cue, m_Field14, 0x14);
+    MARATHON_ASSERT_OFFSETOF(Cue, m_Siblings, 0x14);
     MARATHON_ASSERT_OFFSETOF(Cue, m_pPlayer, 0x28);
     MARATHON_ASSERT_SIZEOF(Cue, 0x2C);
 }
