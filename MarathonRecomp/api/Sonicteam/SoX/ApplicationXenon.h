@@ -25,14 +25,14 @@ namespace Sonicteam::SoX
         };
 
         MARATHON_INSERT_PADDING(0x04);
-        be<uint64_t> m_FirstTimeBase;
+        be<uint64_t> m_FirstPerformanceCount;
         be<uint64_t> m_FirstPerformanceFrequency;
         be<uint32_t> m_DeviceState;
         xpointer<void> m_pDevice;
         DeviceInfo m_DeviceInfo;
-        be<uint64_t> m_DeltaTimePost; // TODO: check if these are in the correct order.
-        be<uint64_t> m_DeltaTimePre;  // TODO: check if these are in the correct order.
-        bool m_IsInitBuffers;
+        be<uint64_t> m_DeltaTimePre;
+        be<uint64_t> m_DeltaTimePost;
+        bool m_InitializedBuffers;
         MARATHON_INSERT_PADDING(0x07);
         xpointer<void> m_pFrontBufferTexture;
         xpointer<void> m_pBackBufferSurface;
@@ -59,14 +59,14 @@ namespace Sonicteam::SoX
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon::DeviceInfo, PresentParameters, 0x3C);
     MARATHON_ASSERT_SIZEOF(ApplicationXenon::DeviceInfo, 0xB8);
 
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_FirstTimeBase, 0x10);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_FirstPerformanceCount, 0x10);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_FirstPerformanceFrequency, 0x18);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeviceState, 0x20);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pDevice, 0x24);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeviceInfo, 0x28);
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePost, 0xE0);
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePre, 0xE8);
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_IsInitBuffers, 0xF0);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePre, 0xE0);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePost, 0xE8);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_InitializedBuffers, 0xF0);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pFrontBufferTexture, 0xF8);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pBackBufferSurface, 0xFC);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pDepthStencilSurface, 0x100);

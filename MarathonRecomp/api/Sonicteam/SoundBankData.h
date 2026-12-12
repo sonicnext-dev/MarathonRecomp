@@ -8,7 +8,7 @@ namespace Sonicteam
     class SoundBankData : public SoX::RefCountObject
     {
     public:
-        struct Vftable : public SoX::RefCountObject::Vftable
+        struct Vftable : SoX::RefCountObject::Vftable
         {
             be<uint32_t> fpGetSoundID;
             be<uint32_t> fpGetName;
@@ -36,7 +36,7 @@ namespace Sonicteam
 
         xpointer<const char> m_pName;
         xpointer<Sound> m_pSounds;
-        MARATHON_INSERT_PADDING(0x04);
+        xpointer<be<uint32_t>> m_pSoundIDs;
         xpointer<xpointer<const char>> m_pPaths;
 
         uint32_t GetSoundID(const char* in_pName)
@@ -72,6 +72,7 @@ namespace Sonicteam
 
     MARATHON_ASSERT_OFFSETOF(SoundBankData, m_pName, 0x08);
     MARATHON_ASSERT_OFFSETOF(SoundBankData, m_pSounds, 0x0C);
+    MARATHON_ASSERT_OFFSETOF(SoundBankData, m_pSoundIDs, 0x10);
     MARATHON_ASSERT_OFFSETOF(SoundBankData, m_pPaths, 0x14);
     MARATHON_ASSERT_SIZEOF(SoundBankData, 0x18);
 }

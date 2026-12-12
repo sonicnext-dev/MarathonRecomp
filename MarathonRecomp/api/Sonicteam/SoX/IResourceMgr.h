@@ -5,6 +5,8 @@
 #include <Sonicteam/SoX/ResourceManager.h>
 #include <stdx/string.h>
 
+#undef FindResource
+
 namespace Sonicteam::SoX
 {
     // Different for each implementation.
@@ -53,7 +55,7 @@ namespace Sonicteam::SoX
         }
 
         template <typename T = IResource>
-        T* GetResource(const char* in_pName)
+        T* FindResource(const char* in_pName)
         {
             if (!m_IsInitialized)
                 return nullptr;
