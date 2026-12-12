@@ -21,7 +21,6 @@ namespace Sonicteam::Prop
         be<float> m_Field40;
         SoX::Math::Vector m_Field50;
         SoX::Math::Vector m_Field60;
-        be<float> m_Field70;
     };
 
     MARATHON_ASSERT_OFFSETOF(ActivationObject, m_Field08, 0x08);
@@ -32,6 +31,5 @@ namespace Sonicteam::Prop
     MARATHON_ASSERT_OFFSETOF(ActivationObject, m_Field40, 0x40);
     MARATHON_ASSERT_OFFSETOF(ActivationObject, m_Field50, 0x50);
     MARATHON_ASSERT_OFFSETOF(ActivationObject, m_Field60, 0x60);
-    MARATHON_ASSERT_OFFSETOF(ActivationObject, m_Field70, 0x70);
-    MARATHON_ASSERT_SIZEOF(ActivationObject, 0x74);
+    MARATHON_ASSERT_SIZEOF(ActivationObject, 0x70);
 }

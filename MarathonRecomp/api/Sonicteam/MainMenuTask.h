@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Engine/Task.h>
+#include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/Player/Object.h>
 #include <Sonicteam/Actor.h>
@@ -62,7 +63,7 @@ namespace Sonicteam
         be<uint32_t> m_PressedButtons;
         MARATHON_INSERT_PADDING(0x18);
         xpointer<Actor> m_Field298;
-        xpointer<Player::Object> m_apSelectCharacters[9];
+        SoX::Array<xpointer<Player::Object>, 9> m_SelectCharacters;
         MARATHON_INSERT_PADDING(0x38);
     };
 
@@ -79,6 +80,6 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(MainMenuTask, m_IsChangingState, 0x270);
     MARATHON_ASSERT_OFFSETOF(MainMenuTask, m_PressedButtons, 0x27C);
     MARATHON_ASSERT_OFFSETOF(MainMenuTask, m_Field298, 0x298);
-    MARATHON_ASSERT_OFFSETOF(MainMenuTask, m_apSelectCharacters, 0x29C);
+    MARATHON_ASSERT_OFFSETOF(MainMenuTask, m_SelectCharacters, 0x29C);
     MARATHON_ASSERT_SIZEOF(MainMenuTask, 0x2F8);
 }

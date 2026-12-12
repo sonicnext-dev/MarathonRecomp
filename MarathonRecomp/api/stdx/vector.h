@@ -1,9 +1,9 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <stdx/yvals.h>
 #include <stdx/xmemory.h>
 #include <stdx/xutility.h>
+#include <stdx/yvals.h>
 
 #include <algorithm>
 #include <utility>

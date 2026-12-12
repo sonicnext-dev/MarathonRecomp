@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Cal/CCalXmvPlayer.h>
 #include <Sonicteam/SoX/Graphics/Technique.h>
+#include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefCountObject.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyGraphicsDevice.h>
@@ -27,7 +28,7 @@ namespace Sonicteam
         xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
         xpointer<CCalXmvPlayer> m_pXmvPlayer;
         MARATHON_INSERT_PADDING(0x0C);
-        xpointer<MyTexture> m_TexturesYUV[4 * 3];
+        SoX::Array<SoX::RefSharedPointer<MyTexture>, 4 * 3> m_TexturesYUV;
         MARATHON_INSERT_PADDING(0x08);
         be<uint32_t> m_Width;
         be<uint32_t> m_Height;

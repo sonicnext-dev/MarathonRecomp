@@ -15,7 +15,7 @@ namespace Sonicteam::SoX::Graphics
         xpointer<void> m_pVftable;
         LinkedList<Frame> m_Frames;
         xpointer<LinkNode<Frame>> m_Field10;
-        SoX::MoveArray<be<uint32_t>> m_Field14;
+        MoveArray<be<uint32_t>> m_Field14;
     };
 
     MARATHON_ASSERT_OFFSETOF(FrameSynchronizer, m_pVftable, 0x00);
