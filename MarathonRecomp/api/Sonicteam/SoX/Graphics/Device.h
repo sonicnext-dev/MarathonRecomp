@@ -37,7 +37,8 @@ namespace Sonicteam::SoX::Graphics
         be<uint32_t> m_HeightB;
         MARATHON_INSERT_PADDING(0x1C);
         RefSharedPointer<FrameBufferObject> m_spFrameBufferObject;
-        MARATHON_INSERT_PADDING(0x0C);
+        uint8_t m_FieldC4;
+        MARATHON_INSERT_PADDING(0x08);
 
         void DrawText(const char* in_pText, const uint32_t in_x, const uint32_t in_y, const ARGB8* in_pColor = nullptr)
         {
@@ -66,5 +67,6 @@ namespace Sonicteam::SoX::Graphics
     MARATHON_ASSERT_OFFSETOF(Device, m_WidthB, 0x9C);
     MARATHON_ASSERT_OFFSETOF(Device, m_HeightB, 0xA0);
     MARATHON_ASSERT_OFFSETOF(Device, m_spFrameBufferObject, 0xC0);
+    MARATHON_ASSERT_OFFSETOF(Device, m_FieldC4, 0xC4);
     MARATHON_ASSERT_SIZEOF(Device, 0xD0);
 }

@@ -9,7 +9,7 @@ namespace Sonicteam::SoX::Graphics
     public:
         struct Vftable
         {
-            MARATHON_INSERT_PADDING(4);
+            MARATHON_INSERT_PADDING(0x04);
             be<uint32_t> fpComputeProjectionMatrix;
         };
 

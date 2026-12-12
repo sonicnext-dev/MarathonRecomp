@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::Prop
 {
@@ -10,9 +11,9 @@ namespace Sonicteam::Prop
     class SceneObject : public SoX::RefCountObject
     {
     public:
-        xpointer<Scene> m_pScene;
+        SoX::RefSharedPointer<Scene> m_spScene;
     };
 
-    MARATHON_ASSERT_OFFSETOF(SceneObject, m_pScene, 0x08);
+    MARATHON_ASSERT_OFFSETOF(SceneObject, m_spScene, 0x08);
     MARATHON_ASSERT_SIZEOF(SceneObject, 0x0C);
 }

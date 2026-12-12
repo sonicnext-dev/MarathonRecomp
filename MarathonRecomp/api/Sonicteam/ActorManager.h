@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/Actor.h>
 
 namespace Sonicteam
@@ -8,8 +9,8 @@ namespace Sonicteam
     class ActorManager
     {
     public:
-		be<uint32_t> m_ActorIDs[0xFFFF];
-		xpointer<Actor> m_Actors[0xFFFF];
+		SoX::Array<be<uint32_t>, 0xFFFF> m_ActorIDs;
+		SoX::Array<xpointer<Actor>, 0xFFFF> m_Actors;
 		be<uint32_t> m_LastActorID;
 		be<uint32_t> m_LastActorIndex;
         MARATHON_INSERT_PADDING(0x04);

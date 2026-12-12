@@ -23,7 +23,7 @@ namespace HID
             if (!pHUDStageTitle)
                 return character;
 
-            const auto& rCsdOverlay = pHUDStageTitle->m_pCsdOverlay;
+            const auto& rCsdOverlay = pHUDStageTitle->m_spCsdOverlay;
 
             if (!rCsdOverlay)
                 return character;
@@ -37,7 +37,7 @@ namespace HID
 
             int resourceType{};
 
-            const auto& rResourceName = rCsdOverlay->m_pCsdResource->m_MgrResourceName;
+            const auto& rResourceName = rCsdOverlay->m_spCsdResource->m_MgrResourceName;
 
             if (rResourceName == "sprite/interlude/tips_x/tips_so_x")
             {

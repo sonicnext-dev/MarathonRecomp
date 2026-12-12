@@ -158,7 +158,7 @@ PPC_FUNC(sub_822740A8)
         return;
 
     const auto pGame = static_cast<Sonicteam::GameImp*>(pMyReflectionArea->m_spGame.get());
-    const auto pConvexShape = static_cast<Sonicteam::SoX::Physics::Havok::ConvexShapeHavok*>(pMyReflectionArea->m_pConvexShape.get());
+    const auto pConvexShape = static_cast<Sonicteam::SoX::Physics::Havok::ConvexShapeHavok*>(pMyReflectionArea->m_spConvexShape.Get());
 
     for (const auto& rActorId : pGame->m_PlayerActorIDs)
     {
@@ -240,10 +240,10 @@ void WorldIntersectionCSM_SetCameraAspectRatio(PPCRegister& r4)
     const auto pApp = App::s_pApp;
 
     // Just in case.
-    if (!pApp || !pApp->m_pDoc || !pApp->m_pDoc->m_pGameRuleContext)
+    if (!pApp || !pApp->m_pDoc || !pApp->m_pDoc->m_spGameRuleContext)
         return;
 
-    if (pApp->m_pDoc->m_pGameRuleContext->m_PlayerCount <= 1)
+    if (pApp->m_pDoc->m_spGameRuleContext->m_PlayerCount <= 1)
         return;
 
     const auto pGame = pApp->GetGame();
@@ -339,7 +339,7 @@ void ResolveMsaaFrameBuffers(PPCRegister& r31, PPCRegister& r8)
 
 bool CopyResolvedMsaaFrameBuffer(PPCRegister& r27)
 {
-    const auto pFrameBufferObjectXenon = *reinterpret_cast<xpointer<Sonicteam::SoX::Graphics::Xenon::FrameBufferObjectXenon>*>(g_memory.Translate(r27.u32));
+    const auto pFrameBufferObjectXenon = *reinterpret_cast<Sonicteam::SoX::RefSharedPointer<Sonicteam::SoX::Graphics::Xenon::FrameBufferObjectXenon>*>(g_memory.Translate(r27.u32));
 
     // Ensure an MSAA framebuffer's resolved output is copied.
     return pFrameBufferObjectXenon->m_MSAALevel != 0;

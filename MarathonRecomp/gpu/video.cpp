@@ -2322,7 +2322,7 @@ static std::vector<std::pair<stdx::string, boost::shared_ptr<Sonicteam::SoX::Eng
 
 static bool CacheRenderProcess(Sonicteam::SoX::Engine::RenderScheduler* pRenderScheduler, const char* pName)
 {
-    for (auto& rRenderProcess : pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pRenderScheduler->m_RenderProcesses)
     {
         if (rRenderProcess.first != pName)
             continue;
@@ -2348,15 +2348,13 @@ static bool FindRenderProcess(lua50::lua_State* L, const char* pName)
         return false;
 
     // Cache hit, push cached render process to scheduler.
-    pCallbackData->pRenderScheduler->m_lRenderProcesses.push_back(*it);
+    pCallbackData->pRenderScheduler->m_RenderProcesses.push_back(*it);
 
     // Remove cached render process.
     g_renderProcessCache.erase(it);
 
     return true;
 }
-
-using RenderProcessListenerList = Sonicteam::SoX::LinkNode<Sonicteam::SoX::Engine::RenderProcessListener>;
 
 // RenderGE1Particle callback
 PPC_FUNC_IMPL(__imp__sub_8260AAB0);
@@ -2550,7 +2548,7 @@ bool Video::RestoreCachedRenderTarget(std::string_view name, const RenderTargetT
         in_rRenderTargets.insert(std::make_pair(stdx::string(name.data()), pRenderTarget->second));
 
         // This is now owned by RenderTargetContainer.
-        pRenderTarget->second.reset();
+        pRenderTarget->second.Reset();
 
         return true;
     };
@@ -2585,9 +2583,9 @@ bool Video::Resize(uint32_t width, uint32_t height)
         return false;
 
     const auto pRenderTargetContainer = pDoc->m_pRenderTargetContainer.get();
-    const auto pMyGraphicsDevice = pDoc->m_pMyGraphicsDevice.get();
+    const auto pGraphicsDevice = pDoc->m_pGraphicsDevice.get();
 
-    if (!pRenderTargetContainer || !pMyGraphicsDevice)
+    if (!pRenderTargetContainer || !pGraphicsDevice)
         return false;
 
     const auto internalSize = RenderResolution::GetInternalSize();
@@ -2651,9 +2649,9 @@ bool Video::Resize(uint32_t width, uint32_t height)
     rDeviceInfo.pColorTile4x = pApp->m_pColorTile4x;
     rDeviceInfo.pDepthTile4x = pApp->m_pDepthTile4x;
 
-    pMyGraphicsDevice->m_SurfaceParamsA = rDeviceInfo.SurfaceParamsA;
-    pMyGraphicsDevice->m_SurfaceParamsB = rDeviceInfo.SurfaceParamsB;
-    pMyGraphicsDevice->m_SurfaceParamsC = rDeviceInfo.SurfaceParamsC;
+    pGraphicsDevice->m_SurfaceParamsA = rDeviceInfo.SurfaceParamsA;
+    pGraphicsDevice->m_SurfaceParamsB = rDeviceInfo.SurfaceParamsB;
+    pGraphicsDevice->m_SurfaceParamsC = rDeviceInfo.SurfaceParamsC;
 
     const auto setSurface = [&](Sonicteam::SoX::Graphics::Surface* pSurface, GuestSurface* pGuestSurface)
     {
@@ -2663,17 +2661,17 @@ bool Video::Resize(uint32_t width, uint32_t height)
         GuestToHostFunction<void>(sub_82593038, pSurface, pGuestSurface);
     };
 
-    setSurface(pMyGraphicsDevice->m_spBackBufferSurface.get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthStencilSurface.get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile2x.get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile2x.get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile4x.get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile4x.get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
+    setSurface(pGraphicsDevice->m_spBackBufferSurface.Get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
+    setSurface(pGraphicsDevice->m_spDepthStencilSurface.Get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
+    setSurface(pGraphicsDevice->m_spColorTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
+    setSurface(pGraphicsDevice->m_spDepthTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
+    setSurface(pGraphicsDevice->m_spColorTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
+    setSurface(pGraphicsDevice->m_spDepthTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
 
     // Refresh graphics device and configure FBO surfaces.
-    GuestToHostFunction<void>(sub_82637418, pMyGraphicsDevice);
-    GuestToHostFunction<void>(sub_825BAE48, pMyGraphicsDevice->m_spFrameBufferObject.get(), 0, &pMyGraphicsDevice->m_spBackBufferSurface);
-    GuestToHostFunction<void>(sub_825BAEB8, pMyGraphicsDevice->m_spFrameBufferObject.get(), &pMyGraphicsDevice->m_spDepthStencilSurface);
+    GuestToHostFunction<void>(sub_82637418, pGraphicsDevice);
+    GuestToHostFunction<void>(sub_825BAE48, pGraphicsDevice->m_spFrameBufferObject.Get(), 0, &pGraphicsDevice->m_spBackBufferSurface);
+    GuestToHostFunction<void>(sub_825BAEB8, pGraphicsDevice->m_spFrameBufferObject.Get(), &pGraphicsDevice->m_spDepthStencilSurface);
 
     struct FormatConfig
     {
@@ -2687,11 +2685,11 @@ bool Video::Resize(uint32_t width, uint32_t height)
     const auto getSurfaceParams = [&](uint32_t index, uint32_t flags) -> D3DXBSURFACE_PARAMETERS*
     {
         if (pFormatConfigs[index].Usage != 1 || (flags & 1) != 0)
-            return &pMyGraphicsDevice->m_SurfaceParamsB;
+            return &pGraphicsDevice->m_SurfaceParamsB;
 
         return (flags & 2) == 0
-            ? &pMyGraphicsDevice->m_SurfaceParamsA
-            : &pMyGraphicsDevice->m_SurfaceParamsC;
+            ? &pGraphicsDevice->m_SurfaceParamsA
+            : &pGraphicsDevice->m_SurfaceParamsC;
     };
 
     // Update depth stencil surfaces.
@@ -2708,7 +2706,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         auto pSurfaceParams = getSurfaceParams(rBufferInfo.Index, rBufferInfo.Flags);
         auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[rBufferInfo.Index].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
 
-        GuestToHostFunction<void>(sub_82592E98, rSurface.second.get(), pNewSurface, size.Width, size.Height);
+        GuestToHostFunction<void>(sub_82592E98, rSurface.second.Get(), pNewSurface, size.Width, size.Height);
     }
 
     // Update frame buffer textures.
@@ -2722,7 +2720,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         const auto& rBufferInfo = g_bufferInfo.at(pTextureName);
         const auto size = *RenderResolution::FindBufferSize(pTextureName, nullptr);
 
-        CreateTextureLocal(rTexture.second.get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, 3);
+        CreateTextureLocal(rTexture.second.Get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, 3);
 
         const auto surfaceFormatIndex = (rBufferInfo.Flags & 4) == 0
             ? rBufferInfo.Index
@@ -2731,7 +2729,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         auto pSurfaceParams = getSurfaceParams(surfaceFormatIndex, rBufferInfo.Flags);
         auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[surfaceFormatIndex].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
 
-        GuestToHostFunction<void>(sub_82592E98, rTexture.second->m_Surfaces[0].get(), pNewSurface, size.Width, size.Height);
+        GuestToHostFunction<void>(sub_82592E98, rTexture.second->m_Surfaces[0].Get(), pNewSurface, size.Width, size.Height);
     }
 
     // Clear post-process buffers.
@@ -2761,61 +2759,63 @@ bool Video::Resize(uint32_t width, uint32_t height)
     pRenderTargetContainer->m_PostEffectTextures.clear();
 
     Sonicteam::HUDRaderMap* pHUDRaderMap{};
-    Sonicteam::Enemy::FigureFirstMefiress* pFirstMefiress{};
+    Sonicteam::Enemy::FigureFirstMefiress* pFigureFirstMefiress{};
 
     const auto pGame = pApp->GetGame();
     auto& rTextureResources = pResourceManager->m_Resources[pTextureMgr->m_ID];
 
     if (pGame && rTextureResources.find("radermap") != rTextureResources.end())
     {
-        if (const auto pPopupScreenTask = pGame->m_rPopupScreenTask.m_pRef)
+        if (const auto pPopupScreenTask = pGame->m_rPopupScreenTask.m_pOwner)
         {
             pHUDRaderMap = pPopupScreenTask->GetHUDPopupScreen<Sonicteam::HUDRaderMap>();
 
             // Release "radermap" textures.
-            pHUDRaderMap->m_pMainTexture.reset();
-            pHUDRaderMap->m_pMaskTexture.reset();
+            pHUDRaderMap->m_spMainTexture.Reset();
+            pHUDRaderMap->m_spMaskTexture.Reset();
         }
     }
 
-    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
     {
-        for (auto& rNode : rRenderProcess.second.get()->m_Listeners)
+        for (auto& rNode : rRenderProcess.second->m_Listeners)
         {
-            const auto pListener = static_cast<Sonicteam::Enemy::FigureFirstMefiress::MyRenderProcessListener*>(rNode.m_pData.get());
-
+            const auto pListener = static_cast<Sonicteam::Enemy::FigureFirstMefiress::MyRenderProcessListener*>(&rNode);
+    
             if (pListener->m_pVftable.ptr == 0x820226C0) // MyRenderProcessListener::`vftable'
-                pFirstMefiress = pListener->m_pFigure.get();
+                pFigureFirstMefiress = pListener->m_pFigure;
         }
     }
 
-    if (pFirstMefiress)
-        pFirstMefiress->m_spUserTexture.reset();
+    if (pFigureFirstMefiress)
+        pFigureFirstMefiress->m_spUserTexture.Reset();
 
-    const auto sfxMatrices1 = pDoc->m_pSFXAgent->m_aSFXMatrices1;
-    const auto sfxMatrices2 = pDoc->m_pSFXAgent->m_aSFXMatrices2;
-    pDoc->m_pSFXAgent->m_aSFXMatrices1 = nullptr;
-    pDoc->m_pSFXAgent->m_aSFXMatrices2 = nullptr;
+    const auto pSFXMatricesA = pDoc->m_pSFXAgent->m_pSFXMatricesA;
+    const auto pSFXMatricesB = pDoc->m_pSFXAgent->m_pSFXMatricesB;
+    pDoc->m_pSFXAgent->m_pSFXMatricesA = nullptr;
+    pDoc->m_pSFXAgent->m_pSFXMatricesB = nullptr;
 
     // Cache render processes.
     CacheRenderProcess(pDoc->m_pRenderScheduler, "GE1Particle");
     CacheRenderProcess(pDoc->m_pRenderScheduler, "Postprocess");
     CacheRenderProcess(pDoc->m_pRenderScheduler, "Spanverse");
 
+    using RenderProcessListenerList = Sonicteam::SoX::LinkedList<Sonicteam::SoX::Engine::RenderProcessListener>;
+
     std::vector<std::pair<std::string, RenderProcessListenerList*>> detachedListeners{};
 
-    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+    for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
     {
         auto& rListeners = rRenderProcess.second.get()->m_Listeners;
 
-        if (rListeners.empty())
+        if (rListeners.Empty())
             continue;
 
         const auto pDetached = static_cast<RenderProcessListenerList*>(g_memory.AllocPhysical(sizeof(RenderProcessListenerList)));
         pDetached->m_pPrev = pDetached;
         pDetached->m_pNext = pDetached;
 
-        pDetached->splice_front(rListeners);
+        pDetached->SpliceFront(rListeners);
         detachedListeners.emplace_back(rRenderProcess.first.c_str(), pDetached);
     }
 
@@ -2831,46 +2831,47 @@ bool Video::Resize(uint32_t width, uint32_t height)
     // Reattach listeners to the render processes recreated by the Lua script reload.
     for (auto& [name, pDetached] : detachedListeners)
     {
-        for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_lRenderProcesses)
+        for (auto& rRenderProcess : pDoc->m_pRenderScheduler->m_RenderProcesses)
         {
             if (rRenderProcess.first != name.c_str())
                 continue;
 
-            rRenderProcess.second.get()->m_Listeners.splice_front(*pDetached);
+            rRenderProcess.second.get()->m_Listeners.SpliceFront(*pDetached);
+
             break;
         }
 
         // Listeners whose render process wasn't recreated are left unlinked.
-        pDetached->clear();
+        pDetached->Clear();
         g_memory.FreePhysical(pDetached);
     }
 
-    if (pDoc->m_pSFXAgent->m_aSFXMatrices1)
-        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices1->GetArray());
+    if (pDoc->m_pSFXAgent->m_pSFXMatricesA)
+        Guest_Delete(pDoc->m_pSFXAgent->m_pSFXMatricesA->GetArray());
 
-    if (pDoc->m_pSFXAgent->m_aSFXMatrices2)
-        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices2->GetArray());
+    if (pDoc->m_pSFXAgent->m_pSFXMatricesB)
+        Guest_Delete(pDoc->m_pSFXAgent->m_pSFXMatricesB->GetArray());
 
-    pDoc->m_pSFXAgent->m_aSFXMatrices1 = sfxMatrices1;
-    pDoc->m_pSFXAgent->m_aSFXMatrices2 = sfxMatrices2;
+    pDoc->m_pSFXAgent->m_pSFXMatricesA = pSFXMatricesA;
+    pDoc->m_pSFXAgent->m_pSFXMatricesB = pSFXMatricesB;
 
     if (pHUDRaderMap)
     {
         const auto setTexture = [&](const char* pName, auto* spTexture)
         {
             if (auto it = rTextureResources.find(pName); it != rTextureResources.end())
-                *spTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
+                *spTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.Get());
         };
 
         // Set new "radermap" textures after Lua script reload.
-        setTexture("radermap", &pHUDRaderMap->m_pMainTexture);
-        setTexture("radermap_mask", &pHUDRaderMap->m_pMaskTexture);
+        setTexture("radermap", &pHUDRaderMap->m_spMainTexture);
+        setTexture("radermap_mask", &pHUDRaderMap->m_spMaskTexture);
     }
 
-    if (pFirstMefiress)
+    if (pFigureFirstMefiress)
     {
         if (auto it = rTextureResources.find("user0"); it != rTextureResources.end())
-            pFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
+            pFigureFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.Get());
     }
 
     return true;

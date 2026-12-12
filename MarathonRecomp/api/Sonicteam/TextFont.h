@@ -2,14 +2,16 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Graphics/Technique.h>
-#include <Sonicteam/SoX/Graphics/Texture.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
+#include <Sonicteam/MyShader.h>
+#include <Sonicteam/MyTexture.h>
 #include <Sonicteam/TextFontPicture.h>
-#include <stdx/map.h>
-#include <stdx/string.h>
 
 namespace Sonicteam
 {
+    class TextFontMap;
+    class TextFontProportion;
+
     class TextFont
     {
     public:
@@ -27,14 +29,14 @@ namespace Sonicteam
         };
 
         xpointer<TextFontContext> m_pContext;
-        SoX::RefSharedPointer<> m_spShader;
+        SoX::RefSharedPointer<MyShader> m_spShader;
         SoX::RefSharedPointer<SoX::Graphics::Technique> m_spTechniqueA;
         SoX::RefSharedPointer<SoX::Graphics::Technique> m_spTechniqueB;
         SoX::RefSharedPointer<SoX::Graphics::Technique> m_spTechniqueC;
-        SoX::RefSharedPointer<SoX::Graphics::Texture> m_spTexture;
+        SoX::RefSharedPointer<MyTexture> m_spTexture;
         MARATHON_INSERT_PADDING(0x2C);
-        SoX::RefSharedPointer<> m_spTextFontMap;
-        SoX::RefSharedPointer<> m_spTextFontProportion;
+        SoX::RefSharedPointer<TextFontMap> m_spTextFontMap;
+        SoX::RefSharedPointer<TextFontProportion> m_spTextFontProportion;
         SoX::RefSharedPointer<TextFontPicture> m_spTextFontPicture;
     };
 

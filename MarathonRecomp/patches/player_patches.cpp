@@ -685,7 +685,7 @@ void SonicGauge_FixFlags(PPCRegister& r3, PPCRegister& r31)
             pSonicGauge->m_GroundedFlags = 1;
     }
 
-    if (pSonicContext->m_IsTornado != 0 || pSonicWeapons->m_rGunDrive.m_pRef)
+    if (pSonicContext->m_IsTornado != 0 || pSonicWeapons->m_rGunDrive.m_pOwner)
     {
         pSonicGauge->m_GroundedFlags = 1;
     }

@@ -2,6 +2,10 @@
 
 #include <Marathon.inl>
 #include <Cal/CCalXmvPlayer.h>
+#include <Sonicteam/SoX/Graphics/Technique.h>
+#include <Sonicteam/SoX/Array.h>
+#include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyGraphicsDevice.h>
 #include <Sonicteam/MyTexture.h>
 #include <stdx/string.h>
@@ -21,17 +25,17 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x08);
         bool m_RenderMovie;
         MARATHON_INSERT_PADDING(0x38);
-        xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
+        xpointer<MyGraphicsDevice> m_pGraphicsDevice;
         xpointer<CCalXmvPlayer> m_pXmvPlayer;
         MARATHON_INSERT_PADDING(0x0C);
-        xpointer<MyTexture> m_TexturesYUV[4 * 3];
+        SoX::Array<SoX::RefSharedPointer<MyTexture>, 4 * 3> m_TexturesYUV;
         MARATHON_INSERT_PADDING(0x08);
         be<uint32_t> m_Width;
         be<uint32_t> m_Height;
         MARATHON_INSERT_PADDING(0x04);
         be<float> m_FrameRate;
         be<float> m_Frame;
-        xpointer<void> m_pTechnique;
+        SoX::RefSharedPointer<SoX::Graphics::Technique> m_spTechnique;
         stdx::string m_Language;
     };
 
@@ -42,14 +46,14 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Bottom, 0x18);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_FilePath, 0x20);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_RenderMovie, 0x44);
-    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pMyGraphicsDevice, 0x80);
+    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pGraphicsDevice, 0x80);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pXmvPlayer, 0x84);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_TexturesYUV, 0x94);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Width, 0xCC);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Height, 0xD0);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_FrameRate, 0xD8);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Frame, 0xDC);
-    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pTechnique, 0xE0);
+    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_spTechnique, 0xE0);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Language, 0xE4);
     MARATHON_ASSERT_SIZEOF(MovieObjectWmv, 0x100);
 }

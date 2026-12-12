@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/Prop/AllocatedData.h>
 #include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::Prop
 {
@@ -34,7 +35,7 @@ namespace Sonicteam::Prop
         };
 
         xpointer<PropInfo> m_pPropInfo;
-        xpointer<AllocatedData> m_pAllocatedData;
+        SoX::RefSharedPointer<AllocatedData> m_spAllocatedData;
     };
 
     MARATHON_ASSERT_OFFSETOF(Class::PropParamInfo, Name, 0x00);
@@ -48,6 +49,6 @@ namespace Sonicteam::Prop
     MARATHON_ASSERT_SIZEOF(Class::PropInfo, 0x0C);
 
     MARATHON_ASSERT_OFFSETOF(Class, m_pPropInfo, 0x08);
-    MARATHON_ASSERT_OFFSETOF(Class, m_pAllocatedData, 0x0C);
+    MARATHON_ASSERT_OFFSETOF(Class, m_spAllocatedData, 0x0C);
     MARATHON_ASSERT_SIZEOF(Class, 0x10);
 }

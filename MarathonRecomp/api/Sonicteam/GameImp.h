@@ -9,6 +9,8 @@
 #include <Sonicteam/SoX/Physics/World.h>
 #include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Scenery/CameraImp.h>
+#include <Sonicteam/SoX/Scenery/World.h>
+#include <Sonicteam/SoX/Scenery/WorldImp.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/RefLinkNode.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
@@ -124,18 +126,19 @@ namespace Sonicteam
         xpointer<GameScript> m_pGameScript;
         SoX::Array<be<uint32_t>, 15> m_PlayerActorIDs;
         boost::shared_ptr<ActorManager> m_spActorManager;
-        xpointer<TextBook> m_pSystemTextBook;
+        SoX::RefSharedPointer<TextBook> m_spSystemTextBook;
         MARATHON_INSERT_PADDING(0x08);
         stdx::vector<stdx::vector<boost::shared_ptr<SoX::Scenery::Camera>>> m_Screens;
-        MARATHON_INSERT_PADDING(0x1B4);
-        xpointer<SoX::Audio::Cue> m_pBgmCue;
+        stdx::vector<boost::shared_ptr<SoX::Scenery::World>> m_SceneryWorlds;
+        MARATHON_INSERT_PADDING(0x1A4);
+        SoX::RefSharedPointer<SoX::Audio::Cue> m_spBgmCue;
         MARATHON_INSERT_PADDING(0x90);
         xpointer<KhronoController> m_pKhronoController;
         MARATHON_INSERT_PADDING(0x04);
         SoX::Array<stdx::string, 5> m_SplinePathFiles;
         SoX::Array<SoX::RefSharedPointer<SplinePath::Scene>, 5> m_SplinePathScenes;
         MARATHON_INSERT_PADDING(0x234);
-        xpointer<TextBook> m_pHintTextBook;
+        SoX::RefSharedPointer<TextBook> m_spHintTextBook;
         MARATHON_INSERT_PADDING(0x04);
         xpointer<Mission::Core> m_pMissionCore;
         MARATHON_INSERT_PADDING(0x38);
@@ -149,7 +152,7 @@ namespace Sonicteam
         SoX::Array<SoX::RefSharedPointer<Prop::GenerateArea>, 4> m_GenerateAreas;
         MARATHON_INSERT_PADDING(0x08);
         SoX::RefSharedPointer<SoX::Physics::World> m_spPhysicsWorld;
-        xpointer<void> m_pMyCollisionFilter;
+        SoX::RefSharedPointer<void> m_spCollisionFilter;
         MARATHON_INSERT_PADDING(0x0C);
 
         Player::Object* GetPlayer(uint32_t in_index) const
@@ -186,7 +189,17 @@ namespace Sonicteam
             return -1;
         }
 
-        SoX::Scenery::CameraImp* GetCamera(const char* in_pName, int in_screenIndex = 0)
+        /// 
+        /// Finds a camera by name for the specified screen.
+        /// 
+        /// @deprecated Use `Sonicteam::DocMarathon::GetCamera` to acquire cameras by ID instead.
+        /// 
+        /// @param in_pName       The name of the camera to find.
+        /// @param in_screenIndex The index of the screen the camera belongs to.
+        /// 
+        /// @return A pointer to the camera instance, if found. Otherwise, `nullptr`.
+        /// 
+        SoX::Scenery::CameraImp* FindCamera(const char* in_pName, const uint32_t in_screenIndex = 0)
         {
             if (m_Screens.empty())
                 return nullptr;
@@ -202,16 +215,32 @@ namespace Sonicteam
             return nullptr;
         }
 
+        SoX::Scenery::WorldImp* FindWorld(const char* in_pName)
+        {
+            if (m_SceneryWorlds.empty())
+                return nullptr;
+
+            for (const auto& spWorld : m_SceneryWorlds)
+            {
+                const auto pWorldImp = reinterpret_cast<SoX::Scenery::WorldImp*>(spWorld.get());
+
+                if (pWorldImp->m_Name == in_pName)
+                    return pWorldImp;
+            }
+
+            return nullptr;
+        }
+
         template <typename T = SoX::Audio::Cue>
         T* GetBgmCue() const
         {
-            return static_cast<T*>(m_pBgmCue.get());
+            return static_cast<T*>(m_spBgmCue.Get());
         }
 
         template <typename T = SoX::Physics::World>
         T* GetPhysicsWorld() const
         {
-            return static_cast<T*>(m_spPhysicsWorld.get());
+            return static_cast<T*>(m_spPhysicsWorld.Get());
         }
     };
 
@@ -257,13 +286,14 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pGameScript, 0x1184);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_PlayerActorIDs, 0x1188);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spActorManager, 0x11C4);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_pSystemTextBook, 0x11CC);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_spSystemTextBook, 0x11CC);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_Screens, 0x11D8);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_pBgmCue, 0x139C);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_SceneryWorlds, 0x11E8);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_spBgmCue, 0x139C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pKhronoController, 0x1430);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathFiles, 0x1438);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathScenes, 0x14C4);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_pHintTextBook, 0x170C);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_spHintTextBook, 0x170C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pMissionCore, 0x1714);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rMovieTask, 0x1750);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rPopupScreenTask, 0x1960);
@@ -272,6 +302,6 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_ActiveAreas, 0x1994);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_GenerateAreas, 0x19A4);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spPhysicsWorld, 0x19BC);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_pMyCollisionFilter, 0x19C0);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_spCollisionFilter, 0x19C0);
     MARATHON_ASSERT_SIZEOF(GameImp, 0x19D0);
 }

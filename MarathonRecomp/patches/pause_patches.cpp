@@ -93,7 +93,7 @@ PPC_FUNC(sub_82509870)
                 }
             }
             
-            pPauseTask->Insert(optionsItemIndex, "options", App::s_pApp->GetGame()->m_pSystemTextBook.get(), "msg_options");
+            pPauseTask->Insert(optionsItemIndex, "options", App::s_pApp->GetGame()->m_spSystemTextBook.Get(), "msg_options");
 
             break;
         }
@@ -154,7 +154,7 @@ PPC_FUNC(sub_82509870)
 
                     case Sonicteam::PauseTask::PauseTaskState_Closed:
                     {
-                        if (!pPauseTask->m_pHUDPause->m_ShowMissionWindow)
+                        if (!pPauseTask->m_spHUDPause->m_ShowMissionWindow)
                             break;
 
                         // Restore message window upon unpausing.
@@ -205,8 +205,8 @@ void PauseTask_ConfigureMissionWindow(PPCRegister& r31)
         showMissionWindow = false;
 
     auto msgChangeState = guest_stack_var<Sonicteam::Message::HUDPause::MsgChangeState>(0, pPauseTask->m_Field78.get());
-    pPauseTask->m_pHUDPause->m_ShowMissionWindow = showMissionWindow;
-    pPauseTask->m_pHUDPause->ProcessMessage(msgChangeState.get());
+    pPauseTask->m_spHUDPause->m_ShowMissionWindow = showMissionWindow;
+    pPauseTask->m_spHUDPause->ProcessMessage(msgChangeState.get());
 }
 
 void DisableLives_RestoreStartOverOption(PPCRegister& r11)

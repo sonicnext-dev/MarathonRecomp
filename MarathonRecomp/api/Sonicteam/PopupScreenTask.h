@@ -16,7 +16,7 @@ namespace Sonicteam
         template <typename T = HUDPopupScreen>
         T* GetHUDPopupScreen()
         {
-            return static_cast<T*>(m_spHUDPopupScreen.get());
+            return static_cast<T*>(m_spHUDPopupScreen.Get());
         }
     };
 

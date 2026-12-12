@@ -13,7 +13,7 @@ namespace Sonicteam::SoX::Graphics
     public:
         be<uint32_t> m_Width;
         be<uint32_t> m_Height;
-        MARATHON_INSERT_PADDING(4);
+        MARATHON_INSERT_PADDING(0x04);
         xpointer<void> m_pSurface;
         RefSharedPointer<Texture> m_spTexture;
         be<uint32_t> m_Slice;

@@ -6,6 +6,7 @@
 #include <Sonicteam/SoX/Physics/ConvexShape.h>
 #include <Sonicteam/SoX/Physics/PhantomListener.h>
 #include <Sonicteam/SoX/RefLinkNode.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyPhantom.h>
 
 namespace Sonicteam
@@ -29,17 +30,17 @@ namespace Sonicteam
             };
         };
 
-        xpointer<SoX::Physics::ConvexShape> m_pConvexShape;
+        SoX::RefSharedPointer<SoX::Physics::ConvexShape> m_spConvexShape;
         SoX::Math::Vector m_Field50;
-        xpointer<MyPhantom> m_pPhantom;
+        SoX::RefSharedPointer<MyPhantom> m_spPhantom;
         bool m_IsInsideArea;
         be<float> m_ClumpCutoffCoverage;
         be<float> m_SectorCutoffCoverage;
     };
 
-    MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_pConvexShape, 0x4C);
+    MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_spConvexShape, 0x4C);
     MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_Field50, 0x50);
-    MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_pPhantom, 0x60);
+    MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_spPhantom, 0x60);
     MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_IsInsideArea, 0x64);
     MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_ClumpCutoffCoverage, 0x68);
     MARATHON_ASSERT_OFFSETOF(ReflectionArea, m_SectorCutoffCoverage, 0x6C);

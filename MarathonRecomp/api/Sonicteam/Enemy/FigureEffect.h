@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/Enemy/Figure.h>
 
 namespace Sonicteam::Enemy
 {

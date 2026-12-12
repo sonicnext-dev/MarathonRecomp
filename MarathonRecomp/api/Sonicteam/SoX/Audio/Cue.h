@@ -17,23 +17,23 @@ namespace Sonicteam::SoX::Audio
         };
 
         MARATHON_INSERT_PADDING(0x0C);
-        LinkNode<Cue> m_Field14;
+        LinkNode<Cue> m_Siblings;
         MARATHON_INSERT_PADDING(8);
         xpointer<Player> m_pPlayer;
 
         template <typename T = Player>
         T* GetPlayer()
         {
-            return (T*)m_pPlayer.get();
+            return static_cast<T*>(m_pPlayer.get());
         }
 
-        void SetPause(bool isPaused)
+        void SetPause(bool in_isPaused)
         {
-            GuestToHostFunction<int>(static_cast<Vftable*>(m_pVftable.get())->fpSetPause, this, isPaused);
+            GuestToHostFunction<int>(static_cast<Vftable*>(m_pVftable.get())->fpSetPause, this, in_isPaused);
         }
     };
 
-    MARATHON_ASSERT_OFFSETOF(Cue, m_Field14, 0x14);
+    MARATHON_ASSERT_OFFSETOF(Cue, m_Siblings, 0x14);
     MARATHON_ASSERT_OFFSETOF(Cue, m_pPlayer, 0x28);
     MARATHON_ASSERT_SIZEOF(Cue, 0x2C);
 }

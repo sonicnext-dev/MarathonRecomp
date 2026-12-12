@@ -7,6 +7,7 @@
 #include <Kaim/CEntityVisualAcuteness.h>
 #include <Kaim/CSpatialGraph.h>
 #include <Sonicteam/SoX/Physics/World.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/CKynapseCommonTraversal.h>
 #include <Sonicteam/Game.h>
 #include <Sonicteam/KyCameraEntity.h>
@@ -30,7 +31,7 @@ namespace Sonicteam
         xpointer<void> m_pVftable;
         boost::weak_ptr<Game> m_wpGame;
         xpointer<CTownsKeeper> m_pTownsKeeper;
-        xpointer<SoX::Physics::World> m_pWorld;
+        SoX::RefSharedPointer<SoX::Physics::World> m_spWorld;
         stdx::vector<be<uint32_t>> m_TownsmanActorIDs;
         stdx::vector<be<uint32_t>> m_Field24;
         MARATHON_INSERT_PADDING(0x10); // stdx::vector<T>
@@ -61,7 +62,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_pVftable, 0x00);
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_wpGame, 0x04);
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_pTownsKeeper, 0x0C);
-    MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_pWorld, 0x10);
+    MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_spWorld, 0x10);
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_TownsmanActorIDs, 0x14);
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_Field24, 0x24);
     MARATHON_ASSERT_OFFSETOF(KynapseRandomCreator, m_Field54, 0x54);

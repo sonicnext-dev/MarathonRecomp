@@ -16,14 +16,14 @@ namespace Sonicteam::SoX
 
         xpointer<Vftable> m_pVftable;
 
-        void* Destroy(uint8_t flags = 1)
+        void* Destroy(uint8_t in_flags = 1)
         {
-            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, flags);
+            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, in_flags);
         }
 
-        bool ProcessMessage(IMessage* pMessage)
+        bool ProcessMessage(IMessage* in_pMessage)
         {
-            return GuestToHostFunction<bool>(m_pVftable->fpProcessMessage, this, pMessage);
+            return GuestToHostFunction<bool>(m_pVftable->fpProcessMessage, this, in_pMessage);
         }
 
         template <typename T, typename... TArgs>

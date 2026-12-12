@@ -40,7 +40,7 @@ PPC_FUNC(sub_824D7340)
     if (App::s_isLoading)
     {
         for (auto& event : LoadingPatches::Events)
-            event->Update(pHUDLoading->GetParent<Sonicteam::LoadingTask>(), ctx.f1.f64);
+            event->Update(pHUDLoading->GetParentTask<Sonicteam::LoadingTask>(), ctx.f1.f64);
     }
 
     __imp__sub_824D7340(ctx, base);
@@ -71,7 +71,7 @@ bool RestoreLoadingTransition(PPCRegister& r30)
 
     const auto pGame = reinterpret_cast<Sonicteam::GameImp*>(g_memory.Translate(r30.u32));
 
-    if (const auto pLoadingTask = static_cast<Sonicteam::LoadingTask*>(pGame->m_rLoadingTask.m_pRef.get()))
+    if (const auto pLoadingTask = static_cast<Sonicteam::LoadingTask*>(pGame->m_rLoadingTask.m_pOwner.get()))
     {
         // Send message to LoadingTask to advance HUDLoading animation.
         guest_stack_var<Sonicteam::SoX::IMessage> msg(0x1B000);

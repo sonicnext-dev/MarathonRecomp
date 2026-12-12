@@ -35,22 +35,22 @@ namespace Sonicteam::SoX
         };
 
         xpointer<Vftable> m_pVftable;
-        stdx::map<be<uint32_t>, stdx::map<stdx::string, xpointer<IResource>, stdx::string_compare>> m_Resources; // Key = Manager ID, Value = { Key = Name, Value = Resource }
+        stdx::map<be<uint32_t>, stdx::map<stdx::string, RefSharedPointer<IResource>, stdx::string_compare>> m_Resources; // Key = Manager ID, Value = { Key = Name, Value = Resource }
         MARATHON_INSERT_PADDING(0x04);
-        stdx::list<SoX::RefSharedPointer<SoX::RefCountObject>> m_Field14;
+        stdx::list<RefSharedPointer<RefCountObject>> m_Field14;
         stdx::map<be<uint32_t>, ResourceMgrInfo> m_Managers;
         MARATHON_INSERT_PADDING(0x04);
         stdx::map<xpointer<const char>, be<uint32_t>, stdx::string_compare> m_ManagerIDs;
 
-        template <typename TRes = IResource, Sonicteam::System::DerivedSingleton TMgr = IResourceMgr>
+        template <typename TRes = IResource, System::DerivedSingleton TMgr = IResourceMgr>
         TRes* LoadResource(const char* in_pFilePath)
         {
-            const auto result = boost::scoped_ptr<xpointer<IResource>>();
+            const auto result = boost::scoped_ptr<RefSharedPointer<IResource>>();
             const auto filePath = boost::scoped_ptr<stdx::string>(in_pFilePath);
 
             GuestToHostFunction<IResource*>(sub_82582648, result.get(), TMgr::GetInstance(), filePath.get(), filePath.get(), 0, 1);
 
-            return static_cast<TRes*>(result->get());
+            return static_cast<TRes*>(result->Get());
         }
     };
 

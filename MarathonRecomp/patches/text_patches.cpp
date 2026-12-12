@@ -123,7 +123,7 @@ PPC_FUNC(sub_82176910)
             if (!strstr(rPath.c_str(), "msg_hint_ps3"))
                 continue;
 
-            const auto pTextBook = static_cast<Sonicteam::TextBook*>(pResource.get());
+            const auto pTextBook = static_cast<Sonicteam::TextBook*>(pResource.Get());
 
             // L1/L2 and R1/R2 are flipped on PS3, leading to
             // the voice lines being incorrect for these hints.
@@ -182,15 +182,15 @@ PPC_FUNC(sub_82173838)
 
     bool isHintBlocked{};
 
-    for (const auto& [rKey, rValue] : pTextBookMgr->GetResources())
+    for (const auto& [rName, spResource] : pTextBookMgr->GetResources())
     {
-        const auto pTextBook = static_cast<Sonicteam::TextBook*>(rValue.get());
+        const auto pTextBook = static_cast<Sonicteam::TextBook*>(spResource.Get());
         const auto it = pTextBook->m_TextCards.find(pMessage);
 
         if (it == pTextBook->m_TextCards.end())
             continue;
 
-        if (strstr(rKey.c_str(), "msg_hint_xenon") || strstr(rKey.c_str(), "msg_hint_ps3"))
+        if (strstr(rName.c_str(), "msg_hint_xenon") || strstr(rName.c_str(), "msg_hint_ps3"))
         {
             // Block all controller hints.
             isHintBlocked = !Config::ControlTutorial;

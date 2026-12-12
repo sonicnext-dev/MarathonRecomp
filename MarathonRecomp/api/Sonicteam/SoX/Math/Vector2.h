@@ -7,8 +7,13 @@ namespace Sonicteam::SoX::Math
     class Vector2
     {
     public:
-        be<float> X;
-        be<float> Y;
+        be<float> X{};
+        be<float> Y{};
+
+        Vector2() = default;
+
+        Vector2(const float in_x, const float in_y)
+            : X(in_x), Y(in_y) {}
 
         bool IsZero() const
         {

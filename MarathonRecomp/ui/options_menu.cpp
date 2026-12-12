@@ -1071,7 +1071,7 @@ void OptionsMenu::Draw()
                     );
 
                     // Play cursor intro animation.
-                    s_pMainMenuTask->m_pHUDMainMenu->ProcessMessage(msgSetCursor.get());
+                    s_pMainMenuTask->m_spHUDMainMenu->ProcessMessage(msgSetCursor.get());
 
                     guest_stack_var<Sonicteam::Message::HUDMainMenu::MsgTransition> msgTransition
                     (
@@ -1079,7 +1079,7 @@ void OptionsMenu::Draw()
                     );
 
                     // Play options -> main menu transition.
-                    s_pMainMenuTask->m_pHUDMainMenu->ProcessMessage(msgTransition.get());
+                    s_pMainMenuTask->m_spHUDMainMenu->ProcessMessage(msgTransition.get());
 
                     s_isProcessedMessages = true;
                 }

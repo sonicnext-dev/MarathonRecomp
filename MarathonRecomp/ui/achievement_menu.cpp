@@ -577,6 +577,6 @@ void AchievementMenu::SetGoldMedalResultsVisible(bool isVisible)
     for (auto& state : states)
     {
         guest_stack_var<Sonicteam::Message::HUDGoldMedal::MsgChangeState> msgChangeState(state, s_pMainMenuTask->m_GoldMedalEpisodeIndex);
-        s_pMainMenuTask->m_pHUDGoldMedal->ProcessMessage(msgChangeState.get());
+        s_pMainMenuTask->m_spHUDGoldMedal->ProcessMessage(msgChangeState.get());
     }
 }

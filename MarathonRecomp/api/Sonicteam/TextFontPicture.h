@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyTexture.h>
 #include <Sonicteam/TextFontPictureMgr.h>
 
@@ -10,7 +11,7 @@ namespace Sonicteam
     {
     public:
         xpointer<uint8_t> m_pResource;
-        xpointer<MyTexture> m_pTexture;
+        SoX::RefSharedPointer<MyTexture> m_spTexture;
         be<float> m_TextureWidth;
         be<float> m_TextureHeight;
         be<float> m_Field74;
@@ -19,7 +20,7 @@ namespace Sonicteam
     };
 
     MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_pResource, 0x64);
-    MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_pTexture, 0x68);
+    MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_spTexture, 0x68);
     MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_TextureWidth, 0x6C);
     MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_TextureHeight, 0x70);
     MARATHON_ASSERT_OFFSETOF(TextFontPicture, m_Field74, 0x74);

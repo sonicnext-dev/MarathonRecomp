@@ -11,11 +11,11 @@ namespace Sonicteam::RenderAction
         enum ZMode : uint32_t
         {
             ZMode_LessEqualOn = 1,
-            ZMode_LessEqualOff = 2,
-            ZMode_LessOn = 3,
-            ZMode_LessOff = 4,
-            ZMode_AlwaysOn = 5,
-            ZMode_AlwaysOff = 6,
+            ZMode_LessEqualOff,
+            ZMode_LessOn,
+            ZMode_LessOff,
+            ZMode_AlwaysOn,
+            ZMode_AlwaysOff
         };
 
         be<ZMode> m_ZMode;

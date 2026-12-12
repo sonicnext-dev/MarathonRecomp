@@ -15,18 +15,18 @@ PPC_FUNC_IMPL(__imp__sub_824FFCF8);
 PPC_FUNC(sub_824FFCF8)
 {
     const auto pMainMenuTask = reinterpret_cast<Sonicteam::MainMenuTask*>(base + ctx.r3.u32);
-    const auto pHUDMainMenu = pMainMenuTask->m_pHUDMainMenu;
+    const auto pHUDMainMenu = pMainMenuTask->m_spHUDMainMenu;
     const auto pDoc = pMainMenuTask->GetDoc<Sonicteam::DocMarathonState>();
 
 #ifdef MARATHON_RECOMP_OPTIONS_MENU
     if (pHUDMainMenu)
     {
         // Hide original "OPTIONS" title.
-        if (const auto pOptionsSelect = pHUDMainMenu->m_pHudTextRoot->Find("options_select", "options"))
+        if (const auto pOptionsSelect = pHUDMainMenu->m_spHudTextRoot->Find("options_select", "options"))
             pOptionsSelect->m_Priority = -1.0f;
 
         // Apply life counter hint to save data text.
-        const auto pSaveDataText02 = pHUDMainMenu->m_pHudTextRoot->Find("savedate", "savedata_text02");
+        const auto pSaveDataText02 = pHUDMainMenu->m_spHudTextRoot->Find("savedate", "savedata_text02");
         if (pSaveDataText02 && pSaveDataText02->m_spTextEntity)
             SetTextEntityModifier(pSaveDataText02->m_spTextEntity.get(), CSD_LIFE_COUNTER);
     }
@@ -136,7 +136,7 @@ PPC_FUNC(sub_824FFCF8)
     if (pHUDMainMenu)
     {
         // Hide original "GOLD MEDAL RESULTS" title.
-        if (const auto pGoldMedalResultSelect = pHUDMainMenu->m_pHudTextRoot->Find("goldmedalresult_select", "goldmedalresult"))
+        if (const auto pGoldMedalResultSelect = pHUDMainMenu->m_spHudTextRoot->Find("goldmedalresult_select", "goldmedalresult"))
             pGoldMedalResultSelect->m_Priority = -1.0f;
     }
 
@@ -144,13 +144,13 @@ PPC_FUNC(sub_824FFCF8)
         AchievementMenu::Open(pMainMenuTask);
 #endif
 
-    const auto pHUDButtonWindow = pMainMenuTask->m_pButtonWindowTask->m_pHUDButtonWindow;
+    const auto pHUDButtonWindow = pMainMenuTask->m_pButtonWindowTask->m_spHUDButtonWindow.Get();
 
     // Hide duplicate button guide.
     SetTextEntityModifier(pHUDButtonWindow->m_spTextEntity.get(), CSD_SKIP);
 
     static float s_buttonWindowTextOffsetY{};
-    auto& rButtonWindowTextOffsetY = pHUDButtonWindow->m_pHudTextParts->m_OffsetY;
+    auto& rButtonWindowTextOffsetY = pHUDButtonWindow->m_spHudTextParts->m_OffsetY;
 
     if (MainMenuTaskPatches::s_hideButtonWindow)
     {
