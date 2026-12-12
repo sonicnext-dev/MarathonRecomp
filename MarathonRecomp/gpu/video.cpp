@@ -2790,10 +2790,10 @@ bool Video::Resize(uint32_t width, uint32_t height)
     if (pFigureFirstMefiress)
         pFigureFirstMefiress->m_spUserTexture.Reset();
 
-    const auto sfxMatrices1 = pDoc->m_pSFXAgent->m_aSFXMatrices1;
-    const auto sfxMatrices2 = pDoc->m_pSFXAgent->m_aSFXMatrices2;
-    pDoc->m_pSFXAgent->m_aSFXMatrices1 = nullptr;
-    pDoc->m_pSFXAgent->m_aSFXMatrices2 = nullptr;
+    const auto pSFXMatricesA = pDoc->m_pSFXAgent->m_pSFXMatricesA;
+    const auto pSFXMatricesB = pDoc->m_pSFXAgent->m_pSFXMatricesB;
+    pDoc->m_pSFXAgent->m_pSFXMatricesA = nullptr;
+    pDoc->m_pSFXAgent->m_pSFXMatricesB = nullptr;
 
     // Cache render processes.
     CacheRenderProcess(pDoc->m_pRenderScheduler, "GE1Particle");
@@ -2846,14 +2846,14 @@ bool Video::Resize(uint32_t width, uint32_t height)
         g_memory.FreePhysical(pDetached);
     }
 
-    if (pDoc->m_pSFXAgent->m_aSFXMatrices1)
-        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices1->GetArray());
+    if (pDoc->m_pSFXAgent->m_pSFXMatricesA)
+        Guest_Delete(pDoc->m_pSFXAgent->m_pSFXMatricesA->GetArray());
 
-    if (pDoc->m_pSFXAgent->m_aSFXMatrices2)
-        Guest_Delete(pDoc->m_pSFXAgent->m_aSFXMatrices2->GetArray());
+    if (pDoc->m_pSFXAgent->m_pSFXMatricesB)
+        Guest_Delete(pDoc->m_pSFXAgent->m_pSFXMatricesB->GetArray());
 
-    pDoc->m_pSFXAgent->m_aSFXMatrices1 = sfxMatrices1;
-    pDoc->m_pSFXAgent->m_aSFXMatrices2 = sfxMatrices2;
+    pDoc->m_pSFXAgent->m_pSFXMatricesA = pSFXMatricesA;
+    pDoc->m_pSFXAgent->m_pSFXMatricesB = pSFXMatricesB;
 
     if (pHUDRaderMap)
     {

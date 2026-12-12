@@ -14,13 +14,13 @@ namespace Sonicteam
             CommonObjectHintType_HintVolume
         };
 
-        MARATHON_INSERT_PADDING(4);
+        MARATHON_INSERT_PADDING(0x04);
         char m_MessageName[20];
         MARATHON_INSERT_PADDING(0x40);
         be<CommonObjectHintType> m_Type;
         bool m_IsFastAnim;
         bool m_IsHitAnim;
-        MARATHON_INSERT_PADDING(2);
+        MARATHON_INSERT_PADDING(0x02);
         be<float> m_HitTime;
         MARATHON_INSERT_PADDING(0x10);
     };

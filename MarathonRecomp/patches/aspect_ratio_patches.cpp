@@ -1299,17 +1299,17 @@ PPC_FUNC(sub_82352220)
         scaleY /= ratio;
     }
 
-    pCObjBalloonIconDrawable->m_aVertices[0].X = -scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[0].Y = 0.0f;
+    pCObjBalloonIconDrawable->m_Vertices[0].X = -scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[0].Y = 0.0f;
 
-    pCObjBalloonIconDrawable->m_aVertices[1].X = -scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[1].Y = scaleY;
+    pCObjBalloonIconDrawable->m_Vertices[1].X = -scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[1].Y = scaleY;
 
-    pCObjBalloonIconDrawable->m_aVertices[2].X = scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[2].Y = 0.0f;
+    pCObjBalloonIconDrawable->m_Vertices[2].X = scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[2].Y = 0.0f;
 
-    pCObjBalloonIconDrawable->m_aVertices[3].X = scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[3].Y = scaleY;
+    pCObjBalloonIconDrawable->m_Vertices[3].X = scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[3].Y = scaleY;
 
     __imp__sub_82352220(ctx, base);
 }
