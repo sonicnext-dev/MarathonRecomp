@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/CsdObject.h>
 
 namespace Sonicteam
@@ -23,13 +24,13 @@ namespace Sonicteam
         be<PicState> m_PrevState;
         be<PicState> m_NextState;
         be<PicState> m_State;
-        xpointer<CsdObject> m_pCsdObject;
+        SoX::RefSharedPointer<CsdObject> m_spCsdObject;
     };
 
     MARATHON_ASSERT_OFFSETOF(PicBase, m_pVftable, 0x00);
     MARATHON_ASSERT_OFFSETOF(PicBase, m_PrevState, 0x04);
     MARATHON_ASSERT_OFFSETOF(PicBase, m_NextState, 0x08);
     MARATHON_ASSERT_OFFSETOF(PicBase, m_State, 0x0C);
-    MARATHON_ASSERT_OFFSETOF(PicBase, m_pCsdObject, 0x10);
+    MARATHON_ASSERT_OFFSETOF(PicBase, m_spCsdObject, 0x10);
     MARATHON_ASSERT_SIZEOF(PicBase, 0x14);
 }

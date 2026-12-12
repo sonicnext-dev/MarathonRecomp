@@ -2,7 +2,8 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/LinkNode.h>
-#include <stdx/map.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
+#include <stdx/list.h>
 #include <stdx/string.h>
 
 namespace Sonicteam
@@ -13,7 +14,7 @@ namespace Sonicteam
     {
     public:
         stdx::string m_Name;
-        stdx::list<xpointer<TextBook>> m_TextBooks;
+        stdx::list<SoX::RefSharedPointer<TextBook>> m_TextBooks;
     };
 
     MARATHON_ASSERT_OFFSETOF(TextBookCategory, m_Name, 0x00);

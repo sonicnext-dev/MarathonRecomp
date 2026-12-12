@@ -2,7 +2,6 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Array.h>
-#include <Sonicteam/SoX/LinkNode.h>
 #include <Sonicteam/ISceneParam.h>
 
 namespace Sonicteam
@@ -18,7 +17,6 @@ namespace Sonicteam
             be<float> TerrainClipDistance;
         };
 
-        SoX::LinkNode<SceneLODParam> m_Siblings;
         SoX::Array<LODParam, 19> m_LODParams;
     };
 
@@ -28,7 +26,6 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(SceneLODParam::LODParam, TerrainClipDistance, 0x0C);
     MARATHON_ASSERT_SIZEOF(SceneLODParam::LODParam, 0x10);
 
-    MARATHON_ASSERT_OFFSETOF(SceneLODParam, m_Siblings, 0x08);
     MARATHON_ASSERT_OFFSETOF(SceneLODParam, m_LODParams, 0x14);
     MARATHON_ASSERT_SIZEOF(SceneLODParam, 0x144);
 }

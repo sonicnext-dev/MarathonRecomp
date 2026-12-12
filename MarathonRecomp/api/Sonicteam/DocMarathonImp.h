@@ -7,9 +7,12 @@
 #include <Sonicteam/SoX/Audio/ObjectManager.h>
 #include <Sonicteam/SoX/Audio/Player.h>
 #include <Sonicteam/SoX/Engine/Doc.h>
+#include <Sonicteam/SoX/Graphics/FrameSynchronizer.h>
 #include <Sonicteam/SoX/Input/Manager.h>
+#include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/SoX/Thread.h>
 #include <Sonicteam/DocMarathon.h>
 #include <Sonicteam/DocState.h>
@@ -17,6 +20,7 @@
 #include <Sonicteam/PostprocessController.h>
 #include <Sonicteam/RaderMapManager.h>
 #include <Sonicteam/RenderTargetContainer.h>
+#include <Sonicteam/SceneCollection.h>
 #include <Sonicteam/SceneParamManager.h>
 #include <Sonicteam/SFXAgent.h>
 #include <Sonicteam/sonicXmaPlayer.h>
@@ -51,16 +55,18 @@ namespace Sonicteam
                 MARATHON_INSERT_PADDING(0x0C);
                 be<float> m_Field50;
                 be<float> m_Field54;
-                xpointer<sonicXmaPlayer> m_pXmaPlayer;
+                SoX::RefSharedPointer<sonicXmaPlayer> m_spXmaPlayer;
                 bool m_IsPaused;
                 MARATHON_INSERT_PADDING(0x03);
             };
         };
 
         xpointer<DocState> m_pDocState;
-        xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
+        xpointer<MyGraphicsDevice> m_pGraphicsDevice;
         xpointer<SceneParamManager> m_pSceneParamManager;
-        MARATHON_INSERT_PADDING(0x34);
+        MARATHON_INSERT_PADDING(0x08);
+        SceneCollection<SoX::Scenery::Camera> m_Cameras;
+        SoX::Graphics::FrameSynchronizer m_FrameSynchronizer;
         stdx::vector<boost::shared_ptr<SoX::Input::Manager>> m_InputManagers;
         MARATHON_INSERT_PADDING(0x1C);
         boost::shared_ptr<SoX::Audio::Player> m_spAudioPlayer;
@@ -75,7 +81,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x08);
         xpointer<SoX::LinkedList<SoX::Thread>> m_pThreads;
         MARATHON_INSERT_PADDING(0x258);
-        xpointer<GameRule::Context> m_pGameRuleContext;
+        SoX::RefSharedPointer<GameRule::Context> m_spGameRuleContext;
         MARATHON_INSERT_PADDING(0x2C);
         xpointer<void> m_pParticleManager;
         MARATHON_INSERT_PADDING(0x04);
@@ -101,15 +107,17 @@ namespace Sonicteam
 
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_Field50, 0x50);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_Field54, 0x54);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_pXmaPlayer, 0x58);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_spXmaPlayer, 0x58);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_IsPaused, 0x5C);
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, 0x60);
 
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon, 0x04);
 
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pDocState, 0x5C);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pMyGraphicsDevice, 0x60);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pGraphicsDevice, 0x60);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pSceneParamManager, 0x64);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_Cameras, 0x70);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_FrameSynchronizer, 0x80);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_InputManagers, 0x9C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spAudioPlayer, 0xC8);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_VFrame, 0xD0);
@@ -118,7 +126,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pPostprocessController, 0xE4);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PauseFlags, 0xEC);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pThreads, 0xF8);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pGameRuleContext, 0x354);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spGameRuleContext, 0x354);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pParticleManager, 0x384);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pTextBookContext, 0x38C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_IsLoading, 0x390);

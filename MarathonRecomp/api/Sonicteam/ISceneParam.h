@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/LinkedList.h>
 #include <Sonicteam/SoX/RefCountObject.h>
 
 namespace Sonicteam
@@ -15,6 +16,8 @@ namespace Sonicteam
             be<uint32_t> fpUpdateSerial;
             be<uint32_t> fpUpdateParallel;
         };
+
+        SoX::LinkedList<ISceneParam> m_Children;
 
         const char* GetName()
         {
@@ -31,4 +34,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(ISceneParam::Vftable, fpInit, 0x08);
     MARATHON_ASSERT_OFFSETOF(ISceneParam::Vftable, fpUpdateSerial, 0x0C);
     MARATHON_ASSERT_SIZEOF(ISceneParam::Vftable, 0x14);
+
+    MARATHON_ASSERT_OFFSETOF(ISceneParam, m_Children, 0x08);
+    MARATHON_ASSERT_SIZEOF(ISceneParam, 0x14);
 }

@@ -11,5 +11,5 @@ namespace Sonicteam::SoX::Audio
     };
 
     MARATHON_ASSERT_OFFSETOF(IAudioEngine, m_pVftable, 0x00);
-    MARATHON_ASSERT_SIZEOF(IAudioEngine, 4);
+    MARATHON_ASSERT_SIZEOF(IAudioEngine, 0x04);
 }   

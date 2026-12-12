@@ -7,6 +7,7 @@
 #include <Sonicteam/SoX/Engine/Doc.h>
 #include <Sonicteam/SoX/Engine/DocMode.h>
 #include <Sonicteam/SoX/Engine/Task.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/CsdObject.h>
 #include <Sonicteam/MovieTask.h>
 #include <Sonicteam/TextBook.h>
@@ -43,8 +44,8 @@ namespace Sonicteam
         be<uint32_t> m_SelectedIndex;
         xpointer<MovieTask> m_pMovieTask;
         MARATHON_INSERT_PADDING(0x10);
-        xpointer<TextBook> m_pTextBook;
-        xpointer<CsdObject> m_pCsdObject;
+        SoX::RefSharedPointer<TextBook> m_spTextBook;
+        SoX::RefSharedPointer<CsdObject> m_spCsdObject;
         xpointer<Chao::CSD::RCObject<Chao::CSD::CScene>> m_pCsdScene;
         be<uint32_t> m_CastIndex;
         MARATHON_INSERT_PADDING(0x04);
@@ -58,8 +59,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_pDocMode, 0x6C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_SelectedIndex, 0x7C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_pMovieTask, 0x80);
-    MARATHON_ASSERT_OFFSETOF(TitleTask, m_pTextBook, 0x94);
-    MARATHON_ASSERT_OFFSETOF(TitleTask, m_pCsdObject, 0x98);
+    MARATHON_ASSERT_OFFSETOF(TitleTask, m_spTextBook, 0x94);
+    MARATHON_ASSERT_OFFSETOF(TitleTask, m_spCsdObject, 0x98);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_pCsdScene, 0x9C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_CastIndex, 0xA0);
     MARATHON_ASSERT_SIZEOF(TitleTask, 0xA8);

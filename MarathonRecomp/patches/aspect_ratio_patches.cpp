@@ -321,14 +321,16 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
             result.Offset.X += result.Origin.X * g_aspectRatioScale;
         }
 
-        // Use camera aspect ratio to correct 3D CSD
-        // scenes, rather than viewport aspect ratio.
+        // Use camera aspect ratio to correct 3D CSD scenes, rather than viewport aspect ratio.
         if ((in_flags & CSD_3D) != 0 && g_aspectRatio > WIDE_ASPECT_RATIO)
         {
-            if (const auto pApp = App::s_pApp; const auto pGame = pApp->GetGame())
+            if (const auto pApp = App::s_pApp)
             {
-                if (const auto pMainCamera = pGame->GetCamera("Main"))
-                    result.Offset.X = g_aspectRatioOffsetX * (pMainCamera->m_AspectRatio.X / pMainCamera->m_AspectRatio.Y / g_aspectRatio);
+                if (const auto pMainCamera = pApp->m_pDoc->GetCamera(Sonicteam::SoX::Scenery::CameraType_Main))
+                {
+                    const auto aspectRatio = pMainCamera->GetAspectRatio();
+                    result.Offset.X = g_aspectRatioOffsetX * (aspectRatio.X / aspectRatio.Y / g_aspectRatio);
+                }
             }
         }
     }
@@ -655,7 +657,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     if (App::s_pApp && App::s_pApp->m_pDevice)
     {
         const auto pDevice = static_cast<GuestDevice*>(App::s_pApp->m_pDevice.get());
-        const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pMyGraphicsDevice->m_spFrameBufferObject.get();
+        const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pGraphicsDevice->m_spFrameBufferObject.Get();
 
         targetScaleX = pDevice->viewport.width.get() / viewportWidth;
         targetScaleY = pDevice->viewport.height.get() / viewportHeight;
@@ -1276,8 +1278,8 @@ PPC_FUNC(sub_824F1538)
 
     __imp__sub_824F1538(ctx, base);
 
-    pHUDRaderMap->m_pMaskTexture->m_Width = g_radarMapScale;
-    pHUDRaderMap->m_pMaskTexture->m_Height = g_radarMapScale;
+    pHUDRaderMap->m_spMaskTexture->m_Width = g_radarMapScale;
+    pHUDRaderMap->m_spMaskTexture->m_Height = g_radarMapScale;
     pHUDRaderMap->m_X = g_radarMapX - g_radarMapCoverWidth / 2;
     pHUDRaderMap->m_Y = g_radarMapY - g_radarMapCoverHeight / 2;
 }
@@ -1299,17 +1301,17 @@ PPC_FUNC(sub_82352220)
         scaleY /= ratio;
     }
 
-    pCObjBalloonIconDrawable->m_aVertices[0].X = -scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[0].Y = 0.0f;
+    pCObjBalloonIconDrawable->m_Vertices[0].X = -scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[0].Y = 0.0f;
 
-    pCObjBalloonIconDrawable->m_aVertices[1].X = -scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[1].Y = scaleY;
+    pCObjBalloonIconDrawable->m_Vertices[1].X = -scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[1].Y = scaleY;
 
-    pCObjBalloonIconDrawable->m_aVertices[2].X = scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[2].Y = 0.0f;
+    pCObjBalloonIconDrawable->m_Vertices[2].X = scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[2].Y = 0.0f;
 
-    pCObjBalloonIconDrawable->m_aVertices[3].X = scaleX;
-    pCObjBalloonIconDrawable->m_aVertices[3].Y = scaleY;
+    pCObjBalloonIconDrawable->m_Vertices[3].X = scaleX;
+    pCObjBalloonIconDrawable->m_Vertices[3].Y = scaleY;
 
     __imp__sub_82352220(ctx, base);
 }
@@ -1699,7 +1701,7 @@ PPC_FUNC(sub_824E11D0)
                        MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag1PSelect ||
                        MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_ExitToStage;
 
-    auto pHudTextRoot = pHUDMainMenu->m_pHudTextRoot;
+    auto pHudTextRoot = pHUDMainMenu->m_spHudTextRoot;
 
     static bool preservedTextParams{};
     static float multiplayerTextOffsetY{};
@@ -1733,7 +1735,7 @@ PPC_FUNC(sub_824E11D0)
             }
         }
 
-        pHudTextRoot = pHudTextRoot->m_pNext;
+        pHudTextRoot = pHudTextRoot->m_spNext;
     }
 
     preservedTextParams = true;

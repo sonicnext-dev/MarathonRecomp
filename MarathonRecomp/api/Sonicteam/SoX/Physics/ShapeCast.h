@@ -5,6 +5,7 @@
 #include <Sonicteam/SoX/Math/Distance.h>
 #include <Sonicteam/SoX/Physics/Shape.h>
 #include <Sonicteam/SoX/Physics/ShapeCastListener.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::SoX::Physics
 {
@@ -17,7 +18,7 @@ namespace Sonicteam::SoX::Physics
             be<uint32_t> fpCastShape;
         };
 
-        xpointer<Shape> m_pShape;
+        SoX::RefSharedPointer<Shape> m_spShape;
 
         bool CastShape(Math::Distance* in_pDistance, ShapeCastListener* in_pListener)
         {
@@ -25,6 +26,6 @@ namespace Sonicteam::SoX::Physics
         }
     };
 
-    MARATHON_ASSERT_OFFSETOF(ShapeCast, m_pShape, 0x08);
+    MARATHON_ASSERT_OFFSETOF(ShapeCast, m_spShape, 0x08);
     MARATHON_ASSERT_SIZEOF(ShapeCast, 0x0C);
 }

@@ -10,7 +10,7 @@ enum
     ACH_ERROR_WRITE
 };
 
-static Sonicteam::SaveDataTaskXENON::SaveDataOperation g_currentAlert{};
+static Sonicteam::SaveDataTaskXENON::Operation g_currentAlert{};
 static int g_achError{ ACH_ERROR_SUCCESS };
 static int g_achErrorIgnored{ ACH_ERROR_SUCCESS };
 
@@ -20,34 +20,34 @@ PPC_FUNC(sub_8238CB18)
 {
     // Redirect storage device lost alert to load failed alert.
     // The user should never see this alert, but if they do, it should make a bit more sense.
-    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::SaveDataOperation_AlertSelectDevice)
-        ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::SaveDataOperation_AlertLoadFailed;
+    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::Operation_AlertSelectDevice)
+        ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::Operation_AlertLoadFailed;
 
     // Update current alert to operations that only display
     // messages so we can keep track of the last message displayed.
     if (ctx.r4.u32 < 3 && ctx.r4.u32 >= 6 && ctx.r4.u32 < 8)
-        g_currentAlert = (Sonicteam::SaveDataTaskXENON::SaveDataOperation)ctx.r4.u32;
+        g_currentAlert = static_cast<Sonicteam::SaveDataTaskXENON::Operation>(ctx.r4.u32);
 
     // Redirect overwrite alert to just save the game, if requested.
-    if (Config::Autosave && ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::SaveDataOperation_AlertOverwrite)
-        ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::SaveDataOperation_WriteSaveData;
+    if (Config::Autosave && ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::Operation_AlertOverwrite)
+        ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::Operation_WriteSaveData;
 
     // Redirect storage device select operation to access the save data.
     // This option is replaced with a "Retry" option, so it should attempt to access it again.
-    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::SaveDataOperation_SelectStorageDevice)
+    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::Operation_SelectStorageDevice)
     {
-        if (g_currentAlert == Sonicteam::SaveDataTaskXENON::SaveDataOperation_AlertLoadFailed)
+        if (g_currentAlert == Sonicteam::SaveDataTaskXENON::Operation_AlertLoadFailed)
         {
-            ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::SaveDataOperation_ReadSaveData;
+            ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::Operation_ReadSaveData;
         }
         else
         {
-            ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::SaveDataOperation_WriteSaveData;
+            ctx.r4.u32 = Sonicteam::SaveDataTaskXENON::Operation_WriteSaveData;
         }
     }
 
     // Attempt to load achievement data on save read.
-    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::SaveDataOperation_ReadSaveData)
+    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::Operation_ReadSaveData)
     {
         if (!AchievementManager::LoadBinary())
         {
@@ -62,7 +62,7 @@ PPC_FUNC(sub_8238CB18)
     }
 
     // Attempt to save achievement data on save write.
-    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::SaveDataOperation_WriteSaveData)
+    if (ctx.r4.u32 == Sonicteam::SaveDataTaskXENON::Operation_WriteSaveData)
     {
         // This condition will be met if the achievement data failed to save (any error status),
         // and as long as "Continue without saving." has not been chosen on save in this session.
@@ -80,7 +80,7 @@ PPC_FUNC(sub_8238CB18)
 PPC_FUNC_IMPL(__imp__sub_8238D5C8);
 PPC_FUNC(sub_8238D5C8)
 {
-    auto pSaveDataTaskXENON = (Sonicteam::SaveDataTaskXENON*)(base + ctx.r3.u32);
+    const auto pSaveDataTaskXENON = reinterpret_cast<Sonicteam::SaveDataTaskXENON*>(base + ctx.r3.u32);
 
     if (g_achError != ACH_ERROR_SUCCESS)
     {
@@ -112,8 +112,8 @@ PPC_FUNC(sub_8238D5C8)
         if (MessageWindow::Open(message, &s_achErrorMessageResult, options, 0) == MSG_CLOSED)
         {
             auto operation = g_achError == ACH_ERROR_READ
-                ? Sonicteam::SaveDataTaskXENON::SaveDataOperation_ReadSaveData
-                : Sonicteam::SaveDataTaskXENON::SaveDataOperation_WriteSaveData;
+                ? Sonicteam::SaveDataTaskXENON::Operation_ReadSaveData
+                : Sonicteam::SaveDataTaskXENON::Operation_WriteSaveData;
 
             switch (s_achErrorMessageResult)
             {

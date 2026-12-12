@@ -10,9 +10,9 @@ namespace Sonicteam::RenderAction
     public:
         enum BlendMode
         {
-            BlendMode_Opaque = 0,
-            BlendMode_Blend = 1,
-            BlendMode_Add = 2
+            BlendMode_Opaque,
+            BlendMode_Blend,
+            BlendMode_Add
         };
 
         be<BlendMode> m_BlendMode;

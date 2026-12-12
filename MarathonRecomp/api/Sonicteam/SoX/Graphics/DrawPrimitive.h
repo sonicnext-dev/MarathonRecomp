@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Math/Vector2.h>
+#include <Sonicteam/SoX/Array.h>
 
 namespace Sonicteam::SoX::Graphics
 {
@@ -14,7 +15,7 @@ namespace Sonicteam::SoX::Graphics
         be<float> Field10;
         be<float> Field14;
         be<uint32_t> Field18;
-        Math::Vector2 Field1C[4];
+        Array<Math::Vector2, 4> Field1C;
     };
 
     MARATHON_ASSERT_OFFSETOF(DrawPrimitive, Field00, 0x00);

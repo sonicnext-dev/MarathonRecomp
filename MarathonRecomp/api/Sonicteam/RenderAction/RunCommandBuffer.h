@@ -9,7 +9,7 @@ namespace Sonicteam::RenderAction
     {
     public:
         be<uint32_t> m_CameraIndex;
-        MARATHON_INSERT_PADDING(0x4);
+        MARATHON_INSERT_PADDING(0x04);
     };
 
     MARATHON_ASSERT_OFFSETOF(RunCommandBuffer, m_CameraIndex, 0x38);

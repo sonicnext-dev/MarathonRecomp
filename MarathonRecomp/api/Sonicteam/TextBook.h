@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <boost/shared_array.hpp>
+#include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/IResource2.h>
 #include <Sonicteam/TextBookCategory.h>
 #include <Sonicteam/TextBookMgr.h>
@@ -19,8 +20,8 @@ namespace Sonicteam
     public:
         struct TextBookContext
         {
-            boost::shared_ptr<TextFont> TextFonts[3];
-            boost::shared_ptr<TextBoard> TextBoards[3];
+            SoX::Array<boost::shared_ptr<TextFont>, 3> TextFonts;
+            SoX::Array<boost::shared_ptr<TextBoard>, 3> TextBoards;
             stdx::map<stdx::string, boost::shared_ptr<TextBookCategory>, stdx::string_compare> Categories;
         };
 

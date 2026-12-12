@@ -16,7 +16,7 @@ using SpFloat32 = float;
 using AbdErrHandle = SpUint32;
 using AbdResHandle = SpUint32;
 
-using SpAddr = xpointer<void>;
+using SpAddr = SpUint32;
 using SpAngle = SpSint32;
 using SpBool = SpUint32;
 using SpColorReal = Sonicteam::SoX::RGBAF32;

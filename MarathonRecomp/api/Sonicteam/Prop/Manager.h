@@ -7,7 +7,7 @@
 #include <Sonicteam/Prop/ClassRegistry.h>
 #include <Sonicteam/Prop/GenerateArea.h>
 #include <Sonicteam/Prop/Scene.h>
-#include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/LinkedList.h>
 #include <Sonicteam/Game.h>
 #include <stdx/map.h>
 #include <stdx/string.h>
@@ -19,8 +19,8 @@ namespace Sonicteam::Prop
     {
     public:
         boost::shared_ptr<Game> m_spGame;
-        SoX::LinkNode<Scene> m_Field08;
-        SoX::LinkNode<GenerateArea> m_GenerateAreas;
+        SoX::LinkedList<void> m_Field08;
+        SoX::LinkedList<GenerateArea> m_GenerateAreas;
         stdx::vector<boost::weak_ptr<Scene>> m_Scenes;
         stdx::map<stdx::string, be<uint32_t>> m_Field30;
         boost::weak_ptr<ActorCreators> m_wpActorCreators;

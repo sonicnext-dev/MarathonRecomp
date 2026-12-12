@@ -4,6 +4,7 @@
 #include <boost/shared_ptr.hpp>
 #include <Sonicteam/SoX/Audio/Player.h>
 #include <Sonicteam/SoX/Array.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/HUDCALLBACK.h>
 #include <Sonicteam/HUDPause.h>
 #include <Sonicteam/TextBook.h>
@@ -28,7 +29,7 @@ namespace Sonicteam
             PauseTaskState_Closed
         };
 
-        xpointer<HUDPause> m_pHUDPause;
+        SoX::RefSharedPointer<HUDPause> m_spHUDPause;
         be<float> m_TextPriority;
         MARATHON_INSERT_PADDING(0x14);
         be<PauseTaskState> m_State;
@@ -113,7 +114,7 @@ namespace Sonicteam
         }
     };
 
-    MARATHON_ASSERT_OFFSETOF(PauseTask, m_pHUDPause, 0x50);
+    MARATHON_ASSERT_OFFSETOF(PauseTask, m_spHUDPause, 0x50);
     MARATHON_ASSERT_OFFSETOF(PauseTask, m_TextPriority, 0x54);
     MARATHON_ASSERT_OFFSETOF(PauseTask, m_State, 0x6C);
     MARATHON_ASSERT_OFFSETOF(PauseTask, m_Flags, 0x70);

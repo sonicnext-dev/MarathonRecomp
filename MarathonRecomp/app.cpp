@@ -184,7 +184,7 @@ PPC_FUNC(sub_825EA610)
         // Update visual tasks for resizing buffers on pause.
         pDoc->m_pRootTask->WalkTasks([](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
         {
-            if ((in_pTask->m_Flags & 4) != 0)
+            if ((in_pTask->m_TaskFlags & Sonicteam::SoX::Engine::Task::TaskFlags_Update) != 0)
                 return true;
 
             const auto taskNameHash = HashStr(in_pTask->GetName());
@@ -221,19 +221,19 @@ PPC_FUNC(sub_825EA610)
 }
 
 #if _DEBUG
-// Sonicteam::SpanverseHeap::Alloc
+// SpkHeapAlloc
 PPC_FUNC_IMPL(__imp__sub_825E7918);
 PPC_FUNC(sub_825E7918)
 {
-    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
+    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
     __imp__sub_825E7918(ctx, base);
 }
 
-// Sonicteam::SpanverseHeap::Free
+// SpkHeapFree
 PPC_FUNC_IMPL(__imp__sub_825E7958);
 PPC_FUNC(sub_825E7958)
 {
-    os::logger::Log(fmt::format("Freed {:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "Sonicteam::SpanverseHeap");
+    os::logger::Log(fmt::format("Freed 0x{:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
     __imp__sub_825E7958(ctx, base);
 }
 #endif

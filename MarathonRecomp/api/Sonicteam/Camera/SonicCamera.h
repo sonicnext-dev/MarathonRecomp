@@ -8,6 +8,7 @@
 #include <Sonicteam/SoX/Physics/ShapeCast.h>
 #include <Sonicteam/SoX/Physics/ShapeCastListener.h>
 #include <Sonicteam/SoX/RefLinkNode.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::Camera
 {
@@ -48,8 +49,8 @@ namespace Sonicteam::Camera
         be<float> m_AltDrive;
         be<float> m_AltDamping;
         be<uint32_t> m_TargetActorID;
-        xpointer<SoX::Physics::ShapeCast> m_pShapeCastA;
-        xpointer<SoX::Physics::ShapeCast> m_pShapeCastB;
+        SoX::RefSharedPointer<SoX::Physics::ShapeCast> m_spShapeCastA;
+        SoX::RefSharedPointer<SoX::Physics::ShapeCast> m_spShapeCastB;
         SoX::Math::Transform m_TransitionTransform;
         be<float> m_TransitionDuration;
         be<float> m_TransitionTime;
@@ -81,8 +82,8 @@ namespace Sonicteam::Camera
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_AltDrive, 0x5C);
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_AltDamping, 0x60);
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_TargetActorID, 0x64);
-    MARATHON_ASSERT_OFFSETOF(SonicCamera, m_pShapeCastA, 0x68);
-    MARATHON_ASSERT_OFFSETOF(SonicCamera, m_pShapeCastB, 0x6C);
+    MARATHON_ASSERT_OFFSETOF(SonicCamera, m_spShapeCastA, 0x68);
+    MARATHON_ASSERT_OFFSETOF(SonicCamera, m_spShapeCastB, 0x6C);
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_TransitionTransform, 0x70);
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_TransitionDuration, 0x90);
     MARATHON_ASSERT_OFFSETOF(SonicCamera, m_TransitionTime, 0x94);

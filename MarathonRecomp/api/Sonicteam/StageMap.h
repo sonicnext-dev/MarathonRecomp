@@ -17,7 +17,7 @@ namespace Sonicteam
         stdx::string m_Comment;
         stdx::vector<xpointer<StageMap>> m_Children;
 
-        std::vector<std::string> GetHierarchy()
+        std::vector<std::string> GetStageHierarchy()
         {
             std::vector<std::string> result{};
 
@@ -30,7 +30,7 @@ namespace Sonicteam
 
                 result.push_back(pStageMap->m_Name.c_str());
 
-                pStageMap = pStageMap->GetParent<Sonicteam::StageMap>();
+                pStageMap = pStageMap->GetParentComponent<Sonicteam::StageMap>();
             }
 
             std::reverse(result.begin(), result.end());
@@ -38,11 +38,11 @@ namespace Sonicteam
             return result;
         }
 
-        std::string GetPath()
+        std::string GetStagePath()
         {
             std::stringstream result{};
 
-            const auto hierarchy = GetHierarchy();
+            const auto hierarchy = GetStageHierarchy();
 
             for (const auto& rName : hierarchy)
                 result << "/" << rName;

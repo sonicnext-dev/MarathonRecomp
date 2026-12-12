@@ -14,7 +14,7 @@ static class MainMenuCameraUpdateEvent : public ContextHookEvent<Sonicteam::Main
 public:
     void Update(Sonicteam::MainMenuTask* pThis, float deltaTime) override
     {
-        auto pMainMode = pThis->GetParent<Sonicteam::MainMode>();
+        auto pMainMode = pThis->GetParentTask<Sonicteam::MainMode>();
 
         if (!pMainMode)
             return;
@@ -421,7 +421,7 @@ void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_de
     auto targetDistance = pSonicCamera->m_Orbit.X.get();
 
     // Scales the distance of the camera to the player based on the shape cast hit position.
-    if (pSonicCamera->m_pShapeCastA->CastShape(distance.get(), listener.get()))
+    if (pSonicCamera->m_spShapeCastA->CastShape(distance.get(), listener.get()))
         targetDistance = std::min(context->HitPosition.Distance(pSonicCamera->m_Target), targetDistance);
 
     const auto interpSpeed = targetDistance < pSonicCamera->m_MouseOrbitDistanceInterp
@@ -496,7 +496,7 @@ PPC_FUNC(sub_8218EEB8)
 
     // do you think god stays in heaven,
     // because he, too, lives in fear of what he's created?
-    const auto pPlayer = pSnipeCamera->m_rPlayer.m_Node.m_pData->m_pRef;
+    const auto pPlayer = pSnipeCamera->m_rPlayer.m_Node.m_pOwner->m_pOwner;
 
     float x{}, y{};
     GetRelativeMouseForPlayer(pPlayer->GetPlayerIndex(), &x, &y);
