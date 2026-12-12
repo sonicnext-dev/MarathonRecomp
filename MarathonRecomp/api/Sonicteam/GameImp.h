@@ -189,7 +189,17 @@ namespace Sonicteam
             return -1;
         }
 
-        SoX::Scenery::CameraImp* FindCamera(const char* in_pName, const int in_screenIndex = 0)
+        /// 
+        /// Finds a camera by name for the specified screen.
+        /// 
+        /// @deprecated Use `Sonicteam::DocMarathon::GetCamera` to acquire cameras by ID instead.
+        /// 
+        /// @param in_pName       The name of the camera to find.
+        /// @param in_screenIndex The index of the screen the camera belongs to.
+        /// 
+        /// @return A pointer to the camera instance, if found. Otherwise, `nullptr`.
+        /// 
+        SoX::Scenery::CameraImp* FindCamera(const char* in_pName, const uint32_t in_screenIndex = 0)
         {
             if (m_Screens.empty())
                 return nullptr;

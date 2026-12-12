@@ -321,14 +321,16 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
             result.Offset.X += result.Origin.X * g_aspectRatioScale;
         }
 
-        // Use camera aspect ratio to correct 3D CSD
-        // scenes, rather than viewport aspect ratio.
+        // Use camera aspect ratio to correct 3D CSD scenes, rather than viewport aspect ratio.
         if ((in_flags & CSD_3D) != 0 && g_aspectRatio > WIDE_ASPECT_RATIO)
         {
-            if (const auto pApp = App::s_pApp; const auto pGame = pApp->GetGame())
+            if (const auto pApp = App::s_pApp)
             {
-                if (const auto pMainCamera = pGame->FindCamera("Main"))
-                    result.Offset.X = g_aspectRatioOffsetX * (pMainCamera->m_AspectRatio.X / pMainCamera->m_AspectRatio.Y / g_aspectRatio);
+                if (const auto pMainCamera = pApp->m_pDoc->GetCamera(Sonicteam::SoX::Scenery::CameraType_Main))
+                {
+                    const auto aspectRatio = pMainCamera->GetAspectRatio();
+                    result.Offset.X = g_aspectRatioOffsetX * (aspectRatio.X / aspectRatio.Y / g_aspectRatio);
+                }
             }
         }
     }

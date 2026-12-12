@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Math/Vector2.h>
 
 namespace Sonicteam::SoX::Scenery
 {
@@ -9,7 +10,13 @@ namespace Sonicteam::SoX::Scenery
     public:
         struct Vftable
         {
-            MARATHON_INSERT_PADDING(0x3C);
+            be<uint32_t> fpDtor;
+            be<uint32_t> fpGetFar;
+            be<uint32_t> fpGetFOV;
+            MARATHON_INSERT_PADDING(0x04);
+            be<uint32_t> fpGetNear;
+            be<uint32_t> fpGetAspectRatio;
+            MARATHON_INSERT_PADDING(0x24);
             be<uint32_t> fpSetFar;
             be<uint32_t> fpSetFOV;
             be<uint32_t> fpSetViewMatrix;
@@ -23,27 +30,50 @@ namespace Sonicteam::SoX::Scenery
 
         xpointer<Vftable> m_pVftable;
 
+        void* Destroy(uint32_t in_flags = 1)
+        {
+            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, in_flags);
+        }
+
+        float GetFar()
+        {
+            return GuestToHostFunction<float>(m_pVftable->fpGetFar, this);
+        }
+
+        float GetFOV()
+        {
+            return GuestToHostFunction<float>(m_pVftable->fpGetFOV, this);
+        }
+
+        float GetNear()
+        {
+            return GuestToHostFunction<float>(m_pVftable->fpGetNear, this);
+        }
+
+        Math::Vector2 GetAspectRatio()
+        {
+            const auto result = guest_stack_var<Math::Vector2>();
+
+            GuestToHostFunction<Math::Vector2*>(m_pVftable->fpGetAspectRatio, result.get(), this);
+
+            return *result;
+        }
+
         int SetFar(double in_far)
         {
-            return GuestToHostFunction<int>(m_pVftable->fpSetFar.get(), this, in_far);
+            return GuestToHostFunction<int>(m_pVftable->fpSetFar, this, in_far);
         }
 
         int SetFOV(double in_fov)
         {
-            return GuestToHostFunction<int>(m_pVftable->fpSetFOV.get(), this, in_fov);
+            return GuestToHostFunction<int>(m_pVftable->fpSetFOV, this, in_fov);
         }
 
         int SetAspectRatio(float in_width, float in_height)
         {
-            struct AspectRatio
-            {
-                be<float> Width;
-                be<float> Height;
-            };
+            const auto aspectRatio = guest_stack_var<Math::Vector2>(in_width, in_height);
 
-            const auto aspectRatio = guest_stack_var<AspectRatio>(in_width, in_height);
-
-            return GuestToHostFunction<int>(m_pVftable->fpSetAspectRatio.get(), this, aspectRatio.get());
+            return GuestToHostFunction<int>(m_pVftable->fpSetAspectRatio, this, aspectRatio.get());
         }
 
         int Update()
@@ -55,7 +85,7 @@ namespace Sonicteam::SoX::Scenery
 
             guest_stack_var<Unknown> unknown;
 
-            return GuestToHostFunction<int>(m_pVftable->fpUpdate.get(), unknown.get(), this);
+            return GuestToHostFunction<int>(m_pVftable->fpUpdate, unknown.get(), this);
         }
     };
 

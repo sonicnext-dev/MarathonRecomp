@@ -33,7 +33,7 @@ namespace Sonicteam
             be<uint32_t> fpStartMainMode;
         };
 
-        boost::shared_ptr<SoX::Scenery::Camera> GetCamera(const std::underlying_type_t<SoX::Scenery::CameraType> in_type, const uint32_t in_screenIndex)
+        boost::shared_ptr<SoX::Scenery::Camera> GetCamera(const std::underlying_type_t<SoX::Scenery::CameraType> in_type, const uint32_t in_screenIndex = 0)
         {
             auto result = guest_stack_var<boost::shared_ptr<SoX::Scenery::Camera>>();
 
