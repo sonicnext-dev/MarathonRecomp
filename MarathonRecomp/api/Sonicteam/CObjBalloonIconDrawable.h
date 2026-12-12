@@ -11,13 +11,13 @@ namespace Sonicteam
     class CObjBalloonIconDrawable : public SoX::Scenery::Drawable
     {
     public:
-        xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
+        xpointer<MyGraphicsDevice> m_pGraphicsDevice;
         MARATHON_INSERT_PADDING(0x24);
         SoX::Array<SoX::Graphics::Vertex, 4> m_Vertices; // BL, TL, BR, TR
         MARATHON_INSERT_PADDING(0x18);
     };
 
-    MARATHON_ASSERT_OFFSETOF(CObjBalloonIconDrawable, m_pMyGraphicsDevice, 0x70);
+    MARATHON_ASSERT_OFFSETOF(CObjBalloonIconDrawable, m_pGraphicsDevice, 0x70);
     MARATHON_ASSERT_OFFSETOF(CObjBalloonIconDrawable, m_Vertices, 0x98);
     MARATHON_ASSERT_SIZEOF(CObjBalloonIconDrawable, 0x1A0);
 }

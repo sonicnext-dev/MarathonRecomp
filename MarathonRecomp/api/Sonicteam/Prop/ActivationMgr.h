@@ -29,7 +29,7 @@ namespace Sonicteam::Prop
         be<uint32_t> m_Field54;
         be<uint32_t> m_Field58;
         be<uint32_t> m_Field5C;
-        xpointer<SoX::RefSharedPointer<ActivationObject>> m_ActivationObjects;
+        xpointer<SoX::RefSharedPointer<ActivationObject>> m_pActivationObjects;
     };
 
     MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_pVftable, 0x00);
@@ -47,6 +47,6 @@ namespace Sonicteam::Prop
     MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_Field54, 0x54);
     MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_Field58, 0x58);
     MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_Field5C, 0x5C);
-    MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_ActivationObjects, 0x60);
+    MARATHON_ASSERT_OFFSETOF(ActivationMgr, m_pActivationObjects, 0x60);
     MARATHON_ASSERT_SIZEOF(ActivationMgr, 0x64);
 }

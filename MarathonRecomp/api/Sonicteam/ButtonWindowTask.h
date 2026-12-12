@@ -10,7 +10,7 @@ namespace Sonicteam
     {
     public:
         SoX::RefSharedPointer<HUDButtonWindow> m_spHUDButtonWindow;
-        MARATHON_INSERT_PADDING(8);
+        MARATHON_INSERT_PADDING(0x08);
     };
 
     MARATHON_ASSERT_OFFSETOF(ButtonWindowTask, m_spHUDButtonWindow, 0x4C);

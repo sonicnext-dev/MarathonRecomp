@@ -62,7 +62,7 @@ namespace Sonicteam
         };
 
         xpointer<DocState> m_pDocState;
-        xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
+        xpointer<MyGraphicsDevice> m_pGraphicsDevice;
         xpointer<SceneParamManager> m_pSceneParamManager;
         MARATHON_INSERT_PADDING(0x08);
         SceneCollection<SoX::Scenery::Camera> m_Cameras;
@@ -114,7 +114,7 @@ namespace Sonicteam
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon, 0x04);
 
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pDocState, 0x5C);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pMyGraphicsDevice, 0x60);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pGraphicsDevice, 0x60);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pSceneParamManager, 0x64);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_Cameras, 0x70);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_FrameSynchronizer, 0x80);

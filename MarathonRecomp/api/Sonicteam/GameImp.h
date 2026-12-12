@@ -152,7 +152,7 @@ namespace Sonicteam
         SoX::Array<SoX::RefSharedPointer<Prop::GenerateArea>, 4> m_GenerateAreas;
         MARATHON_INSERT_PADDING(0x08);
         SoX::RefSharedPointer<SoX::Physics::World> m_spPhysicsWorld;
-        SoX::RefSharedPointer<void> m_spMyCollisionFilter;
+        SoX::RefSharedPointer<void> m_spCollisionFilter;
         MARATHON_INSERT_PADDING(0x0C);
 
         Player::Object* GetPlayer(uint32_t in_index) const
@@ -302,6 +302,6 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_ActiveAreas, 0x1994);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_GenerateAreas, 0x19A4);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spPhysicsWorld, 0x19BC);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_spMyCollisionFilter, 0x19C0);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_spCollisionFilter, 0x19C0);
     MARATHON_ASSERT_SIZEOF(GameImp, 0x19D0);
 }

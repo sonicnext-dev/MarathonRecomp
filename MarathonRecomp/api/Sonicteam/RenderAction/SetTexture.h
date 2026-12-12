@@ -1,9 +1,9 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <Sonicteam/SoX/Graphics/Texture.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyRenderProcess.h>
+#include <Sonicteam/MyTexture.h>
 
 namespace Sonicteam::RenderAction
 {
@@ -29,7 +29,7 @@ namespace Sonicteam::RenderAction
         };
 
         be<uint32_t> m_Field38;
-        SoX::RefSharedPointer<SoX::Graphics::Texture> m_spTexture;
+        SoX::RefSharedPointer<MyTexture> m_spTexture;
         be<AddressMode> m_AddressModeX;
         be<AddressMode> m_AddressModeY;
         be<FilterMode> m_FilterMode;

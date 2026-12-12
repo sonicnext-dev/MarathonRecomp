@@ -25,7 +25,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x08);
         bool m_RenderMovie;
         MARATHON_INSERT_PADDING(0x38);
-        xpointer<MyGraphicsDevice> m_pMyGraphicsDevice;
+        xpointer<MyGraphicsDevice> m_pGraphicsDevice;
         xpointer<CCalXmvPlayer> m_pXmvPlayer;
         MARATHON_INSERT_PADDING(0x0C);
         SoX::Array<SoX::RefSharedPointer<MyTexture>, 4 * 3> m_TexturesYUV;
@@ -46,7 +46,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Bottom, 0x18);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_FilePath, 0x20);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_RenderMovie, 0x44);
-    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pMyGraphicsDevice, 0x80);
+    MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pGraphicsDevice, 0x80);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_pXmvPlayer, 0x84);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_TexturesYUV, 0x94);
     MARATHON_ASSERT_OFFSETOF(MovieObjectWmv, m_Width, 0xCC);

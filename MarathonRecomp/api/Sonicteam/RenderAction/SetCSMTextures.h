@@ -1,9 +1,9 @@
 #pragma once
 
 #include <Marathon.inl>
-#include <Sonicteam/SoX/Graphics/Texture.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/MyRenderProcess.h>
+#include <Sonicteam/MyTexture.h>
 
 namespace Sonicteam::RenderAction
 {
@@ -11,7 +11,7 @@ namespace Sonicteam::RenderAction
     {
     public:
         uint8_t m_Field38;
-        SoX::RefSharedPointer<SoX::Graphics::Texture> m_spCSMTexture;
+        SoX::RefSharedPointer<MyTexture> m_spCSMTexture;
         MARATHON_INSERT_PADDING(0x04);
     };
 

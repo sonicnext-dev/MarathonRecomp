@@ -2583,9 +2583,9 @@ bool Video::Resize(uint32_t width, uint32_t height)
         return false;
 
     const auto pRenderTargetContainer = pDoc->m_pRenderTargetContainer.get();
-    const auto pMyGraphicsDevice = pDoc->m_pMyGraphicsDevice.get();
+    const auto pGraphicsDevice = pDoc->m_pGraphicsDevice.get();
 
-    if (!pRenderTargetContainer || !pMyGraphicsDevice)
+    if (!pRenderTargetContainer || !pGraphicsDevice)
         return false;
 
     const auto internalSize = RenderResolution::GetInternalSize();
@@ -2649,9 +2649,9 @@ bool Video::Resize(uint32_t width, uint32_t height)
     rDeviceInfo.pColorTile4x = pApp->m_pColorTile4x;
     rDeviceInfo.pDepthTile4x = pApp->m_pDepthTile4x;
 
-    pMyGraphicsDevice->m_SurfaceParamsA = rDeviceInfo.SurfaceParamsA;
-    pMyGraphicsDevice->m_SurfaceParamsB = rDeviceInfo.SurfaceParamsB;
-    pMyGraphicsDevice->m_SurfaceParamsC = rDeviceInfo.SurfaceParamsC;
+    pGraphicsDevice->m_SurfaceParamsA = rDeviceInfo.SurfaceParamsA;
+    pGraphicsDevice->m_SurfaceParamsB = rDeviceInfo.SurfaceParamsB;
+    pGraphicsDevice->m_SurfaceParamsC = rDeviceInfo.SurfaceParamsC;
 
     const auto setSurface = [&](Sonicteam::SoX::Graphics::Surface* pSurface, GuestSurface* pGuestSurface)
     {
@@ -2661,17 +2661,17 @@ bool Video::Resize(uint32_t width, uint32_t height)
         GuestToHostFunction<void>(sub_82593038, pSurface, pGuestSurface);
     };
 
-    setSurface(pMyGraphicsDevice->m_spBackBufferSurface.Get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthStencilSurface.Get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
+    setSurface(pGraphicsDevice->m_spBackBufferSurface.Get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
+    setSurface(pGraphicsDevice->m_spDepthStencilSurface.Get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
+    setSurface(pGraphicsDevice->m_spColorTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
+    setSurface(pGraphicsDevice->m_spDepthTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
+    setSurface(pGraphicsDevice->m_spColorTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
+    setSurface(pGraphicsDevice->m_spDepthTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
 
     // Refresh graphics device and configure FBO surfaces.
-    GuestToHostFunction<void>(sub_82637418, pMyGraphicsDevice);
-    GuestToHostFunction<void>(sub_825BAE48, pMyGraphicsDevice->m_spFrameBufferObject.Get(), 0, &pMyGraphicsDevice->m_spBackBufferSurface);
-    GuestToHostFunction<void>(sub_825BAEB8, pMyGraphicsDevice->m_spFrameBufferObject.Get(), &pMyGraphicsDevice->m_spDepthStencilSurface);
+    GuestToHostFunction<void>(sub_82637418, pGraphicsDevice);
+    GuestToHostFunction<void>(sub_825BAE48, pGraphicsDevice->m_spFrameBufferObject.Get(), 0, &pGraphicsDevice->m_spBackBufferSurface);
+    GuestToHostFunction<void>(sub_825BAEB8, pGraphicsDevice->m_spFrameBufferObject.Get(), &pGraphicsDevice->m_spDepthStencilSurface);
 
     struct FormatConfig
     {
@@ -2685,11 +2685,11 @@ bool Video::Resize(uint32_t width, uint32_t height)
     const auto getSurfaceParams = [&](uint32_t index, uint32_t flags) -> D3DXBSURFACE_PARAMETERS*
     {
         if (pFormatConfigs[index].Usage != 1 || (flags & 1) != 0)
-            return &pMyGraphicsDevice->m_SurfaceParamsB;
+            return &pGraphicsDevice->m_SurfaceParamsB;
 
         return (flags & 2) == 0
-            ? &pMyGraphicsDevice->m_SurfaceParamsA
-            : &pMyGraphicsDevice->m_SurfaceParamsC;
+            ? &pGraphicsDevice->m_SurfaceParamsA
+            : &pGraphicsDevice->m_SurfaceParamsC;
     };
 
     // Update depth stencil surfaces.

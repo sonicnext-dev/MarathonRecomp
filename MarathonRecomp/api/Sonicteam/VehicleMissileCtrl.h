@@ -43,7 +43,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x08);
         be<float> m_Field64;
         MARATHON_INSERT_PADDING(0x04);
-        SoX::RefSharedPointer<MyPhantom> m_spMyPhantom;
+        SoX::RefSharedPointer<MyPhantom> m_spPhantom;
         SoX::RefSharedPointer<VehicleLockOnListener> m_spVehicleLockOnListener;
         SoX::Array<SoX::RefSharedPointer<SoX::Graphics::FrameGP>, 2> m_RightGunFrameGPs;
         SoX::RefSharedPointer<MyModel> m_spRightGunModel;
@@ -69,7 +69,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spShotInfo, 0x54);
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spShotParameter, 0x58);
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_Field64, 0x64);
-    MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spMyPhantom, 0x6C);
+    MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spPhantom, 0x6C);
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spVehicleLockOnListener, 0x70);
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_RightGunFrameGPs, 0x74);
     MARATHON_ASSERT_OFFSETOF(VehicleMissileCtrl, m_spRightGunModel, 0x7C);
