@@ -4,6 +4,7 @@
 #include <Sonicteam/SoX/Graphics/FrameObserver.h>
 #include <Sonicteam/SoX/Scenery/CameraEventCallback.h>
 #include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::SoX::Graphics
 {
@@ -13,7 +14,7 @@ namespace Sonicteam::SoX::Graphics
         class frameObserver : public FrameObserver
         {
         public:
-            xpointer<InstanceModel> m_pInstanceModel;
+            SoX::RefSharedPointer<InstanceModel> m_spOwner;
         };
 
         frameObserver m_FrameObserver;
@@ -22,7 +23,7 @@ namespace Sonicteam::SoX::Graphics
         uint8_t m_Field50;
     };
 
-    MARATHON_ASSERT_OFFSETOF(InstanceModel::frameObserver, m_pInstanceModel, 0x14);
+    MARATHON_ASSERT_OFFSETOF(InstanceModel::frameObserver, m_spOwner, 0x14);
     MARATHON_ASSERT_SIZEOF(InstanceModel::frameObserver, 0x18);
 
     MARATHON_ASSERT_OFFSETOF(InstanceModel, m_FrameObserver, 0x0C);

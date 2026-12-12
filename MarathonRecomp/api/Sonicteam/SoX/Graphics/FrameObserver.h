@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Graphics/FrameGP.h>
 #include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::SoX::Graphics
 {
@@ -17,11 +18,11 @@ namespace Sonicteam::SoX::Graphics
 
         xpointer<Vftable> m_pVftable;
         LinkNode<FrameObserver> m_Siblings;
-        xpointer<FrameGP> m_pFrameGP;
+        SoX::RefSharedPointer<FrameGP> m_spFrameGP;
     };
 
     MARATHON_ASSERT_OFFSETOF(FrameObserver, m_pVftable, 0x00);
     MARATHON_ASSERT_OFFSETOF(FrameObserver, m_Siblings, 0x04);
-    MARATHON_ASSERT_OFFSETOF(FrameObserver, m_pFrameGP, 0x10);
+    MARATHON_ASSERT_OFFSETOF(FrameObserver, m_spFrameGP, 0x10);
     MARATHON_ASSERT_SIZEOF(FrameObserver, 0x14);
 }

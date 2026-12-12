@@ -28,7 +28,7 @@ namespace Sonicteam
             for (const auto& [rName, spSceneParam] : m_SceneParams)
             {
                 if (rName == in_pName)
-                    return spSceneParam.get();
+                    return spSceneParam.Get();
             }
 
             return nullptr;

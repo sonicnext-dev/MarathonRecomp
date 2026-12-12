@@ -26,8 +26,8 @@ void SetLifeBarAnimation(PPCRegister& r3, PPCRegister& r4, PPCRegister& r5, PPCR
 
     // Redirect "life_ber_anime" to "life_bar_anime", as they
     // actually spelt "bar" correctly in the tag XNCP scene names...
-    if ((pCsdObject->m_pCsdResource->m_MgrResourceName == "sprite/tagdisplay_1p" ||
-        pCsdObject->m_pCsdResource->m_MgrResourceName == "sprite/tagdisplay_2p") &&
+    if ((pCsdObject->m_spCsdResource->m_MgrResourceName == "sprite/tagdisplay_1p" ||
+        pCsdObject->m_spCsdResource->m_MgrResourceName == "sprite/tagdisplay_2p") &&
         strcmp(pSceneName, "life_ber_anime") == 0)
     {
         r4.u32 = g_memory.MapVirtual(lifeBarSceneName);
@@ -156,7 +156,7 @@ PPC_FUNC(sub_822CE930)
 
         if (Config::Hints)
         {
-            auto& rTextCards = pGame->m_pHintTextBook->m_TextCards;
+            auto& rTextCards = pGame->m_spHintTextBook->m_TextCards;
 
             const auto it = rTextCards.find(rMessageName);
 

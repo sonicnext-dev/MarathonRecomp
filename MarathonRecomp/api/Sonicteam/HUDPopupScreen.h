@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Engine/Task.h>
 #include <Sonicteam/SoX/Graphics/TechniqueFXL.h>
 #include <Sonicteam/SoX/RefCountObject.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
@@ -21,26 +22,26 @@ namespace Sonicteam
             HUDPopupScreenState_Deleting
         };
 
-        xpointer<CsdObject> m_pCsdObject;
-        SoX::RefSharedPointer<MyTexture> m_pMainTexture;
-        SoX::RefSharedPointer<MyTexture> m_pMaskTexture;
-        xpointer<SoX::Graphics::TechniqueFXL> m_pTechnique;
+        SoX::RefSharedPointer<CsdObject> m_spCsdObject;
+        SoX::RefSharedPointer<MyTexture> m_spMainTexture;
+        SoX::RefSharedPointer<MyTexture> m_spMaskTexture;
+        SoX::RefSharedPointer<SoX::Graphics::TechniqueFXL> m_spTechnique;
         stdx::string m_SceneName;
         stdx::string m_SpriteName;
         be<HUDPopupScreenState> m_State;
-        MARATHON_INSERT_PADDING(1);
+        MARATHON_INSERT_PADDING(0x01);
         bool m_IsClosing;
-        MARATHON_INSERT_PADDING(2);
+        MARATHON_INSERT_PADDING(0x02);
         be<float> m_ClosingTime;
         be<float> m_X;
         be<float> m_Y;
-        MARATHON_INSERT_PADDING(8);
+        MARATHON_INSERT_PADDING(0x08);
     };
 
-    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_pCsdObject, 0x54);
-    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_pMainTexture, 0x58);
-    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_pMaskTexture, 0x5C);
-    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_pTechnique, 0x60);
+    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_spCsdObject, 0x54);
+    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_spMainTexture, 0x58);
+    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_spMaskTexture, 0x5C);
+    MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_spTechnique, 0x60);
     MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_SceneName, 0x64);
     MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_SpriteName, 0x80);
     MARATHON_ASSERT_OFFSETOF(HUDPopupScreen, m_State, 0x9C);

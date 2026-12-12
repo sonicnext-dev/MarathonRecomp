@@ -20,7 +20,7 @@ namespace Sonicteam::SoX::Audio
     public:
         class DefaultManager : public ObjectManager {};
 
-        xpointer<Listener> m_pListener;
+        RefSharedPointer<Listener> m_spListener;
         LinkNeighbor<Cue> m_Cues;
         MARATHON_INSERT_PADDING(0x0C);
         boost::shared_ptr<ObjectManager> m_spObjectManager;
@@ -32,7 +32,7 @@ namespace Sonicteam::SoX::Audio
 
     MARATHON_ASSERT_SIZEOF(PlayerImpl::DefaultManager, 0x04);
 
-    MARATHON_ASSERT_OFFSETOF(PlayerImpl, m_pListener, 0x04);
+    MARATHON_ASSERT_OFFSETOF(PlayerImpl, m_spListener, 0x04);
     MARATHON_ASSERT_OFFSETOF(PlayerImpl, m_Cues, 0x08);
     MARATHON_ASSERT_OFFSETOF(PlayerImpl, m_spObjectManager, 0x1C);
     MARATHON_ASSERT_OFFSETOF(PlayerImpl, m_SoundBanks, 0x24);

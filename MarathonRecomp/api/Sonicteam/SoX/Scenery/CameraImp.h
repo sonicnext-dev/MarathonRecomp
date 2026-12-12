@@ -7,17 +7,20 @@
 #include <Sonicteam/SoX/Math/Quaternion.h>
 #include <Sonicteam/SoX/Math/Vector.h>
 #include <Sonicteam/SoX/Scenery/WorldIntersection.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <stdx/string.h>
 
 namespace Sonicteam::SoX::Scenery
 {
+    class World;
+
     class CameraImp : public Camera
     {
     public:
         class frameObserver : public Graphics::FrameObserver
         {
         public:
-            xpointer<CameraImp> m_pCameraImp;
+            xpointer<CameraImp> m_pOwner;
             be<uint32_t> m_Field18;
             MARATHON_INSERT_PADDING(0x14);
             Math::Matrix4x4 m_Field30;
@@ -25,7 +28,7 @@ namespace Sonicteam::SoX::Scenery
             Math::Quaternion m_FieldB0;
             Math::Vector m_FieldC0;
             MARATHON_INSERT_PADDING(0x20);
-            xpointer<WorldIntersection> m_pWorldIntersection;
+            RefSharedPointer<WorldIntersection> m_spWorldIntersection;
             MARATHON_INSERT_PADDING(0x10);
             xpointer<Graphics::Transforms> m_pTransforms;
             MARATHON_INSERT_PADDING(0x08);
@@ -36,7 +39,7 @@ namespace Sonicteam::SoX::Scenery
         Math::Vector2 m_AspectRatio;
         be<float> m_Near;
         be<float> m_Far;
-        xpointer<void> m_pWorld;
+        xpointer<World> m_pWorld;
         MARATHON_INSERT_PADDING(0x18);
         Math::Matrix4x4 m_ViewMatrix;
         Math::Matrix4x4 m_Field90;
@@ -44,13 +47,13 @@ namespace Sonicteam::SoX::Scenery
         frameObserver m_FrameObserver;
     };
 
-    MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_pCameraImp, 0x14);
+    MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_pOwner, 0x14);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_Field18, 0x18);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_Field30, 0x30);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_Field70, 0x70);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_FieldB0, 0xB0);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_FieldC0, 0xC0);
-    MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_pWorldIntersection, 0xF0);
+    MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_spWorldIntersection, 0xF0);
     MARATHON_ASSERT_OFFSETOF(CameraImp::frameObserver, m_pTransforms, 0x104);
     MARATHON_ASSERT_SIZEOF(CameraImp::frameObserver, 0x110);
 

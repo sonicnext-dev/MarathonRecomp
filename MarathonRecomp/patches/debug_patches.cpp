@@ -79,7 +79,7 @@ void StageSelectMode_SetMultiplayerGameMode(PPCRegister& r3)
         {
             const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pStageSelectMode->m_pDoc.get());
 
-            if (const auto pGameRuleContext = pDoc->m_pGameRuleContext)
+            if (const auto pGameRuleContext = pDoc->m_spGameRuleContext)
             {
                 if (strstr(pRule, "tag"))
                 {
@@ -113,7 +113,7 @@ void StageSelectMode_SetMultiplayerContext(PPCRegister& r3, PPCRegister& r4)
     // populated in order for specific game modes to work.
     for (const auto& rPlayerInfo : pGame->m_PlayerInfo)
     {
-        if (i >= pDoc->m_pGameRuleContext->m_PlayerNames.Capacity())
+        if (i >= pDoc->m_spGameRuleContext->m_PlayerNames.Capacity())
             break;
 
         if (rPlayerInfo.StartPlayer.empty())
@@ -125,12 +125,12 @@ void StageSelectMode_SetMultiplayerContext(PPCRegister& r3, PPCRegister& r4)
         if (const auto extensionPos = name.find(".lua"); extensionPos != std::string::npos)
             name = name.substr(0, extensionPos);
 
-        pDoc->m_pGameRuleContext->m_PlayerNames[i] = name.c_str();
+        pDoc->m_spGameRuleContext->m_PlayerNames[i] = name.c_str();
 
         i++;
     }
 
-    r4.u32 = pDoc->m_pGameRuleContext->m_PlayerCount = pGame->GetPlayerCount();
+    r4.u32 = pDoc->m_spGameRuleContext->m_PlayerCount = pGame->GetPlayerCount();
 
     g_isStageSelectMultiplayer = false;
 }

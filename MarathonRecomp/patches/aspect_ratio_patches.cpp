@@ -655,7 +655,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     if (App::s_pApp && App::s_pApp->m_pDevice)
     {
         const auto pDevice = static_cast<GuestDevice*>(App::s_pApp->m_pDevice.get());
-        const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pMyGraphicsDevice->m_spFrameBufferObject.get();
+        const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pMyGraphicsDevice->m_spFrameBufferObject.Get();
 
         targetScaleX = pDevice->viewport.width.get() / viewportWidth;
         targetScaleY = pDevice->viewport.height.get() / viewportHeight;
@@ -1276,8 +1276,8 @@ PPC_FUNC(sub_824F1538)
 
     __imp__sub_824F1538(ctx, base);
 
-    pHUDRaderMap->m_pMaskTexture->m_Width = g_radarMapScale;
-    pHUDRaderMap->m_pMaskTexture->m_Height = g_radarMapScale;
+    pHUDRaderMap->m_spMaskTexture->m_Width = g_radarMapScale;
+    pHUDRaderMap->m_spMaskTexture->m_Height = g_radarMapScale;
     pHUDRaderMap->m_X = g_radarMapX - g_radarMapCoverWidth / 2;
     pHUDRaderMap->m_Y = g_radarMapY - g_radarMapCoverHeight / 2;
 }
@@ -1699,7 +1699,7 @@ PPC_FUNC(sub_824E11D0)
                        MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_Tag1PSelect ||
                        MainMenuTaskPatches::s_state == Sonicteam::MainMenuTask::MainMenuState_ExitToStage;
 
-    auto pHudTextRoot = pHUDMainMenu->m_pHudTextRoot;
+    auto pHudTextRoot = pHUDMainMenu->m_spHudTextRoot;
 
     static bool preservedTextParams{};
     static float multiplayerTextOffsetY{};
@@ -1733,7 +1733,7 @@ PPC_FUNC(sub_824E11D0)
             }
         }
 
-        pHudTextRoot = pHudTextRoot->m_pNext;
+        pHudTextRoot = pHudTextRoot->m_spNext;
     }
 
     preservedTextParams = true;

@@ -1,6 +1,10 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Engine/Task.h>
+#include <Sonicteam/SoX/RefCountObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
+#include <Sonicteam/CsdObject.h>
 
 namespace Sonicteam
 {
@@ -9,7 +13,7 @@ namespace Sonicteam
     public:
         static constexpr float ms_AlertThreshold = 10.0f;
 
-        xpointer<CsdObject> m_pCsdObject;
+        SoX::RefSharedPointer<CsdObject> m_spCsdObject;
         be<float> m_X;
         be<float> m_Y;
         MARATHON_INSERT_PADDING(0x30);
@@ -17,7 +21,7 @@ namespace Sonicteam
         bool m_IsAboveAlertThreshold;
     };
 
-    MARATHON_ASSERT_OFFSETOF(HUDLimitTime, m_pCsdObject, 0x54);
+    MARATHON_ASSERT_OFFSETOF(HUDLimitTime, m_spCsdObject, 0x54);
     MARATHON_ASSERT_OFFSETOF(HUDLimitTime, m_X, 0x58);
     MARATHON_ASSERT_OFFSETOF(HUDLimitTime, m_Y, 0x5C);
     MARATHON_ASSERT_OFFSETOF(HUDLimitTime, m_Time, 0x90);

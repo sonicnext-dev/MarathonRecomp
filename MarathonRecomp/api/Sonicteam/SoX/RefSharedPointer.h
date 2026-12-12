@@ -9,108 +9,89 @@ namespace Sonicteam::SoX
     class RefSharedPointer
     {
     private:
-        xpointer<T> m_ptr;
+        xpointer<T> m_pObject{};
 
     public:
-        RefSharedPointer()
+        RefSharedPointer() = default;
+
+        RefSharedPointer(T* in_pObject) : m_pObject(in_pObject)
         {
-            m_ptr = nullptr;
+            if (m_pObject)
+                m_pObject->AddReference();
         }
 
-        RefSharedPointer(T* value) : m_ptr(value)
+        explicit RefSharedPointer(xpointer<T> in_pObject) : m_pObject(in_pObject)
         {
-            if (m_ptr.get())
-                m_ptr->AddReference();
+            if (m_pObject)
+                m_pObject->AddReference();
         }
 
-        explicit RefSharedPointer(xpointer<T> value) : m_ptr(value)
+        RefSharedPointer(const RefSharedPointer& in_rOther) : m_pObject(in_rOther.m_pObject)
         {
-            if (m_ptr.get())
-                m_ptr->AddReference();
+            if (m_pObject)
+                m_pObject->AddReference();
         }
 
-        RefSharedPointer(const RefSharedPointer& other) : m_ptr(other.m_ptr)
+        RefSharedPointer(RefSharedPointer&& in_rOther) noexcept : m_pObject(std::move(in_rOther.m_pObject))
         {
-            if (m_ptr.get())
-                m_ptr->AddReference();
-        }
-
-        RefSharedPointer(RefSharedPointer&& other) noexcept : m_ptr(std::move(other.m_ptr))
-        {
-            other.m_ptr = nullptr;
+            in_rOther.m_pObject = nullptr;
         }
 
         ~RefSharedPointer()
         {
-            if (m_ptr.get())
-                m_ptr->Release();
+            Reset();
         }
 
-        RefSharedPointer& operator=(const RefSharedPointer& other)
+        T* Get() const noexcept
         {
-            if (this != &other) 
+            return m_pObject.get();
+        }
+
+        void Reset()
+        {
+            if (m_pObject)
+                m_pObject->Release();
+
+            m_pObject = nullptr;
+        }
+
+        operator T*() const
+        {
+            return Get();
+        }
+
+        T* operator->() const
+        {
+            return Get();
+        }
+
+        RefSharedPointer<T>& operator=(const RefSharedPointer<T>& in_rOther)
+        {
+            if (this != &in_rOther)
             {
-                reset();
+                Reset();
 
-                m_ptr = other.m_ptr;
+                m_pObject = in_rOther.m_pObject;
 
-                if (m_ptr.get())
-                    m_ptr->AddReference();
+                if (m_pObject)
+                    m_pObject->AddReference();
             }
 
             return *this;
         }
 
-        RefSharedPointer& operator=(RefSharedPointer&& other) noexcept
+        RefSharedPointer<T>& operator=(RefSharedPointer<T>&& in_rOther) noexcept
         {
-            if (this != &other) 
+            if (this != &in_rOther)
             {
-                reset();
+                Reset();
 
-                m_ptr = std::move(other.m_ptr);
+                m_pObject = std::move(in_rOther.m_pObject);
 
-                other.m_ptr = nullptr;
+                in_rOther.m_pObject = nullptr;
             }
 
             return *this;
-        }
-
-        void reset()
-        {
-            if (m_ptr.get())
-                m_ptr->Release();
-
-            m_ptr = 0;
-        }
-
-        T* get() const noexcept
-        {
-            return m_ptr.get();
-        }
-
-        T* operator->() const noexcept
-        {
-            return m_ptr.get();
-        }
-
-        T& operator*() const noexcept
-        {
-            return *m_ptr.get();
-        }
-
-        explicit operator bool() const noexcept
-        {
-            return m_ptr.get() != nullptr;
-        }
-
-        bool operator==(const RefSharedPointer& other) const noexcept
-        {
-            return m_ptr.get() == other.m_ptr.get();
-        }
-
-        bool operator!=(const RefSharedPointer& other) const noexcept
-        {
-            return !(*this == other);
         }
     };
 }

@@ -4,6 +4,7 @@
 #include <Sonicteam/SoX/Engine/Doc.h>
 #include <Sonicteam/SoX/Audio/IAudioEngine.h>
 #include <Sonicteam/SoX/Audio/SoundBank.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/System/CreateStatic.h>
 #include <Sonicteam/System/Singleton.h>
 #include <Sonicteam/SoundBankData.h>
@@ -16,7 +17,7 @@ namespace Sonicteam
         class MySoundBank : public SoX::Audio::SoundBank
         {
         public:
-            xpointer<SoundBankData> m_pSoundBankData;
+            SoX::RefSharedPointer<SoundBankData> m_spSoundBankData;
             MARATHON_INSERT_PADDING(0x04);
         };
 
@@ -26,7 +27,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x18);
     };
 
-    MARATHON_ASSERT_OFFSETOF(AudioEngineXenon::MySoundBank, m_pSoundBankData, 0x78);
+    MARATHON_ASSERT_OFFSETOF(AudioEngineXenon::MySoundBank, m_spSoundBankData, 0x78);
     MARATHON_ASSERT_SIZEOF(AudioEngineXenon::MySoundBank, 0x80);
 
     MARATHON_ASSERT_OFFSETOF(AudioEngineXenon, m_MusicVolume, 0x0C);

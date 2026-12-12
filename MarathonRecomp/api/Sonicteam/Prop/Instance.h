@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/Prop/Class.h>
 #include <Sonicteam/Prop/SceneObject.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 
 namespace Sonicteam::Prop
 {
@@ -10,9 +11,9 @@ namespace Sonicteam::Prop
     {
     public:
         MARATHON_INSERT_PADDING(0x04);
-        xpointer<Class> m_pClass;
+        SoX::RefSharedPointer<Class> m_spClass;
     };
 
-    MARATHON_ASSERT_OFFSETOF(Instance, m_pClass, 0x10);
+    MARATHON_ASSERT_OFFSETOF(Instance, m_spClass, 0x10);
     MARATHON_ASSERT_SIZEOF(Instance, 0x14);
 }

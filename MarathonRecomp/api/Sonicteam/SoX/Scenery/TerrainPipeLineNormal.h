@@ -4,6 +4,7 @@
 #include <Sonicteam/SoX/Graphics/Device.h>
 #include <Sonicteam/SoX/Scenery/TerrainNode.h>
 #include <Sonicteam/SoX/Scenery/WorldPipeLine.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <stdx/set.h>
 
 namespace Sonicteam::SoX::Scenery
@@ -11,7 +12,7 @@ namespace Sonicteam::SoX::Scenery
     class TerrainPipeLineNormal : public WorldPipeLine<TerrainNode>
     {
     public:
-        stdx::set<xpointer<TerrainNode>> m_TerrainNodes;
+        stdx::set<SoX::RefSharedPointer<TerrainNode>> m_TerrainNodes;
         xpointer<Graphics::Device> m_pGraphicsDevice;
     };
 

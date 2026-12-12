@@ -2548,7 +2548,7 @@ bool Video::RestoreCachedRenderTarget(std::string_view name, const RenderTargetT
         in_rRenderTargets.insert(std::make_pair(stdx::string(name.data()), pRenderTarget->second));
 
         // This is now owned by RenderTargetContainer.
-        pRenderTarget->second.reset();
+        pRenderTarget->second.Reset();
 
         return true;
     };
@@ -2661,17 +2661,17 @@ bool Video::Resize(uint32_t width, uint32_t height)
         GuestToHostFunction<void>(sub_82593038, pSurface, pGuestSurface);
     };
 
-    setSurface(pMyGraphicsDevice->m_spBackBufferSurface.get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthStencilSurface.get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile2x.get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile2x.get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
-    setSurface(pMyGraphicsDevice->m_spColorTile4x.get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
-    setSurface(pMyGraphicsDevice->m_spDepthTile4x.get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
+    setSurface(pMyGraphicsDevice->m_spBackBufferSurface.Get(), static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
+    setSurface(pMyGraphicsDevice->m_spDepthStencilSurface.Get(), static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
+    setSurface(pMyGraphicsDevice->m_spColorTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
+    setSurface(pMyGraphicsDevice->m_spDepthTile2x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
+    setSurface(pMyGraphicsDevice->m_spColorTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
+    setSurface(pMyGraphicsDevice->m_spDepthTile4x.Get(), static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
 
     // Refresh graphics device and configure FBO surfaces.
     GuestToHostFunction<void>(sub_82637418, pMyGraphicsDevice);
-    GuestToHostFunction<void>(sub_825BAE48, pMyGraphicsDevice->m_spFrameBufferObject.get(), 0, &pMyGraphicsDevice->m_spBackBufferSurface);
-    GuestToHostFunction<void>(sub_825BAEB8, pMyGraphicsDevice->m_spFrameBufferObject.get(), &pMyGraphicsDevice->m_spDepthStencilSurface);
+    GuestToHostFunction<void>(sub_825BAE48, pMyGraphicsDevice->m_spFrameBufferObject.Get(), 0, &pMyGraphicsDevice->m_spBackBufferSurface);
+    GuestToHostFunction<void>(sub_825BAEB8, pMyGraphicsDevice->m_spFrameBufferObject.Get(), &pMyGraphicsDevice->m_spDepthStencilSurface);
 
     struct FormatConfig
     {
@@ -2706,7 +2706,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         auto pSurfaceParams = getSurfaceParams(rBufferInfo.Index, rBufferInfo.Flags);
         auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[rBufferInfo.Index].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
 
-        GuestToHostFunction<void>(sub_82592E98, rSurface.second.get(), pNewSurface, size.Width, size.Height);
+        GuestToHostFunction<void>(sub_82592E98, rSurface.second.Get(), pNewSurface, size.Width, size.Height);
     }
 
     // Update frame buffer textures.
@@ -2720,7 +2720,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         const auto& rBufferInfo = g_bufferInfo.at(pTextureName);
         const auto size = *RenderResolution::FindBufferSize(pTextureName, nullptr);
 
-        CreateTextureLocal(rTexture.second.get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, 3);
+        CreateTextureLocal(rTexture.second.Get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, 3);
 
         const auto surfaceFormatIndex = (rBufferInfo.Flags & 4) == 0
             ? rBufferInfo.Index
@@ -2729,7 +2729,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         auto pSurfaceParams = getSurfaceParams(surfaceFormatIndex, rBufferInfo.Flags);
         auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[surfaceFormatIndex].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
 
-        GuestToHostFunction<void>(sub_82592E98, rTexture.second->m_Surfaces[0].get(), pNewSurface, size.Width, size.Height);
+        GuestToHostFunction<void>(sub_82592E98, rTexture.second->m_Surfaces[0].Get(), pNewSurface, size.Width, size.Height);
     }
 
     // Clear post-process buffers.
@@ -2771,8 +2771,8 @@ bool Video::Resize(uint32_t width, uint32_t height)
             pHUDRaderMap = pPopupScreenTask->GetHUDPopupScreen<Sonicteam::HUDRaderMap>();
 
             // Release "radermap" textures.
-            pHUDRaderMap->m_pMainTexture.reset();
-            pHUDRaderMap->m_pMaskTexture.reset();
+            pHUDRaderMap->m_spMainTexture.Reset();
+            pHUDRaderMap->m_spMaskTexture.Reset();
         }
     }
 
@@ -2788,7 +2788,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
     }
 
     if (pFigureFirstMefiress)
-        pFigureFirstMefiress->m_spUserTexture.reset();
+        pFigureFirstMefiress->m_spUserTexture.Reset();
 
     const auto sfxMatrices1 = pDoc->m_pSFXAgent->m_aSFXMatrices1;
     const auto sfxMatrices2 = pDoc->m_pSFXAgent->m_aSFXMatrices2;
@@ -2860,18 +2860,18 @@ bool Video::Resize(uint32_t width, uint32_t height)
         const auto setTexture = [&](const char* pName, auto* spTexture)
         {
             if (auto it = rTextureResources.find(pName); it != rTextureResources.end())
-                *spTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
+                *spTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.Get());
         };
 
         // Set new "radermap" textures after Lua script reload.
-        setTexture("radermap", &pHUDRaderMap->m_pMainTexture);
-        setTexture("radermap_mask", &pHUDRaderMap->m_pMaskTexture);
+        setTexture("radermap", &pHUDRaderMap->m_spMainTexture);
+        setTexture("radermap_mask", &pHUDRaderMap->m_spMaskTexture);
     }
 
     if (pFigureFirstMefiress)
     {
         if (auto it = rTextureResources.find("user0"); it != rTextureResources.end())
-            pFigureFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.get());
+            pFigureFirstMefiress->m_spUserTexture = reinterpret_cast<Sonicteam::MyTexture*>(it->second.Get());
     }
 
     return true;

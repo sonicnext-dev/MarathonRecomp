@@ -4,6 +4,7 @@
 #include <Sonicteam/SoX/Graphics/Device.h>
 #include <Sonicteam/SoX/Scenery/Clump.h>
 #include <Sonicteam/SoX/Scenery/WorldPipeLine.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <stdx/set.h>
 
 namespace Sonicteam::SoX::Scenery
@@ -11,7 +12,7 @@ namespace Sonicteam::SoX::Scenery
     class WorldPipeLineNormal : public WorldPipeLine<Clump>
     {
     public:
-        stdx::set<xpointer<Clump>> m_Clumps;
+        stdx::set<RefSharedPointer<Clump>> m_Clumps;
         xpointer<Graphics::Device> m_pGraphicsDevice;
     };
 

@@ -64,7 +64,7 @@ namespace Sonicteam::SoX
             if (it == rResources.end())
                 return nullptr;
 
-            return static_cast<T*>(it->second.get());
+            return static_cast<T*>(it->second.Get());
         }
     };
 

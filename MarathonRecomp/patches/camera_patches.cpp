@@ -421,7 +421,7 @@ void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_de
     auto targetDistance = pSonicCamera->m_Orbit.X.get();
 
     // Scales the distance of the camera to the player based on the shape cast hit position.
-    if (pSonicCamera->m_pShapeCastA->CastShape(distance.get(), listener.get()))
+    if (pSonicCamera->m_spShapeCastA->CastShape(distance.get(), listener.get()))
         targetDistance = std::min(context->HitPosition.Distance(pSonicCamera->m_Target), targetDistance);
 
     const auto interpSpeed = targetDistance < pSonicCamera->m_MouseOrbitDistanceInterp

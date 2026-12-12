@@ -12,6 +12,7 @@
 #include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Array.h>
 #include <Sonicteam/SoX/LinkNode.h>
+#include <Sonicteam/SoX/RefSharedPointer.h>
 #include <Sonicteam/SoX/Thread.h>
 #include <Sonicteam/DocMarathon.h>
 #include <Sonicteam/DocState.h>
@@ -54,7 +55,7 @@ namespace Sonicteam
                 MARATHON_INSERT_PADDING(0x0C);
                 be<float> m_Field50;
                 be<float> m_Field54;
-                xpointer<sonicXmaPlayer> m_pXmaPlayer;
+                SoX::RefSharedPointer<sonicXmaPlayer> m_spXmaPlayer;
                 bool m_IsPaused;
                 MARATHON_INSERT_PADDING(0x03);
             };
@@ -80,7 +81,7 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x08);
         xpointer<SoX::LinkedList<SoX::Thread>> m_pThreads;
         MARATHON_INSERT_PADDING(0x258);
-        xpointer<GameRule::Context> m_pGameRuleContext;
+        SoX::RefSharedPointer<GameRule::Context> m_spGameRuleContext;
         MARATHON_INSERT_PADDING(0x2C);
         xpointer<void> m_pParticleManager;
         MARATHON_INSERT_PADDING(0x04);
@@ -106,7 +107,7 @@ namespace Sonicteam
 
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_Field50, 0x50);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_Field54, 0x54);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_pXmaPlayer, 0x58);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_spXmaPlayer, 0x58);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, m_IsPaused, 0x5C);
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon::MyCueAdx, 0x60);
 
@@ -125,7 +126,7 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pPostprocessController, 0xE4);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PauseFlags, 0xEC);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pThreads, 0xF8);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pGameRuleContext, 0x354);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spGameRuleContext, 0x354);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pParticleManager, 0x384);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pTextBookContext, 0x38C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_IsLoading, 0x390);
