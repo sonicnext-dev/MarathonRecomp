@@ -241,6 +241,7 @@
 #include "Sonicteam/MyReflectionAreaCreator.h"
 #include "Sonicteam/MyRenderProcess.h"
 #include "Sonicteam/MyRenderProcessListener.h"
+#include "Sonicteam/MyShader.h"
 #include "Sonicteam/MyTexture.h"
 #include "Sonicteam/MyTransforms.h"
 #include "Sonicteam/NamedActor.h"
