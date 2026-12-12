@@ -424,7 +424,7 @@ bool RestoreRotationInterpolation(PPCRegister& r31, PPCRegister& r1, PPCRegister
             {
                 // Don't apply rotation interpolation for super speed sections, as moving too fast
                 // often causes the interpolation to stick the player to the ground when jumping.
-                if (pHoming->GetPlayer()->GetType() == Sonicteam::Player::Object::Type_Fast)
+                if (pHoming->GetPlayer()->GetPlayerType() == Sonicteam::Player::Object::PlayerType_Fast)
                     return false;
             }
         }
