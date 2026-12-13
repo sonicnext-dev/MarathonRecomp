@@ -20,25 +20,34 @@ namespace Sonicteam::Player
     class Object : public Actor
     {
     public:
-        enum Type
+        enum PlayerType
         {
-            Type_Unknown = -1,
-            Type_Sonic,
-            Type_Shadow,
-            Type_Silver,
-            Type_SnowBoard,
-            Type_Fast,
-            Type_Tails,
-            Type_Knuckles,
-            Type_Amy,
-            Type_Blaze,
-            Type_Omega,
-            Type_Rouge,
-            Type_Super,
-            Type_Princess,
-            Type_BossSonic,
-            Type_BossShadow,
-            Type_BossSilver
+            PlayerType_Unknown = -1,
+            PlayerType_Sonic,
+            PlayerType_Silver,
+            PlayerType_Shadow,
+            PlayerType_SnowBoard,
+            PlayerType_Fast,
+            PlayerType_Omega,
+            PlayerType_Amy,
+            PlayerType_Blaze,
+            PlayerType_Knuckles,
+            PlayerType_Rouge,
+            PlayerType_Tails,
+            PlayerType_Super,
+            PlayerType_Princess,
+            PlayerType_BossSilver,
+            PlayerType_BossSonic,
+            PlayerType_BossShadow
+        };
+
+        enum PostureControlType
+        {
+            PostureControlType_Normal,
+            PostureControlType_Debug,
+            PostureControlType_SnowBoard,
+            PostureControlType_None,
+            PostureControlType_Anubis
         };
 
         struct CreationParams
@@ -89,43 +98,65 @@ namespace Sonicteam::Player
         SoX::RefSharedPointer<Combo::AttackManager> m_spAttackManager;
         MARATHON_INSERT_PADDING(0x04);
 
-        Type GetType() const
+        PlayerType GetPlayerType() const
         {
             const auto pStateMachine = GetStateMachine<Sonicteam::Player::State::Machine2>();
 
             if (!pStateMachine)
-                return Type_Unknown;
+                return PlayerType_Unknown;
 
             const auto pStateMachineContext = pStateMachine->GetContext();
 
             if (!pStateMachineContext)
-                return Type_Unknown;
+                return PlayerType_Unknown;
 
             // TODO: use RTTI for type checking.
             switch (pStateMachineContext->Sonicteam::Player::IPlugIn::m_pVftable.ptr.get())
             {
-                case 0x8200B55C: return Type_Sonic;
-                case 0x8200ACFC: return Type_Shadow;
-                case 0x8200B8C8: return Type_Silver;
-                case 0x8200ADD8: return Type_SnowBoard;
-                case 0x8200A728: return Type_Fast;
-                case 0x8200B860: return Type_Tails;
-                case 0x8200AA44: return Type_Knuckles;
-                case 0x82009650: return Type_Amy;
-                case 0x82009744: return Type_Blaze;
-                case 0x8200AADC: return Type_Omega;
-                case 0x8200AC54: return Type_Rouge;
-                case 0x8200B71C: return Type_Super;
-                case 0x8200ABB8: return Type_Princess;
-                case 0x8200998C: return Type_BossSonic;
-                case 0x820097B0: return Type_BossShadow;
-                case 0x82009870: return Type_BossSilver;
+                case 0x8200B55C: return PlayerType_Sonic;
+                case 0x8200B8C8: return PlayerType_Silver;
+                case 0x8200ACFC: return PlayerType_Shadow;
+                case 0x8200ADD8: return PlayerType_SnowBoard;
+                case 0x8200A728: return PlayerType_Fast;
+                case 0x8200AADC: return PlayerType_Omega;
+                case 0x82009650: return PlayerType_Amy;
+                case 0x82009744: return PlayerType_Blaze;
+                case 0x8200AA44: return PlayerType_Knuckles;
+                case 0x8200AC54: return PlayerType_Rouge;
+                case 0x8200B860: return PlayerType_Tails;
+                case 0x8200B71C: return PlayerType_Super;
+                case 0x8200ABB8: return PlayerType_Princess;
+                case 0x82009870: return PlayerType_BossSilver;
+                case 0x8200998C: return PlayerType_BossSonic;
+                case 0x820097B0: return PlayerType_BossShadow;
 
                 default:
                     break;
             }
 
-            return Type_Unknown;
+            return PlayerType_Unknown;
+        }
+
+        PostureControlType GetPostureControlType() const
+        {
+            const auto pPostureControl = m_spPostureControl.get();
+
+            if (!pPostureControl)
+                return PostureControlType_Normal;
+
+            // TODO: use RTTI for type checking.
+            switch (pPostureControl->Sonicteam::Player::IVariable::m_pVftable.ptr.get())
+            {
+                case 0x82009048: return PostureControlType_Normal;
+                case 0x82008ADC: return PostureControlType_Debug;
+                case 0x82008EF0: return PostureControlType_SnowBoard;
+                case 0x82008748: return PostureControlType_Anubis;
+
+                default:
+                    break;
+            }
+
+            return PostureControlType_Normal;
         }
 
         Camera::Cameraman* GetCameraman() const

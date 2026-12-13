@@ -205,6 +205,18 @@ public:
         if (!pPlayer)
             return true;
 
+        // TODO: use RTTI for type checking.
+        if (pPlayer->GetPostureControlType() == Sonicteam::Player::Object::PostureControlType_Normal)
+        {
+            if (const auto pPostureControl = static_cast<Sonicteam::Player::PostureControl*>(pPlayer->m_spPostureControl.get()))
+            {
+                // Disable free camera when using guide paths, as it causes problems with
+                // the camera getting too close to the player when intersecting loops.
+                if (pPostureControl->GetPathGuide()->IsActive())
+                    return false;
+            }
+        }
+
         const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>();
 
         if (!pStateMachine)
