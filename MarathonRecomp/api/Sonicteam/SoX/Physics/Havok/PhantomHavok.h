@@ -7,4 +7,6 @@
 namespace Sonicteam::SoX::Physics::Havok
 {
     class PhantomHavok : public EntityHavokImp<Phantom> {};
+
+    MARATHON_ASSERT_SIZEOF(PhantomHavok, 0x80);
 }
