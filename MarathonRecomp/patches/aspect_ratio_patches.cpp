@@ -659,8 +659,8 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
         const auto pDevice = static_cast<GuestDevice*>(App::s_pApp->m_pDevice.get());
         const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pGraphicsDevice->m_spFrameBufferObject.Get();
 
-        targetScaleX = pDevice->viewport.width.get() / viewportWidth;
-        targetScaleY = pDevice->viewport.height.get() / viewportHeight;
+        targetScaleX = float(pDevice->viewport.Width.get()) / viewportWidth;
+        targetScaleY = float(pDevice->viewport.Height.get()) / viewportHeight;
 
         if (pFrameBufferObject && pFrameBufferObject->m_FrameBufferSurfaces[0])
         {

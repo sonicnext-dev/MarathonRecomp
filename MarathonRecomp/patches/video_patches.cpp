@@ -344,3 +344,19 @@ bool CopyResolvedMsaaFrameBuffer(PPCRegister& r27)
     // Ensure an MSAA framebuffer's resolved output is copied.
     return pFrameBufferObjectXenon->m_MSAALevel != 0;
 }
+
+#if _DEBUG
+// Sonicteam::MyTexture::LoadTexture
+PPC_FUNC_IMPL(__imp__sub_82656E70);
+PPC_FUNC(sub_82656E70)
+{
+    auto* texture = static_cast<Sonicteam::MyTexture*>(g_memory.Translate(ctx.r3.u32));
+
+    __imp__sub_82656E70(ctx, base);
+
+    if (texture->m_pTexture && !texture->m_MgrResourceName.empty()) {
+        auto* guestTexture = static_cast<GuestTexture*>(texture->m_pTexture.get());
+        guestTexture->texture->setName(fmt::format("Texture {}", texture->m_MgrResourceName.c_str()));
+    }
+}
+#endif

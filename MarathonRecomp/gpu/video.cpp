@@ -384,7 +384,7 @@ static UploadAllocator g_uploadAllocators[NUM_FRAMES];
 static std::vector<GuestResource*> g_tempResources[NUM_FRAMES];
 static std::vector<std::unique_ptr<RenderBuffer>> g_tempBuffers[NUM_FRAMES];
 
-template<GuestPrimitiveType PrimitiveType>
+template<D3DXBPRIMITIVETYPE PrimitiveType>
 struct PrimitiveIndexData
 {
     std::vector<uint16_t> indexData;
@@ -398,11 +398,11 @@ struct PrimitiveIndexData
 
         switch (PrimitiveType)
         {
-        case D3DPT_TRIANGLEFAN:
+        case D3DXBPT_TRIANGLEFAN:
             primCount = guestPrimCount - 2;
             indexCountPerPrimitive = 3; 
             break;
-        case D3DPT_QUADLIST:
+        case D3DXBPT_QUADLIST:
             primCount = guestPrimCount / 4;
             indexCountPerPrimitive = 6;
             break;
@@ -422,14 +422,14 @@ struct PrimitiveIndexData
             {
                 switch (PrimitiveType)
                 {
-                case D3DPT_TRIANGLEFAN:
+                case D3DXBPT_TRIANGLEFAN:
                 {
                     indexData[i * 3 + 0] = 0;
                     indexData[i * 3 + 1] = static_cast<uint16_t>(i + 1);
                     indexData[i * 3 + 2] = static_cast<uint16_t>(i + 2);
                     break;
                 }
-                case D3DPT_QUADLIST:
+                case D3DXBPT_QUADLIST:
                 {
                     indexData[i * 6 + 0] = static_cast<uint16_t>(i * 4 + 0);
                     indexData[i * 6 + 1] = static_cast<uint16_t>(i * 4 + 1);
@@ -468,15 +468,15 @@ struct PrimitiveIndexData
     }
 };
 
-static PrimitiveIndexData<D3DPT_TRIANGLEFAN> g_triangleFanIndexData;
-static PrimitiveIndexData<D3DPT_QUADLIST> g_quadIndexData;
+static PrimitiveIndexData<D3DXBPT_TRIANGLEFAN> g_triangleFanIndexData;
+static PrimitiveIndexData<D3DXBPT_QUADLIST> g_quadIndexData;
 
 static ankerl::unordered_dense::set<GuestSurface*> g_pendingSurfaceCopies;
 static ankerl::unordered_dense::set<GuestSurface*> g_pendingResolves;
 
 static bool CanRenderToSlice(const GuestSurface* surface, const GuestTexture* texture)
 {
-    return texture->type == ResourceType::ArrayTexture &&
+    return texture->type == D3DXBRTYPE_ARRAYTEXTURE &&
         RenderFormatIsDepth(surface->format) &&
         surface->sampleCount == RenderSampleCount::COUNT_1 &&
         surface->format == texture->format &&
@@ -505,9 +505,11 @@ static void DestructTempResources()
     {
         switch (resource->type)
         {
-        case ResourceType::Texture:
-        case ResourceType::VolumeTexture:
-        case ResourceType::ArrayTexture:
+        case D3DXBRTYPE_TEXTURE:
+        case D3DXBRTYPE_VOLUMETEXTURE:
+        case D3DXBRTYPE_CUBETEXTURE:
+        case D3DXBRTYPE_ARRAYTEXTURE:
+        case D3DXBRTYPE_LINETEXTURE:
         {
             const auto texture = reinterpret_cast<GuestTexture*>(resource);
 
@@ -534,8 +536,8 @@ static void DestructTempResources()
             break;
         }
 
-        case ResourceType::VertexBuffer:
-        case ResourceType::IndexBuffer:
+        case D3DXBRTYPE_VERTEXBUFFER:
+        case D3DXBRTYPE_INDEXBUFFER:
         {
             const auto buffer = reinterpret_cast<GuestBuffer*>(resource);
 
@@ -546,8 +548,7 @@ static void DestructTempResources()
             break;
         }
 
-        case ResourceType::RenderTarget:
-        case ResourceType::DepthStencil:
+        case D3DXBRTYPE_SURFACE:
         {
             const auto surface = reinterpret_cast<GuestSurface*>(resource);
 
@@ -587,16 +588,19 @@ static void DestructTempResources()
             break;
         }
 
-        case ResourceType::VertexDeclaration:
+        case D3DXBRTYPE_VERTEXDECLARATION:
             reinterpret_cast<GuestVertexDeclaration*>(resource)->~GuestVertexDeclaration();
             break;
 
-        case ResourceType::VertexShader:
-        case ResourceType::PixelShader:
+        case D3DXBRTYPE_VERTEXSHADER:
+        case D3DXBRTYPE_PIXELSHADER:
         {
             reinterpret_cast<GuestShader*>(resource)->~GuestShader();
             break;
         }
+        default:
+            assert(false && "Unimplemented resource type for destruction");
+            break;
         }
 
         g_memory.FreePhysical(resource);
@@ -618,7 +622,7 @@ static ankerl::unordered_dense::map<RenderTexture*, RenderTextureLayout> g_barri
 
 static RenderTextureLayout& GetLayoutRef(GuestBaseTexture* texture)
 {
-    if (texture->type == ResourceType::RenderTarget || texture->type == ResourceType::DepthStencil)
+    if (texture->type == D3DXBRTYPE_SURFACE)
     {
         const auto surface = reinterpret_cast<GuestSurface*>(texture);
         if (surface->sliceTexture != nullptr)
@@ -689,58 +693,58 @@ static void ProcRenderCommand(const RenderCommands::SetRenderState& args)
 
     switch (args.type)
     {
-    case D3DRS_ZENABLE:
+    case D3DXBRS_ZENABLE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.zEnable, value != 0);
         g_dirtyStates.renderTargetAndDepthStencil |= g_dirtyStates.pipelineState;
         break;
     }
-    case D3DRS_ZWRITEENABLE:
+    case D3DXBRS_ZWRITEENABLE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.zWriteEnable, value != 0);
         break;
     }
-    case D3DRS_STENCILENABLE:
+    case D3DXBRS_STENCILENABLE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilEnable, value != 0);
         g_dirtyStates.renderTargetAndDepthStencil |= g_dirtyStates.pipelineState;
         break;
     }
-    case D3DRS_TWOSIDEDSTENCILMODE:
+    case D3DXBRS_TWOSIDEDSTENCILMODE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilTwoSided, value != 0);
         break;
     }
-    case D3DRS_ALPHATESTENABLE:
+    case D3DXBRS_ALPHATESTENABLE:
     {
         SetAlphaTestMode(value != 0);
         break;
     }
-    case D3DRS_SRCBLEND:
+    case D3DXBRS_SRCBLEND:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.srcBlend, ConvertBlendMode(value));
         break;
     }
-    case D3DRS_DESTBLEND:
+    case D3DXBRS_DESTBLEND:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.destBlend, ConvertBlendMode(value));
         break;
     }
-    case D3DRS_CULLMODE:
+    case D3DXBRS_CULLMODE:
     {
         RenderCullMode cullMode;
 
         switch (value) {
-        case D3DCULL_NONE_CCW:
-        case D3DCULL_NONE_CW:
+        case D3DXBCULL_NONE_CCW:
+        case D3DXBCULL_NONE_CW:
             cullMode = RenderCullMode::NONE;
             break;
-        case D3DCULL_FRONT_CCW:
-        case D3DCULL_FRONT_CW:
+        case D3DXBCULL_FRONT_CCW:
+        case D3DXBCULL_FRONT_CW:
             cullMode = RenderCullMode::FRONT;
             break;
-        case D3DCULL_BACK_CCW:
-        case D3DCULL_BACK_CW:
+        case D3DXBCULL_BACK_CCW:
+        case D3DXBCULL_BACK_CW:
             cullMode = RenderCullMode::BACK;
             break;
         default:
@@ -750,92 +754,92 @@ static void ProcRenderCommand(const RenderCommands::SetRenderState& args)
         }
 
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.cullMode, cullMode);
-        SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.frontFace, value < D3DCULL_NONE_CW ? RenderFrontFace::COUNTER_CLOCKWISE : RenderFrontFace::CLOCKWISE);
+        SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.frontFace, value < D3DXBCULL_NONE_CW ? RenderFrontFace::COUNTER_CLOCKWISE : RenderFrontFace::CLOCKWISE);
         break;
     }
-    case D3DRS_ZFUNC:
+    case D3DXBRS_ZFUNC:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.zFunc, ConvertCompareFunc(value));
         break;
     }
-    case D3DRS_STENCILFUNC:
+    case D3DXBRS_STENCILFUNC:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilFunc, ConvertCompareFunc(value));
         break;
     }
-    case D3DRS_STENCILFAIL:
+    case D3DXBRS_STENCILFAIL:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilFail, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_STENCILZFAIL:
+    case D3DXBRS_STENCILZFAIL:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilZFail, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_STENCILPASS:
+    case D3DXBRS_STENCILPASS:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilPass, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_CCW_STENCILFUNC:
+    case D3DXBRS_CCW_STENCILFUNC:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilFuncCCW, ConvertCompareFunc(value));
         break;
     }
-    case D3DRS_CCW_STENCILFAIL:
+    case D3DXBRS_CCW_STENCILFAIL:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilFailCCW, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_CCW_STENCILZFAIL:
+    case D3DXBRS_CCW_STENCILZFAIL:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilZFailCCW, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_CCW_STENCILPASS:
+    case D3DXBRS_CCW_STENCILPASS:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilPassCCW, ConvertStencilOp(value));
         break;
     }
-    case D3DRS_STENCILREF:
+    case D3DXBRS_STENCILREF:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilRef, value);
         break;
     }
-    case D3DRS_STENCILMASK:
+    case D3DXBRS_STENCILMASK:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilMask, value);
         break;
     }
-    case D3DRS_STENCILWRITEMASK:
+    case D3DXBRS_STENCILWRITEMASK:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.stencilWriteMask, value);
         break;
     }
-    case D3DRS_ALPHAREF:
+    case D3DXBRS_ALPHAREF:
     {
         SetDirtyValue(g_dirtyStates.sharedConstants, g_sharedConstants.alphaThreshold, static_cast<float>(value) / 256.0f);
         break;
     }
-    case D3DRS_ALPHABLENDENABLE:
+    case D3DXBRS_ALPHABLENDENABLE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.alphaBlendEnable, value != 0);
         break;
     }
-    case D3DRS_BLENDOP:
+    case D3DXBRS_BLENDOP:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.blendOp, ConvertBlendOp(value));
         break;
     }
-    case D3DRS_SCISSORTESTENABLE:
+    case D3DXBRS_SCISSORTESTENABLE:
     {
         // HACK: Ignore scissor test on depth-only draws to allow CSM:3 to properly scale
         if (g_pipelineState.depthStencilFormat == RenderFormat::UNKNOWN || g_pipelineState.renderTargetFormat != RenderFormat::UNKNOWN)
             SetDirtyValue(g_dirtyStates.scissorRect, g_scissorTestEnable, value != 0);
         break;
     }
-    case D3DRS_SLOPESCALEDEPTHBIAS:
+    case D3DXBRS_SLOPESCALEDEPTHBIAS:
     {
         if (g_capabilities.dynamicDepthBias)
             SetDirtyValue(g_dirtyStates.depthBias, g_slopeScaledDepthBias, *reinterpret_cast<float*>(&value));
@@ -844,7 +848,7 @@ static void ProcRenderCommand(const RenderCommands::SetRenderState& args)
 
         break;
     }
-    case D3DRS_DEPTHBIAS:
+    case D3DXBRS_DEPTHBIAS:
     {
         if (g_capabilities.dynamicDepthBias)
             SetDirtyValue(g_dirtyStates.depthBias, g_depthBias, static_cast<int32_t>(*reinterpret_cast<float *>(&value) * (1 << 24)));
@@ -853,28 +857,28 @@ static void ProcRenderCommand(const RenderCommands::SetRenderState& args)
 
         break;
     }
-    case D3DRS_SRCBLENDALPHA:
+    case D3DXBRS_SRCBLENDALPHA:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.srcBlendAlpha, ConvertBlendMode(value));
         break;
     }
-    case D3DRS_DESTBLENDALPHA:
+    case D3DXBRS_DESTBLENDALPHA:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.destBlendAlpha, ConvertBlendMode(value));
         break;
     }
-    case D3DRS_BLENDOPALPHA:
+    case D3DXBRS_BLENDOPALPHA:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.blendOpAlpha, ConvertBlendOp(value));
         break;
     }
-    case D3DRS_COLORWRITEENABLE:
+    case D3DXBRS_COLORWRITEENABLE:
     {
         SetDirtyValue(g_dirtyStates.pipelineState, g_pipelineState.colorWriteEnable, value);
         g_dirtyStates.renderTargetAndDepthStencil |= g_dirtyStates.pipelineState;
         break;
     }
-    case D3DRS_CLIPPLANEENABLE:
+    case D3DXBRS_CLIPPLANEENABLE:
     {
         // HACK: Only check for clip pane 0
         SetDirtyValue(g_dirtyStates.sharedConstants, g_sharedConstants.clipPlaneEnabled, (value & 1) == 1);
@@ -1558,12 +1562,13 @@ bool Video::CreateHostDevice(const char* sdlVideoDriver, bool graphicsApiRetry)
 
     // NOTE: We initially allocate this on host memory to make the installer work, even if the 4 GB memory allocation fails.
     g_backBufferHolder = std::make_unique<GuestSurface>();
-    g_backBufferHolder->type = ResourceType::RenderTarget;
+    g_backBufferHolder->type = D3DXBRTYPE_SURFACE;
 
     g_backBuffer = g_backBufferHolder.get();
     g_backBuffer->width = 1280;
     g_backBuffer->height = 720;
     g_backBuffer->format = BACKBUFFER_FORMAT;
+    g_backBuffer->guestFormat = D3DXBFMT_A8B8G8R8;
     g_backBuffer->textureHolder = g_device->createTexture(RenderTextureDesc::Texture2D(1, 1, 1, BACKBUFFER_FORMAT, RenderTextureFlag::RENDER_TARGET));
 
     ComputeViewportDimensions();
@@ -2297,7 +2302,7 @@ void Video::WaitOnSwapChain()
 
 static std::atomic<bool> g_executedCommandList;
 
-void CreateTextureLocal(Sonicteam::SoX::Graphics::Texture* pTexture, uint32_t width, uint32_t height, uint32_t depth, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t type)
+static void CreateTextureLocal(Sonicteam::SoX::Graphics::Texture* pTexture, uint32_t width, uint32_t height, uint32_t depth, uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, D3DXBRTYPE type)
 {
     auto pGuestTexture = static_cast<GuestTexture *>(pTexture->m_pTexture.get());
     auto pGuestTextureNew = CreateTexture(width, height, depth, levels, usage, format, pool, type);
@@ -2609,29 +2614,29 @@ bool Video::Resize(uint32_t width, uint32_t height)
 
     // Recreate main buffers.
     ReleaseResource(static_cast<GuestTexture*>(pApp->m_pFrontBufferTexture.get()));
-    pApp->m_pFrontBufferTexture = CreateTexture(width, height, 1, 1, 1, D3DFMT_LE_X8R8G8B8, 0, 3);
+    pApp->m_pFrontBufferTexture = CreateTexture(width, height, 1, 1, 1, D3DXBFMT_LE_X8R8G8B8, 0, D3DXBRTYPE_TEXTURE);
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
-    pApp->m_pBackBufferSurface = CreateSurface(width, height, D3DFMT_A8R8G8B8, 0, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pBackBufferSurface = CreateSurface(width, height, D3DXBFMT_A8R8G8B8, 0, &surfaceParams);
 
     rDeviceInfo.SurfaceParamsA = surfaceParams;
     surfaceParams.Base = surfaceParams.Base + surfaceBase;
 
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get()));
-    pApp->m_pDepthStencilSurface = CreateSurface(internalSize.Width, internalSize.Height, D3DFMT_D24FS8, 0, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pDepthStencilSurface = CreateSurface(internalSize.Width, internalSize.Height, D3DXBFMT_D24FS8, 0, &surfaceParams);
 
     rDeviceInfo.SurfaceParamsB = surfaceParams;
     rDeviceInfo.SurfaceParamsC = rDeviceInfo.SurfaceParamsB;
     rDeviceInfo.SurfaceParamsC.Base = rDeviceInfo.SurfaceParamsB.Base + surfaceBase;
 
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pColorTile2x.get()));
-    pApp->m_pColorTile2x = CreateSurface(internalSize.Width, internalSize.Height, D3DFMT_A16B16G16R16F_2, 1, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pColorTile2x = CreateSurface(internalSize.Width, internalSize.Height, D3DXBFMT_A16B16G16R16F_2, 1, &surfaceParams);
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pDepthTile2x.get()));
-    pApp->m_pDepthTile2x = CreateSurface(internalSize.Width, internalSize.Height, D3DFMT_D24FS8, 1, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pDepthTile2x = CreateSurface(internalSize.Width, internalSize.Height, D3DXBFMT_D24FS8, 1, &surfaceParams);
 
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pColorTile4x.get()));
-    pApp->m_pColorTile4x = CreateSurface(internalSize.Width, internalSize.Height, D3DFMT_A16B16G16R16F_2, 2, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pColorTile4x = CreateSurface(internalSize.Width, internalSize.Height, D3DXBFMT_A16B16G16R16F_2, 2, &surfaceParams);
     ReleaseResource(static_cast<GuestSurface*>(pApp->m_pDepthTile4x.get()));
-    pApp->m_pDepthTile4x = CreateSurface(internalSize.Width, internalSize.Height, D3DFMT_D24FS8, 2, reinterpret_cast<GuestSurfaceCreateParams*>(&surfaceParams));
+    pApp->m_pDepthTile4x = CreateSurface(internalSize.Width, internalSize.Height, D3DXBFMT_D24FS8, 2, &surfaceParams);
 
     // Viewport is reset here because we're using the game's backbuffer directly.
     SetRenderTarget(static_cast<GuestDevice*>(pApp->m_pDevice.get()), 0, static_cast<GuestSurface*>(pApp->m_pBackBufferSurface.get()));
@@ -2641,6 +2646,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
     g_depthStencil = static_cast<GuestSurface*>(pApp->m_pDepthStencilSurface.get());
 
     g_backBuffer->format = BACKBUFFER_FORMAT;
+    g_backBuffer->guestFormat = D3DXBFMT_A8B8G8R8;
 
     rDeviceInfo.PresentParameters.BackBufferWidth = width;
     rDeviceInfo.PresentParameters.BackBufferHeight = height;
@@ -2675,8 +2681,8 @@ bool Video::Resize(uint32_t width, uint32_t height)
 
     struct FormatConfig
     {
-        be<GuestFormat> SurfaceFormat;
-        be<GuestFormat> TextureFormat;
+        be<D3DXBFORMAT> SurfaceFormat;
+        be<D3DXBFORMAT> TextureFormat;
         be<uint32_t> Usage;
     };
 
@@ -2704,7 +2710,7 @@ bool Video::Resize(uint32_t width, uint32_t height)
         const auto size = *RenderResolution::FindBufferSize(pSurfaceName, nullptr);
 
         auto pSurfaceParams = getSurfaceParams(rBufferInfo.Index, rBufferInfo.Flags);
-        auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[rBufferInfo.Index].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
+        auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[rBufferInfo.Index].SurfaceFormat, 0, pSurfaceParams);
 
         GuestToHostFunction<void>(sub_82592E98, rSurface.second.Get(), pNewSurface, size.Width, size.Height);
     }
@@ -2720,14 +2726,14 @@ bool Video::Resize(uint32_t width, uint32_t height)
         const auto& rBufferInfo = g_bufferInfo.at(pTextureName);
         const auto size = *RenderResolution::FindBufferSize(pTextureName, nullptr);
 
-        CreateTextureLocal(rTexture.second.Get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, 3);
+        CreateTextureLocal(rTexture.second.Get(), size.Width, size.Height, 1, 1, pFormatConfigs[rBufferInfo.Index].Usage, pFormatConfigs[rBufferInfo.Index].TextureFormat, 0, D3DXBRTYPE_TEXTURE);
 
         const auto surfaceFormatIndex = (rBufferInfo.Flags & 4) == 0
             ? rBufferInfo.Index
             : 3;
 
         auto pSurfaceParams = getSurfaceParams(surfaceFormatIndex, rBufferInfo.Flags);
-        auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[surfaceFormatIndex].SurfaceFormat, 0, reinterpret_cast<GuestSurfaceCreateParams*>(pSurfaceParams));
+        auto pNewSurface = CreateSurface(size.Width, size.Height, pFormatConfigs[surfaceFormatIndex].SurfaceFormat, 0, pSurfaceParams);
 
         GuestToHostFunction<void>(sub_82592E98, rTexture.second->m_Surfaces[0].Get(), pNewSurface, size.Width, size.Height);
     }
@@ -3148,7 +3154,7 @@ static void ProcRenderCommand(const RenderCommands::StretchRect& args)
         {
             // Set the original texture for MSAA and surface-to-array textures as they always get resolved.
             if (surface->sampleCount != RenderSampleCount::COUNT_1 ||
-                args.texture->type == ResourceType::ArrayTexture)
+                args.texture->type == D3DXBRTYPE_ARRAYTEXTURE)
             {
                 SetTextureInRenderThread(i, args.texture);
                 g_pendingResolves.emplace(surface);
@@ -3447,26 +3453,26 @@ static void ProcRenderCommand(const RenderCommands::Clear& args)
 
     auto& commandList = g_commandLists[g_frame];
 
-    bool clearColor = (args.flags & D3DCLEAR_TARGET) != 0;
-    bool clearDepth = (args.flags & D3DCLEAR_ZBUFFER) != 0;
-    bool clearStencil = (args.flags & D3DCLEAR_STENCIL) != 0;
+    bool clearColor = (args.flags & D3DXBCLEAR_TARGET) != 0;
+    bool clearDepth = (args.flags & D3DXBCLEAR_ZBUFFER) != 0;
+    bool clearStencil = (args.flags & D3DXBCLEAR_STENCIL) != 0;
 
     // Try to propogate clears to aliased texture variants.
     // Note, this contains a bit of a hack to avoid the main depth buf
     // getting cleared to a value that makes every pixel fail depth test.
     if (g_renderTarget != nullptr && g_renderTarget->variant != nullptr &&
-        (g_renderTarget->variant->deferredClearFlags & D3DCLEAR_TARGET) != 0)
+        (g_renderTarget->variant->deferredClearFlags & D3DXBCLEAR_TARGET) != 0)
     {
         clearColor = true;
-        g_renderTarget->variant->deferredClearFlags &= ~D3DCLEAR_TARGET;
+        g_renderTarget->variant->deferredClearFlags &= ~D3DXBCLEAR_TARGET;
     }
 
     if (g_depthStencil != nullptr && g_depthStencil->variant != nullptr &&
-        (g_depthStencil->variant->deferredClearFlags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) != 0)
+        (g_depthStencil->variant->deferredClearFlags & (D3DXBCLEAR_ZBUFFER | D3DXBCLEAR_STENCIL)) != 0)
     {
-        clearDepth |= (g_depthStencil->variant->deferredClearFlags & D3DCLEAR_ZBUFFER) != 0;
-        clearStencil |= (g_depthStencil->variant->deferredClearFlags & D3DCLEAR_STENCIL) != 0;
-        g_depthStencil->variant->deferredClearFlags &= ~(D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL);
+        clearDepth |= (g_depthStencil->variant->deferredClearFlags & D3DXBCLEAR_ZBUFFER) != 0;
+        clearStencil |= (g_depthStencil->variant->deferredClearFlags & D3DXBCLEAR_STENCIL) != 0;
+        g_depthStencil->variant->deferredClearFlags &= ~(D3DXBCLEAR_ZBUFFER | D3DXBCLEAR_STENCIL);
     }
 
     if (g_renderTarget != nullptr && clearColor)
@@ -3495,26 +3501,26 @@ static void ApplyDeferredVariantClears(const GuestSurface* renderTarget, const G
     auto& commandList = g_commandLists[g_frame];
 
     if (renderTarget != nullptr && renderTarget->variant != nullptr &&
-        (renderTarget->variant->deferredClearFlags & D3DCLEAR_TARGET) != 0)
+        (renderTarget->variant->deferredClearFlags & D3DXBCLEAR_TARGET) != 0)
     {
         auto variant = renderTarget->variant;
 
         commandList->clearColor(0, RenderColor(variant->deferredClearColor[0], variant->deferredClearColor[1],
             variant->deferredClearColor[2], variant->deferredClearColor[3]));
 
-        variant->deferredClearFlags &= ~D3DCLEAR_TARGET;
+        variant->deferredClearFlags &= ~D3DXBCLEAR_TARGET;
     }
 
     if (depthStencil != nullptr && depthStencil->variant != nullptr &&
-        (depthStencil->variant->deferredClearFlags & (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL)) != 0)
+        (depthStencil->variant->deferredClearFlags & (D3DXBCLEAR_ZBUFFER | D3DXBCLEAR_STENCIL)) != 0)
     {
         auto variant = depthStencil->variant;
-        const bool clearDepth = (variant->deferredClearFlags & D3DCLEAR_ZBUFFER) != 0;
-        const bool clearStencil = (variant->deferredClearFlags & D3DCLEAR_STENCIL) != 0;
+        const bool clearDepth = (variant->deferredClearFlags & D3DXBCLEAR_ZBUFFER) != 0;
+        const bool clearStencil = (variant->deferredClearFlags & D3DXBCLEAR_STENCIL) != 0;
 
         commandList->clearDepthStencil(clearDepth, clearStencil, variant->deferredClearZ, variant->deferredClearStencil);
 
-        variant->deferredClearFlags &= ~(D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL);
+        variant->deferredClearFlags &= ~(D3DXBCLEAR_ZBUFFER | D3DXBCLEAR_STENCIL);
     }
 }
 
@@ -3546,7 +3552,7 @@ static void ProcRenderCommand(const RenderCommands::SetTexture& args)
     {
         // MSAA surfaces or surface-to-array need to be resolved and cannot be used directly.
         if (args.texture->sourceSurface->sampleCount != RenderSampleCount::COUNT_1 ||
-            args.texture->type == ResourceType::ArrayTexture)
+            args.texture->type == D3DXBRTYPE_ARRAYTEXTURE)
         {
             g_pendingResolves.emplace(args.texture->sourceSurface);
         }
@@ -3942,9 +3948,9 @@ static void ProcRenderCommand(const RenderCommands::DrawPrimitiveUP& args)
 
     uint32_t indexCount = 0;
 
-    if (args.primitiveType == D3DPT_QUADLIST)
+    if (args.primitiveType == D3DXBPT_QUADLIST)
         indexCount = g_quadIndexData.prepare(args.primitiveCount);
-    else if (!g_capabilities.triangleFan && args.primitiveType == D3DPT_TRIANGLEFAN)
+    else if (!g_capabilities.triangleFan && args.primitiveType == D3DXBPT_TRIANGLEFAN)
         indexCount = g_triangleFanIndexData.prepare(args.primitiveCount);
 
     FlushRenderStateForRenderThread();

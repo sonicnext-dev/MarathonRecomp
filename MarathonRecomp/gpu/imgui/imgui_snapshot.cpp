@@ -7,6 +7,7 @@
 #include <user/config.h>
 #include <app.h>
 #include <decompressor.h>
+#include <d3dxb.h>
 
 extern ImFontBuilderIO g_fontBuilderIO;
 
@@ -297,7 +298,7 @@ void ImFontAtlasSnapshot::Init(bool in_isInstaller)
     const auto pRenderDevice = Video::GetRenderDevice();
 
     FontTexture = std::make_unique<GuestTexture>();
-    FontTexture->type = ResourceType::Texture;
+    FontTexture->type = D3DXBRTYPE_TEXTURE;
     FontTexture->textureHolder = pRenderDevice->createTexture(textureDesc);
     FontTexture->texture = FontTexture->textureHolder.get();
 

@@ -5,7 +5,24 @@
 #include <kernel/function.h>
 #include <kernel/memory.h>
 #include <res/bc_diff/button_bc_diff.bin.h>
-#include <Marathon.h>
+
+static D3DXBRTYPE ConvertType(ddspp::TextureType type)
+{
+    switch (type)
+    {
+    case ddspp::Texture1D:
+        return D3DXBRTYPE_LINETEXTURE;
+    case ddspp::Texture2D:
+        return D3DXBRTYPE_TEXTURE;
+    case ddspp::Cubemap:
+        return D3DXBRTYPE_CUBETEXTURE;
+    case ddspp::Texture3D:
+        return D3DXBRTYPE_VOLUMETEXTURE;
+    default:
+        assert(false && "Unknown texture type from DDS.");
+        return D3DXBRTYPE_TEXTURE;
+    }
+}
 
 static RenderTextureDimension ConvertTextureDimension(ddspp::TextureType type)
 {
@@ -234,9 +251,11 @@ static bool LoadTexture(GuestTexture& texture, const uint8_t* data, size_t dataS
 
         viewDesc.componentMapping = componentMapping;
 
-        texture.type = ResourceType::Texture;
+        texture.type = ConvertType(ddsDesc.type);
         texture.textureHolder = Video::GetRenderDevice()->createTexture(desc);
         texture.texture = texture.textureHolder.get();
+        texture.viewDimension = viewDesc.dimension;
+        texture.format = viewDesc.format;
         texture.layout = RenderTextureLayout::COPY_DEST;
         texture.textureView = texture.texture->createTextureView(viewDesc);
         texture.descriptorIndex = g_textureDescriptorAllocator.allocate();
@@ -244,8 +263,9 @@ static bool LoadTexture(GuestTexture& texture, const uint8_t* data, size_t dataS
 
         texture.width = ddsDesc.width;
         texture.height = ddsDesc.height;
+        texture.depth = ddsDesc.depth;
         texture.mipLevels = viewDesc.mipLevels;
-        texture.viewDimension = viewDesc.dimension;
+        texture.guestFormat = ddsDesc.format;
 
         struct Slice
         {
@@ -331,14 +351,21 @@ static bool LoadTexture(GuestTexture& texture, const uint8_t* data, size_t dataS
 
     if (stbImage != nullptr)
     {
-        texture.type = ResourceType::Texture;
+        texture.type = D3DXBRTYPE_TEXTURE;
         texture.textureHolder = Video::GetRenderDevice()->createTexture(RenderTextureDesc::Texture2D(width, height, 1, RenderFormat::R8G8B8A8_UNORM));
         texture.texture = texture.textureHolder.get();
         texture.viewDimension = RenderTextureViewDimension::TEXTURE_2D;
+        texture.format = RenderFormat::R8G8B8A8_UNORM;
         texture.layout = RenderTextureLayout::COPY_DEST;
 
         texture.descriptorIndex = g_textureDescriptorAllocator.allocate();
         g_textureDescriptorSet->setTexture(texture.descriptorIndex, texture.texture, RenderTextureLayout::SHADER_READ);
+
+        texture.width = width;
+        texture.height = height;
+        texture.depth = 1;
+        texture.mipLevels = 1;
+        texture.guestFormat = D3DXBFMT_A8B8G8R8;
 
         uint32_t rowPitch = (width * 4 + PITCH_ALIGNMENT - 1) & ~(PITCH_ALIGNMENT - 1);
         uint32_t slicePitch = rowPitch * height;
@@ -391,7 +418,7 @@ std::unique_ptr<GuestTexture> LoadTexture(const uint8_t* data, size_t dataSize, 
     return nullptr;
 }
 
-static void DiffPatchTexture(GuestTexture& texture, uint8_t* data, uint32_t dataSize)
+static void DiffPatchTexture(GuestTexture& texture, const uint8_t* data, uint32_t dataSize)
 {
     static const std::unique_ptr<uint8_t[]> buttonBcDiff = decompressZstd(g_button_bc_diff, g_button_bc_diff_uncompressed_size);
 
@@ -410,43 +437,45 @@ static void DiffPatchTexture(GuestTexture& texture, uint8_t* data, uint32_t data
     {
         auto patch = reinterpret_cast<BlockCompressionDiffPatch*>(buttonBcDiff.get() + findResult->patchesOffset);
 
+        auto* patchedCopy = static_cast<uint8_t*>(g_memory.AllocPhysical(dataSize));
+        memcpy(patchedCopy, data, dataSize);
+
         for (size_t i = 0; i < findResult->patchCount; i++)
         {
             assert(patch->destinationOffset + patch->patchBytesSize <= dataSize);
-            memcpy(data + patch->destinationOffset, buttonBcDiff.get() + patch->patchBytesOffset, patch->patchBytesSize);
+            memcpy(patchedCopy + patch->destinationOffset, buttonBcDiff.get() + patch->patchBytesOffset, patch->patchBytesSize);
             ++patch;
         }
 
         GuestTexture patchedTexture;
 
-        if (LoadTexture(patchedTexture, data, dataSize, {}))
+        if (LoadTexture(patchedTexture, patchedCopy, dataSize, {}))
             texture.patchedTexture = std::make_unique<GuestTexture>(std::move(patchedTexture));
     }
 }
 
-static bool MakePictureData(Sonicteam::MyTexture* pictureData, uint8_t* data, uint32_t dataSize)
+static uint32_t D3DXCreateTextureFromFileInMemoryEx_Impl(
+    GuestDevice* pDevice, const void* pSrcData, uint32_t SrcDataSize, uint32_t Width, uint32_t Height, uint32_t Depth,
+    uint32_t MipLevels, uint32_t Usage, uint32_t Format, uint32_t Pool, uint32_t Filter, uint32_t MipFilter,
+    uint32_t ColorKey, void* pSrcInfo, void* pPalette, uint32_t ResourceType, xpointer<GuestTexture>* ppTexture)
 {
-    if (data != nullptr)
+    if (pDevice == nullptr || pSrcData == nullptr || SrcDataSize == 0 || ppTexture == nullptr)
+        return D3DXBERR_INVALIDCALL;
+
+    auto* texture = g_memory.AllocPhysical<GuestTexture>();
+    if (!texture)
+        return D3DXBERR_OUTOFMEMORY;
+
+    if (!LoadTexture(*texture, static_cast<const uint8_t*>(pSrcData), SrcDataSize, {}))
     {
-        GuestTexture texture;
-
-        if (LoadTexture(texture, data, dataSize, {}))
-        {
-#ifdef _DEBUG
-            if (pictureData->m_MgrResourceName.size() > 0)
-                texture.texture->setName(fmt::format("Texture {}", pictureData->m_MgrResourceName.c_str()));
-#endif
-            DiffPatchTexture(texture, data, dataSize);
-
-            pictureData->m_pTexture = g_memory.AllocPhysical<GuestTexture>(std::move(texture));
-            pictureData->m_Width = texture.width;
-            pictureData->m_Height = texture.height;
-            return true;
-        }
+        g_memory.FreePhysical(texture);
+        return D3DXXBERR_INVALIDDATA;
     }
 
-    return false;
+    DiffPatchTexture(*texture, static_cast<const uint8_t*>(pSrcData), SrcDataSize);
+
+    *ppTexture = texture;
+    return D3DXB_OK;
 }
 
-GUEST_FUNCTION_HOOK(sub_82656B68, MakePictureData);
-GUEST_FUNCTION_HOOK(sub_82656DB8, MakePictureData);
+GUEST_FUNCTION_HOOK(sub_82701048, D3DXCreateTextureFromFileInMemoryEx_Impl);

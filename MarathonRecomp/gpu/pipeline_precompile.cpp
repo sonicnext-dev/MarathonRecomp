@@ -299,15 +299,15 @@ static void PipelineTaskConsumerThread()
                 PipelineTaskTokenPair tokenPair;
 
                 for (auto vertexElements : g_vertexDeclarationCache)
-                    CreateVertexDeclarationWithoutAddRef(reinterpret_cast<GuestVertexElement*>(vertexElements));
+                    CreateVertexDeclarationWithoutAddRef(reinterpret_cast<D3DXBVERTEXELEMENT*>(vertexElements));
 
                 for (auto pipelineState : g_pipelineStateCache)
                 {
                     // The hashes were reinterpret casted to pointers in the cache.
-                    pipelineState.vertexShader = GetOrCreateShader(reinterpret_cast<XXH64_hash_t>(pipelineState.vertexShader), ResourceType::VertexShader);
+                    pipelineState.vertexShader = GetOrCreateShader(reinterpret_cast<XXH64_hash_t>(pipelineState.vertexShader), D3DXBRTYPE_VERTEXSHADER);
 
                     if (pipelineState.pixelShader != nullptr)
-                        pipelineState.pixelShader = GetOrCreateShader(reinterpret_cast<XXH64_hash_t>(pipelineState.pixelShader), ResourceType::PixelShader);
+                        pipelineState.pixelShader = GetOrCreateShader(reinterpret_cast<XXH64_hash_t>(pipelineState.pixelShader), D3DXBRTYPE_PIXELSHADER);
 
                     pipelineState.vertexDeclaration = FindVertexDeclaration(reinterpret_cast<XXH64_hash_t>(pipelineState.vertexDeclaration));
 
@@ -457,7 +457,7 @@ public:
                 fmt::print(f, "static uint8_t g_vertexElements_{:016X}[] = {{", vertexDeclaration->hash);
 
                 auto bytes = reinterpret_cast<uint8_t*>(vertexDeclaration->vertexElements.get());
-                for (size_t i = 0; i < vertexDeclaration->vertexElementCount * sizeof(GuestVertexElement); i++)
+                for (size_t i = 0; i < vertexDeclaration->vertexElementCount * sizeof(D3DXBVERTEXELEMENT); i++)
                     fmt::print(f, "0x{:X},", bytes[i]);
 
                 fmt::println(f, "}};");
