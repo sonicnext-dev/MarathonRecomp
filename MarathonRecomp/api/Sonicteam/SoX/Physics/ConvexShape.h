@@ -6,4 +6,6 @@
 namespace Sonicteam::SoX::Physics
 {
     class ConvexShape : public Shape {};
+
+    MARATHON_ASSERT_SIZEOF(ConvexShape, 0x10);
 }

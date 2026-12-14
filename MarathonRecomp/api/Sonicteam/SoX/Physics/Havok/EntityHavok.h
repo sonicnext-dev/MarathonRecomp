@@ -27,4 +27,5 @@ namespace Sonicteam::SoX::Physics::Havok
     MARATHON_ASSERT_OFFSETOF(EntityHavok, m_spWorldHavok, 0x14);
     MARATHON_ASSERT_OFFSETOF(EntityHavok, m_Rotation, 0x20);
     MARATHON_ASSERT_OFFSETOF(EntityHavok, m_Translation, 0x30);
+    MARATHON_ASSERT_SIZEOF(EntityHavok, 0x50);
 }

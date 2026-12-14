@@ -1,7 +1,11 @@
 #pragma once
 
 #include <Marathon.inl>
+#include <Sonicteam/SoX/Physics/BoxShape.h>
+#include <Sonicteam/SoX/Physics/CapsuleShape.h>
+#include <Sonicteam/SoX/Physics/CylinderShape.h>
 #include <Sonicteam/SoX/Physics/Phantom.h>
+#include <Sonicteam/SoX/Physics/SphereShape.h>
 
 namespace Sonicteam::SoX::Physics
 {
@@ -31,6 +35,26 @@ namespace Sonicteam::SoX::Physics
         };
 
         xpointer<Vftable> m_pVftable;
+
+        SphereShape* CreateSphereShape(float in_radius)
+        {
+            return GuestToHostFunction<SphereShape*>(m_pVftable->fpCreateSphereShape.get(), this, in_radius);
+        }
+
+        BoxShape* CreateBoxShape(float in_width, float in_length, float in_height)
+        {
+            return GuestToHostFunction<BoxShape*>(m_pVftable->fpCreateBoxShape.get(), this, in_width, in_length, in_height);
+        }
+
+        CapsuleShape* CreateCapsuleShape(float in_radius, float in_height)
+        {
+            return GuestToHostFunction<CapsuleShape*>(m_pVftable->fpCreateCapsuleShape.get(), this, in_radius, in_height);
+        }
+
+        CylinderShape* CreateCylinderShape(float in_radius, float in_height)
+        {
+            return GuestToHostFunction<CylinderShape*>(m_pVftable->fpCreateCylinderShape.get(), this, in_radius, in_height);
+        }
 
         Phantom* CreatePhantomB()
         {
