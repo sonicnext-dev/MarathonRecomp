@@ -18,6 +18,25 @@ struct D3DXBVERTEXBUFFER_DESC
     be<uint32_t> FVF;
 };
 
+enum D3DXBRTYPE
+{
+    D3DXBRTYPE_NONE = 0,
+    D3DXBRTYPE_VERTEXBUFFER = 1,
+    D3DXBRTYPE_INDEXBUFFER = 2,
+    D3DXBRTYPE_TEXTURE = 3,
+    D3DXBRTYPE_SURFACE = 4,
+    D3DXBRTYPE_VERTEXDECLARATION = 5,
+    D3DXBRTYPE_VERTEXSHADER = 6,
+    D3DXBRTYPE_PIXELSHADER = 7,
+    D3DXBRTYPE_CONSTANTBUFFER = 8,
+    D3DXBRTYPE_COMMANDBUFFER = 9,
+    D3DXBRTYPE_VOLUME = 16,
+    D3DXBRTYPE_VOLUMETEXTURE = 17,
+    D3DXBRTYPE_CUBETEXTURE = 18,
+    D3DXBRTYPE_ARRAYTEXTURE = 19,
+    D3DXBRTYPE_LINETEXTURE = 20,
+};
+
 struct D3DXBSURFACE_DESC
 {
     be<uint32_t> Format;
@@ -28,6 +47,17 @@ struct D3DXBSURFACE_DESC
     be<uint32_t> MultiSampleQuality;
     be<uint32_t> Width;
     be<uint32_t> Height;
+};
+
+struct D3DXBVOLUME_DESC
+{
+    be<uint32_t> Format;
+    be<uint32_t> Type;
+    be<uint32_t> Usage;
+    be<uint32_t> Pool;
+    be<uint32_t> Width;
+    be<uint32_t> Height;
+    be<uint32_t> Depth;
 };
 
 enum D3DXBDECLTYPE
@@ -321,4 +351,23 @@ struct D3DXBSURFACE_PARAMETERS
     be<uint32_t> Base;
     be<uint32_t> HiZBase;
     be<int32_t> ColorExpBias;
+};
+
+enum D3DXBCLEAR
+{
+    D3DXBCLEAR_TARGET = 0x1,
+    D3DXBCLEAR_ZBUFFER = 0x10,
+    D3DXBCLEAR_STENCIL = 0x20
+};
+
+enum D3DXBERR
+{
+    D3DXB_OK = 0,
+    D3DXBERR_OUTOFMEMORY = 0x8007000E,
+    D3DXBERR_INVALIDCALL = 0x8876086C
+};
+
+enum D3DXXBERR
+{
+    D3DXXBERR_INVALIDDATA = 0x88760B59
 };

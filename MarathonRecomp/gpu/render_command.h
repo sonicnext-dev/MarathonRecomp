@@ -10,7 +10,7 @@ namespace RenderCommands
 {
     struct SetRenderState
     {
-        GuestRenderState type;
+        D3DXBRENDERSTATETYPE type;
         uint32_t value;
     };
 

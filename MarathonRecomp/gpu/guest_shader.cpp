@@ -52,7 +52,7 @@ void CreateReplacementShaders()
     g_downsamplePSShader = CREATE_SHADER(downsample_ps);
 
     g_conditionalSurveyPSShader = std::make_unique<GuestShader>();
-    g_conditionalSurveyPSShader->type = ResourceType::PixelShader;
+    g_conditionalSurveyPSShader->type = D3DXBRTYPE_PIXELSHADER;
     g_conditionalSurveyPSShader->shader = CREATE_SHADER(conditional_survey_ps);
 }
 
@@ -237,7 +237,7 @@ RenderShader* GetOrLinkShader(GuestShader* guestShader, uint32_t specConstants, 
         const wchar_t* libraryNames[] = { specConstantsLibName, shaderLibName };
 
         ComPtr<IDxcOperationResult> result;
-        HRESULT hr = s_dxcLinker->Link(L"shaderMain", guestShader->type == ResourceType::VertexShader ? L"vs_6_0" : L"ps_6_0",
+        HRESULT hr = s_dxcLinker->Link(L"shaderMain", guestShader->type == D3DXBRTYPE_VERTEXSHADER ? L"vs_6_0" : L"ps_6_0",
             libraryNames, std::size(libraryNames), nullptr, 0, result.GetAddressOf());
 
         assert(SUCCEEDED(hr) && result != nullptr);
@@ -279,7 +279,7 @@ static ShaderCacheEntry* FindShaderCacheEntry(XXH64_hash_t hash)
     return findResult != end && findResult->hash == hash ? findResult : nullptr;
 }
 
-GuestShader* GetOrCreateShader(XXH64_hash_t hash, ResourceType resourceType) {
+GuestShader* GetOrCreateShader(XXH64_hash_t hash, D3DXBRTYPE resourceType) {
     auto findResult = FindShaderCacheEntry(hash);
     GuestShader* shader = nullptr;
 
@@ -319,7 +319,7 @@ GuestShader* GetOrCreateShader(XXH64_hash_t hash, ResourceType resourceType) {
     return shader;
 }
 
-static GuestShader* CreateShader(const be<uint32_t>* function, ResourceType resourceType)
+static GuestShader* CreateShader(const be<uint32_t>* function, D3DXBRTYPE resourceType)
 {
     XXH64_hash_t hash = XXH3_64bits(function, function[1] + function[2]);
     return GetOrCreateShader(hash, resourceType);
@@ -327,12 +327,12 @@ static GuestShader* CreateShader(const be<uint32_t>* function, ResourceType reso
 
 static GuestShader* CreateVertexShader(const be<uint32_t>* function)
 {
-    return CreateShader(function, ResourceType::VertexShader);
+    return CreateShader(function, D3DXBRTYPE_VERTEXSHADER);
 }
 
 static GuestShader* CreatePixelShader(const be<uint32_t>* function)
 {
-    return CreateShader(function, ResourceType::PixelShader);
+    return CreateShader(function, D3DXBRTYPE_PIXELSHADER);
 }
 
 GUEST_FUNCTION_HOOK(sub_82548700, CreateVertexShader);

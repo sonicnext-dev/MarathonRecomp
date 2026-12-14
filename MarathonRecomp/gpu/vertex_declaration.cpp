@@ -8,29 +8,29 @@
 static Mutex g_vertexDeclarationMutex;
 static xxHashMap<GuestVertexDeclaration*> g_vertexDeclarations;
 
-GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement* vertexElements)
+GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(D3DXBVERTEXELEMENT* vertexElements)
 {
     size_t vertexElementCount = 0;
     auto vertexElement = vertexElements;
 
-    while (vertexElement->stream != 0xFF && vertexElement->type != D3DDECLTYPE_UNUSED)
+    while (vertexElement->Stream != 0xFF && vertexElement->Type != D3DXBDECLTYPE_UNUSED)
     {
-        vertexElement->padding = 0;
+        vertexElement->Padding = 0;
         ++vertexElement;
         ++vertexElementCount;
     }
 
-    vertexElement->padding = 0; // Clear the padding in D3DDECL_END()
+    vertexElement->Padding = 0; // Clear the padding in D3DDECL_END()
 
     std::lock_guard lock(g_vertexDeclarationMutex);
 
-    XXH64_hash_t hash = XXH3_64bits(vertexElements, vertexElementCount * sizeof(GuestVertexElement));
+    XXH64_hash_t hash = XXH3_64bits(vertexElements, vertexElementCount * sizeof(D3DXBVERTEXELEMENT));
     auto& vertexDeclaration = g_vertexDeclarations[hash];
 
     if (vertexDeclaration == nullptr)
     {
         vertexDeclaration = g_memory.AllocPhysical<GuestVertexDeclaration>();
-        vertexDeclaration->type = ResourceType::VertexDeclaration;
+        vertexDeclaration->type = D3DXBRTYPE_VERTEXDECLARATION;
         vertexDeclaration->hash = hash;
 
         static std::vector<RenderInputElement> inputElements;
@@ -46,35 +46,35 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
         // Should match the locations defined in XenosRecomp.
         constexpr Location locations[] =
         {
-            { D3DDECLUSAGE_POSITION, 0, 0 },
-            { D3DDECLUSAGE_POSITION, 1, 1 },
-            { D3DDECLUSAGE_POSITION, 2, 2 },
-            { D3DDECLUSAGE_POSITION, 3, 3 },
-            { D3DDECLUSAGE_NORMAL, 0, 4 },
-            { D3DDECLUSAGE_NORMAL, 1, 5 },
-            { D3DDECLUSAGE_NORMAL, 2, 6 },
-            { D3DDECLUSAGE_NORMAL, 3, 7 },
-            { D3DDECLUSAGE_TANGENT, 0, 8 },
-            { D3DDECLUSAGE_TANGENT, 1, 9 },
-            { D3DDECLUSAGE_TANGENT, 2, 10 },
-            { D3DDECLUSAGE_TANGENT, 3, 11 },
-            { D3DDECLUSAGE_BINORMAL, 0, 12 },
-            { D3DDECLUSAGE_TEXCOORD, 0, 13 },
-            { D3DDECLUSAGE_TEXCOORD, 1, 14 },
-            { D3DDECLUSAGE_TEXCOORD, 2, 15 },
-            { D3DDECLUSAGE_TEXCOORD, 3, 16 },
-            { D3DDECLUSAGE_COLOR, 0, 17 },
-            { D3DDECLUSAGE_BLENDINDICES, 0, 18 },
-            { D3DDECLUSAGE_BLENDWEIGHT, 0, 19 },
+            { D3DXBDECLUSAGE_POSITION, 0, 0 },
+            { D3DXBDECLUSAGE_POSITION, 1, 1 },
+            { D3DXBDECLUSAGE_POSITION, 2, 2 },
+            { D3DXBDECLUSAGE_POSITION, 3, 3 },
+            { D3DXBDECLUSAGE_NORMAL, 0, 4 },
+            { D3DXBDECLUSAGE_NORMAL, 1, 5 },
+            { D3DXBDECLUSAGE_NORMAL, 2, 6 },
+            { D3DXBDECLUSAGE_NORMAL, 3, 7 },
+            { D3DXBDECLUSAGE_TANGENT, 0, 8 },
+            { D3DXBDECLUSAGE_TANGENT, 1, 9 },
+            { D3DXBDECLUSAGE_TANGENT, 2, 10 },
+            { D3DXBDECLUSAGE_TANGENT, 3, 11 },
+            { D3DXBDECLUSAGE_BINORMAL, 0, 12 },
+            { D3DXBDECLUSAGE_TEXCOORD, 0, 13 },
+            { D3DXBDECLUSAGE_TEXCOORD, 1, 14 },
+            { D3DXBDECLUSAGE_TEXCOORD, 2, 15 },
+            { D3DXBDECLUSAGE_TEXCOORD, 3, 16 },
+            { D3DXBDECLUSAGE_COLOR, 0, 17 },
+            { D3DXBDECLUSAGE_BLENDINDICES, 0, 18 },
+            { D3DXBDECLUSAGE_BLENDWEIGHT, 0, 19 },
         };
 
         vertexElement = vertexElements;
-        while (vertexElement->stream != 0xFF && vertexElement->type != D3DDECLTYPE_UNUSED)
+        while (vertexElement->Stream != 0xFF && vertexElement->Type != D3DXBDECLTYPE_UNUSED)
         {
             uint32_t resolvedLocation = ~0;
             for (auto& location : locations)
             {
-                if (location.usage == vertexElement->usage && location.usageIndex == vertexElement->usageIndex)
+                if (location.usage == vertexElement->Usage && location.usageIndex == vertexElement->UsageIndex)
                 {
                     resolvedLocation = location.location;
                     break;
@@ -89,99 +89,99 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
             }
 
             auto& inputElement = inputElements.emplace_back();
-            inputElement.semanticName = ConvertDeclUsage(vertexElement->usage);
-            inputElement.semanticIndex = vertexElement->usageIndex;
+            inputElement.semanticName = ConvertDeclUsage(vertexElement->Usage);
+            inputElement.semanticIndex = vertexElement->UsageIndex;
             inputElement.location = resolvedLocation;
-            inputElement.format = ConvertDeclType(vertexElement->type);
-            inputElement.slotIndex = vertexElement->stream;
-            inputElement.alignedByteOffset = vertexElement->offset;
+            inputElement.format = ConvertDeclType(vertexElement->Type);
+            inputElement.slotIndex = vertexElement->Stream;
+            inputElement.alignedByteOffset = vertexElement->Offset;
 
-            switch (vertexElement->usage)
+            switch (vertexElement->Usage)
             {
-            case D3DDECLUSAGE_NORMAL:
-                switch (vertexElement->type)
+            case D3DXBDECLUSAGE_NORMAL:
+                switch (vertexElement->Type)
                 {
-                case D3DDECLTYPE_SHORT2:
-                case D3DDECLTYPE_SHORT4:
-                case D3DDECLTYPE_SHORT2N:
-                case D3DDECLTYPE_SHORT4N:
-                case D3DDECLTYPE_USHORT2N:
-                case D3DDECLTYPE_USHORT4N:
-                case D3DDECLTYPE_FLOAT16_2:
-                case D3DDECLTYPE_FLOAT16_4:
-                    vertexDeclaration->swappedNormals |= 1 << vertexElement->usageIndex;
+                case D3DXBDECLTYPE_SHORT2:
+                case D3DXBDECLTYPE_SHORT4:
+                case D3DXBDECLTYPE_SHORT2N:
+                case D3DXBDECLTYPE_SHORT4N:
+                case D3DXBDECLTYPE_USHORT2N:
+                case D3DXBDECLTYPE_USHORT4N:
+                case D3DXBDECLTYPE_FLOAT16_2:
+                case D3DXBDECLTYPE_FLOAT16_4:
+                    vertexDeclaration->swappedNormals |= 1 << vertexElement->UsageIndex;
                     break;
                 }
 
                 break;
-            case D3DDECLUSAGE_BINORMAL:
-                switch (vertexElement->type)
+            case D3DXBDECLUSAGE_BINORMAL:
+                switch (vertexElement->Type)
                 {
-                case D3DDECLTYPE_SHORT2:
-                case D3DDECLTYPE_SHORT4:
-                case D3DDECLTYPE_SHORT2N:
-                case D3DDECLTYPE_SHORT4N:
-                case D3DDECLTYPE_USHORT2N:
-                case D3DDECLTYPE_USHORT4N:
-                case D3DDECLTYPE_FLOAT16_2:
-                case D3DDECLTYPE_FLOAT16_4:
-                    vertexDeclaration->swappedBinormals |= 1 << vertexElement->usageIndex;
+                case D3DXBDECLTYPE_SHORT2:
+                case D3DXBDECLTYPE_SHORT4:
+                case D3DXBDECLTYPE_SHORT2N:
+                case D3DXBDECLTYPE_SHORT4N:
+                case D3DXBDECLTYPE_USHORT2N:
+                case D3DXBDECLTYPE_USHORT4N:
+                case D3DXBDECLTYPE_FLOAT16_2:
+                case D3DXBDECLTYPE_FLOAT16_4:
+                    vertexDeclaration->swappedBinormals |= 1 << vertexElement->UsageIndex;
                     break;
                 }
 
                 break;
-            case D3DDECLUSAGE_TANGENT:
-                switch (vertexElement->type)
+            case D3DXBDECLUSAGE_TANGENT:
+                switch (vertexElement->Type)
                 {
-                case D3DDECLTYPE_SHORT2:
-                case D3DDECLTYPE_SHORT4:
-                case D3DDECLTYPE_SHORT2N:
-                case D3DDECLTYPE_SHORT4N:
-                case D3DDECLTYPE_USHORT2N:
-                case D3DDECLTYPE_USHORT4N:
-                case D3DDECLTYPE_FLOAT16_2:
-                case D3DDECLTYPE_FLOAT16_4:
-                    vertexDeclaration->swappedTangents |= 1 << vertexElement->usageIndex;
+                case D3DXBDECLTYPE_SHORT2:
+                case D3DXBDECLTYPE_SHORT4:
+                case D3DXBDECLTYPE_SHORT2N:
+                case D3DXBDECLTYPE_SHORT4N:
+                case D3DXBDECLTYPE_USHORT2N:
+                case D3DXBDECLTYPE_USHORT4N:
+                case D3DXBDECLTYPE_FLOAT16_2:
+                case D3DXBDECLTYPE_FLOAT16_4:
+                    vertexDeclaration->swappedTangents |= 1 << vertexElement->UsageIndex;
                     break;
                 }
 
                 break;
-            case D3DDECLUSAGE_BLENDWEIGHT:
-                switch (vertexElement->type)
+            case D3DXBDECLUSAGE_BLENDWEIGHT:
+                switch (vertexElement->Type)
                 {
-                case D3DDECLTYPE_SHORT2:
-                case D3DDECLTYPE_SHORT4:
-                case D3DDECLTYPE_SHORT2N:
-                case D3DDECLTYPE_SHORT4N:
-                case D3DDECLTYPE_USHORT2N:
-                case D3DDECLTYPE_USHORT4N:
-                case D3DDECLTYPE_FLOAT16_2:
-                case D3DDECLTYPE_FLOAT16_4:
-                    vertexDeclaration->swappedBlendWeights |= 1 << vertexElement->usageIndex;
+                case D3DXBDECLTYPE_SHORT2:
+                case D3DXBDECLTYPE_SHORT4:
+                case D3DXBDECLTYPE_SHORT2N:
+                case D3DXBDECLTYPE_SHORT4N:
+                case D3DXBDECLTYPE_USHORT2N:
+                case D3DXBDECLTYPE_USHORT4N:
+                case D3DXBDECLTYPE_FLOAT16_2:
+                case D3DXBDECLTYPE_FLOAT16_4:
+                    vertexDeclaration->swappedBlendWeights |= 1 << vertexElement->UsageIndex;
                     break;
                 }
 
                 break;
 
-            case D3DDECLUSAGE_TEXCOORD:
-                switch (vertexElement->type)
+            case D3DXBDECLUSAGE_TEXCOORD:
+                switch (vertexElement->Type)
                 {
-                case D3DDECLTYPE_SHORT2:
-                case D3DDECLTYPE_SHORT4:
-                case D3DDECLTYPE_SHORT2N:
-                case D3DDECLTYPE_SHORT4N:
-                case D3DDECLTYPE_USHORT2N:
-                case D3DDECLTYPE_USHORT4N:
-                case D3DDECLTYPE_FLOAT16_2:
-                case D3DDECLTYPE_FLOAT16_4:
-                    vertexDeclaration->swappedTexcoords |= 1 << vertexElement->usageIndex;
+                case D3DXBDECLTYPE_SHORT2:
+                case D3DXBDECLTYPE_SHORT4:
+                case D3DXBDECLTYPE_SHORT2N:
+                case D3DXBDECLTYPE_SHORT4N:
+                case D3DXBDECLTYPE_USHORT2N:
+                case D3DXBDECLTYPE_USHORT4N:
+                case D3DXBDECLTYPE_FLOAT16_2:
+                case D3DXBDECLTYPE_FLOAT16_4:
+                    vertexDeclaration->swappedTexcoords |= 1 << vertexElement->UsageIndex;
                     break;
                 }
 
                 break;
             }
 
-            vertexDeclaration->vertexStreams[vertexElement->stream] = true;
+            vertexDeclaration->vertexStreams[vertexElement->Stream] = true;
 
             ++vertexElement;
         }
@@ -210,10 +210,10 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
                 auto format = RenderFormat::R32_FLOAT;
                 switch (usage)
                 {
-                case D3DDECLUSAGE_NORMAL:
-                case D3DDECLUSAGE_TANGENT:
-                case D3DDECLUSAGE_BINORMAL:
-                case D3DDECLUSAGE_BLENDINDICES:
+                case D3DXBDECLUSAGE_NORMAL:
+                case D3DXBDECLUSAGE_TANGENT:
+                case D3DXBDECLUSAGE_BINORMAL:
+                case D3DXBDECLUSAGE_BLENDINDICES:
                     format = RenderFormat::R32G32B32_FLOAT;
                     break;
                 }
@@ -230,7 +230,7 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
         vertexDeclaration->inputElements = std::make_unique<RenderInputElement[]>(inputElements.size());
         std::ranges::copy(inputElements, vertexDeclaration->inputElements.get());
 
-        vertexDeclaration->vertexElements = std::make_unique<GuestVertexElement[]>(vertexElementCount + 1);
+        vertexDeclaration->vertexElements = std::make_unique<D3DXBVERTEXELEMENT[]>(vertexElementCount + 1);
         std::copy(vertexElements, vertexElements + vertexElementCount + 1, vertexDeclaration->vertexElements.get());
 
         vertexDeclaration->inputElementCount = uint32_t(inputElements.size());
@@ -241,7 +241,7 @@ GuestVertexDeclaration* CreateVertexDeclarationWithoutAddRef(GuestVertexElement*
     return vertexDeclaration;
 }
 
-static GuestVertexDeclaration* CreateVertexDeclaration(GuestVertexElement* vertexElements)
+static GuestVertexDeclaration* CreateVertexDeclaration(D3DXBVERTEXELEMENT* vertexElements)
 {
     auto vertexDeclaration = CreateVertexDeclarationWithoutAddRef(vertexElements);
     vertexDeclaration->AddRef();

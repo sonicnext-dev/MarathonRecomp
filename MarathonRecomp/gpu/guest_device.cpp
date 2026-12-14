@@ -58,39 +58,39 @@ void ResetIntermediaryUploadAllocator()
     g_intermediaryUploadAllocator.reset();
 }
 
-static constexpr GuestRenderState g_implementedRenderStates[] =
+static constexpr D3DXBRENDERSTATETYPE g_implementedRenderStates[] =
 {
-    D3DRS_ZENABLE,
-    D3DRS_ZWRITEENABLE,
-    D3DRS_ALPHATESTENABLE,
-    D3DRS_SRCBLEND,
-    D3DRS_DESTBLEND,
-    D3DRS_CULLMODE,
-    D3DRS_ZFUNC,
-    D3DRS_ALPHAREF,
-    D3DRS_ALPHABLENDENABLE,
-    D3DRS_BLENDOP,
-    D3DRS_SCISSORTESTENABLE,
-    D3DRS_SLOPESCALEDEPTHBIAS,
-    D3DRS_DEPTHBIAS,
-    D3DRS_SRCBLENDALPHA,
-    D3DRS_DESTBLENDALPHA,
-    D3DRS_BLENDOPALPHA,
-    D3DRS_COLORWRITEENABLE,
-    D3DRS_STENCILENABLE,
-    D3DRS_TWOSIDEDSTENCILMODE,
-    D3DRS_STENCILFAIL,
-    D3DRS_STENCILZFAIL,
-    D3DRS_STENCILPASS,
-    D3DRS_STENCILFUNC,
-    D3DRS_STENCILREF,
-    D3DRS_STENCILMASK,
-    D3DRS_STENCILWRITEMASK,
-    D3DRS_CCW_STENCILFAIL,
-    D3DRS_CCW_STENCILZFAIL,
-    D3DRS_CCW_STENCILPASS,
-    D3DRS_CCW_STENCILFUNC,
-    D3DRS_CLIPPLANEENABLE
+    D3DXBRS_ZENABLE,
+    D3DXBRS_ZWRITEENABLE,
+    D3DXBRS_ALPHATESTENABLE,
+    D3DXBRS_SRCBLEND,
+    D3DXBRS_DESTBLEND,
+    D3DXBRS_CULLMODE,
+    D3DXBRS_ZFUNC,
+    D3DXBRS_ALPHAREF,
+    D3DXBRS_ALPHABLENDENABLE,
+    D3DXBRS_BLENDOP,
+    D3DXBRS_SCISSORTESTENABLE,
+    D3DXBRS_SLOPESCALEDEPTHBIAS,
+    D3DXBRS_DEPTHBIAS,
+    D3DXBRS_SRCBLENDALPHA,
+    D3DXBRS_DESTBLENDALPHA,
+    D3DXBRS_BLENDOPALPHA,
+    D3DXBRS_COLORWRITEENABLE,
+    D3DXBRS_STENCILENABLE,
+    D3DXBRS_TWOSIDEDSTENCILMODE,
+    D3DXBRS_STENCILFAIL,
+    D3DXBRS_STENCILZFAIL,
+    D3DXBRS_STENCILPASS,
+    D3DXBRS_STENCILFUNC,
+    D3DXBRS_STENCILREF,
+    D3DXBRS_STENCILMASK,
+    D3DXBRS_STENCILWRITEMASK,
+    D3DXBRS_CCW_STENCILFAIL,
+    D3DXBRS_CCW_STENCILZFAIL,
+    D3DXBRS_CCW_STENCILPASS,
+    D3DXBRS_CCW_STENCILFUNC,
+    D3DXBRS_CLIPPLANEENABLE
 };
 
 static uint32_t getSetAddress(uint32_t base, int index) {
@@ -132,9 +132,12 @@ static uint32_t CreateDevice(uint32_t Adapter, uint32_t DeviceType, void*, uint3
     for (size_t i = 0; i < std::size(device->setSamplerStateFunctions); i++)
         device->setSamplerStateFunctions[i] = *static_cast<uint32_t*>(g_memory.Translate(0x82B79CFC + i * 0xC));
 
-    device->viewport.width = 1280.0f;
-    device->viewport.height = 720.0f;
-    device->viewport.maxZ = 1.0f;
+    device->viewport.X = 0;
+    device->viewport.Y = 0;
+    device->viewport.Width = 1280;
+    device->viewport.Height = 720;
+    device->viewport.MinZ = 0.0f;
+    device->viewport.MaxZ = 1.0f;
 
     device->refCount = 1;
     *ppReturnedDeviceInterface = device;
@@ -142,17 +145,22 @@ static uint32_t CreateDevice(uint32_t Adapter, uint32_t DeviceType, void*, uint3
     return 0;
 }
 
-static uint32_t ReleaseDevice(GuestDevice* device)
+static uint32_t AddRefDevice(GuestDevice* device)
 {
-    if (device->refCount <= 1)
-    {
-        g_memory.FreePhysical(device);
-        return 0;
-    }
-    return --device->refCount;
+    return ++device->refCount;
 }
 
-template<GuestRenderState TType>
+static uint32_t ReleaseDevice(GuestDevice* device)
+{
+    uint32_t refCount = --device->refCount;
+
+    if (device->refCount == 0)
+        g_memory.FreePhysical(device);
+
+    return refCount;
+}
+
+template<D3DXBRENDERSTATETYPE TType>
 static void SetRenderState(GuestDevice* device, uint32_t value)
 {
     g_renderQueue.enqueue(RenderCommands::SetRenderState
@@ -175,14 +183,14 @@ static void SetTexture(GuestDevice* device, uint32_t index, GuestTexture* textur
     });
 }
 
-static void SetScissorRect(GuestDevice* device, GuestRect* rect)
+static void SetScissorRect(GuestDevice* device, D3DXBRECT* rect)
 {
     g_renderQueue.enqueue(RenderCommands::SetScissorRect
     {
-        .left = rect->left,
-        .top = rect->top,
-        .right = rect->right,
-        .bottom = rect->bottom
+        .left = rect->Left,
+        .top = rect->Top,
+        .right = rect->Right,
+        .bottom = rect->Bottom
     });
 }
 
@@ -423,12 +431,12 @@ static void SetDefaultViewport(GuestDevice* device, const GuestSurface* surface)
             .maxDepth = 1.0f
         });
 
-        device->viewport.x = 0.0f;
-        device->viewport.y = 0.0f;
-        device->viewport.width = float(surface->width);
-        device->viewport.height = float(surface->height);
-        device->viewport.minZ = 0.0f;
-        device->viewport.maxZ = 1.0f;
+        device->viewport.X = 0;
+        device->viewport.Y = 0;
+        device->viewport.Width = surface->width;
+        device->viewport.Height = surface->height;
+        device->viewport.MinZ = 0.0f;
+        device->viewport.MaxZ = 1.0f;
     }
 }
 
@@ -485,24 +493,24 @@ static void Clear(GuestDevice* device, uint32_t flags, uint32_t, const be<float>
     });
 }
 
-static void SetViewport(GuestDevice* device, const GuestViewport* viewport)
+static void SetViewport(GuestDevice* device, const D3DXBVIEWPORT* viewport)
 {
     g_renderQueue.enqueue(RenderCommands::SetViewport
     {
-         .x = float(viewport->x),
-         .y = float(viewport->y),
-         .width = float(viewport->width),
-         .height = float(viewport->height),
-         .minDepth = viewport->minZ,
-         .maxDepth = viewport->maxZ
+         .x = float(viewport->X),
+         .y = float(viewport->Y),
+         .width = float(viewport->Width),
+         .height = float(viewport->Height),
+         .minDepth = viewport->MinZ,
+         .maxDepth = viewport->MaxZ
      });
 
-    device->viewport.x = float(viewport->x);
-    device->viewport.y = float(viewport->y);
-    device->viewport.width = float(viewport->width);
-    device->viewport.height = float(viewport->height);
-    device->viewport.minZ = viewport->minZ;
-    device->viewport.maxZ = viewport->maxZ;
+    device->viewport.X = viewport->X;
+    device->viewport.Y = viewport->Y;
+    device->viewport.Width = viewport->Width;
+    device->viewport.Height = viewport->Height;
+    device->viewport.MinZ = viewport->MinZ;
+    device->viewport.MaxZ = viewport->MaxZ;
 }
 
 static int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, uint32_t startRegister, be<uint32_t>* cachedConstantData, be<uint32_t>* writeCombinedConstantData, uint32_t vectorCount)
@@ -543,39 +551,41 @@ static void Swap(GuestDevice* pDevice, GuestTexture* pFrontBuffer, const void* p
 }
 
 GUEST_FUNCTION_HOOK(sub_8253EC98, CreateDevice);
+
+GUEST_FUNCTION_HOOK(sub_8253E948, AddRefDevice);
 GUEST_FUNCTION_HOOK(sub_8253EAE0, ReleaseDevice);
 
-GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DRS_ZENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DRS_ZWRITEENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541460, SetRenderState<D3DRS_ALPHATESTENABLE>);
-GUEST_FUNCTION_HOOK(sub_825415C0, SetRenderState<D3DRS_SRCBLEND>);
-GUEST_FUNCTION_HOOK(sub_82541650, SetRenderState<D3DRS_DESTBLEND>);
-GUEST_FUNCTION_HOOK(sub_82541400, SetRenderState<D3DRS_CULLMODE>);
-GUEST_FUNCTION_HOOK(sub_82541AF0, SetRenderState<D3DRS_ZFUNC>);
-GUEST_FUNCTION_HOOK(sub_825418C8, SetRenderState<D3DRS_ALPHAREF>);
-GUEST_FUNCTION_HOOK(sub_825414A0, SetRenderState<D3DRS_ALPHABLENDENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541530, SetRenderState<D3DRS_BLENDOP>);
-GUEST_FUNCTION_HOOK(sub_82543ED0, SetRenderState<D3DRS_SCISSORTESTENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541E90, SetRenderState<D3DRS_SLOPESCALEDEPTHBIAS>);
-GUEST_FUNCTION_HOOK(sub_82541F58, SetRenderState<D3DRS_DEPTHBIAS>);
-GUEST_FUNCTION_HOOK(sub_82541750, SetRenderState<D3DRS_SRCBLENDALPHA>);
-GUEST_FUNCTION_HOOK(sub_825417C0, SetRenderState<D3DRS_DESTBLENDALPHA>);
-GUEST_FUNCTION_HOOK(sub_825416E0, SetRenderState<D3DRS_BLENDOPALPHA>);
-GUEST_FUNCTION_HOOK(sub_82542050, SetRenderState<D3DRS_COLORWRITEENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541B30, SetRenderState<D3DRS_STENCILENABLE>);
-GUEST_FUNCTION_HOOK(sub_82541B78, SetRenderState<D3DRS_TWOSIDEDSTENCILMODE>);
-GUEST_FUNCTION_HOOK(sub_82541BE8, SetRenderState<D3DRS_STENCILFAIL>);
-GUEST_FUNCTION_HOOK(sub_82541C28, SetRenderState<D3DRS_STENCILZFAIL>);
-GUEST_FUNCTION_HOOK(sub_82541C68, SetRenderState<D3DRS_STENCILPASS>);
-GUEST_FUNCTION_HOOK(sub_82541BB8, SetRenderState<D3DRS_STENCILFUNC>);
-GUEST_FUNCTION_HOOK(sub_82541D78, SetRenderState<D3DRS_STENCILREF>);
-GUEST_FUNCTION_HOOK(sub_82541D98, SetRenderState<D3DRS_STENCILMASK>);
-GUEST_FUNCTION_HOOK(sub_82541DB8, SetRenderState<D3DRS_STENCILWRITEMASK>);
-GUEST_FUNCTION_HOOK(sub_82541CC8, SetRenderState<D3DRS_CCW_STENCILFAIL>);
-GUEST_FUNCTION_HOOK(sub_82541D08, SetRenderState<D3DRS_CCW_STENCILZFAIL>);
-GUEST_FUNCTION_HOOK(sub_82541D48, SetRenderState<D3DRS_CCW_STENCILPASS>);
-GUEST_FUNCTION_HOOK(sub_82541C98, SetRenderState<D3DRS_CCW_STENCILFUNC>);
-GUEST_FUNCTION_HOOK(sub_82541E38, SetRenderState<D3DRS_CLIPPLANEENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541A78, SetRenderState<D3DXBRS_ZENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541AC0, SetRenderState<D3DXBRS_ZWRITEENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541460, SetRenderState<D3DXBRS_ALPHATESTENABLE>);
+GUEST_FUNCTION_HOOK(sub_825415C0, SetRenderState<D3DXBRS_SRCBLEND>);
+GUEST_FUNCTION_HOOK(sub_82541650, SetRenderState<D3DXBRS_DESTBLEND>);
+GUEST_FUNCTION_HOOK(sub_82541400, SetRenderState<D3DXBRS_CULLMODE>);
+GUEST_FUNCTION_HOOK(sub_82541AF0, SetRenderState<D3DXBRS_ZFUNC>);
+GUEST_FUNCTION_HOOK(sub_825418C8, SetRenderState<D3DXBRS_ALPHAREF>);
+GUEST_FUNCTION_HOOK(sub_825414A0, SetRenderState<D3DXBRS_ALPHABLENDENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541530, SetRenderState<D3DXBRS_BLENDOP>);
+GUEST_FUNCTION_HOOK(sub_82543ED0, SetRenderState<D3DXBRS_SCISSORTESTENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541E90, SetRenderState<D3DXBRS_SLOPESCALEDEPTHBIAS>);
+GUEST_FUNCTION_HOOK(sub_82541F58, SetRenderState<D3DXBRS_DEPTHBIAS>);
+GUEST_FUNCTION_HOOK(sub_82541750, SetRenderState<D3DXBRS_SRCBLENDALPHA>);
+GUEST_FUNCTION_HOOK(sub_825417C0, SetRenderState<D3DXBRS_DESTBLENDALPHA>);
+GUEST_FUNCTION_HOOK(sub_825416E0, SetRenderState<D3DXBRS_BLENDOPALPHA>);
+GUEST_FUNCTION_HOOK(sub_82542050, SetRenderState<D3DXBRS_COLORWRITEENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541B30, SetRenderState<D3DXBRS_STENCILENABLE>);
+GUEST_FUNCTION_HOOK(sub_82541B78, SetRenderState<D3DXBRS_TWOSIDEDSTENCILMODE>);
+GUEST_FUNCTION_HOOK(sub_82541BE8, SetRenderState<D3DXBRS_STENCILFAIL>);
+GUEST_FUNCTION_HOOK(sub_82541C28, SetRenderState<D3DXBRS_STENCILZFAIL>);
+GUEST_FUNCTION_HOOK(sub_82541C68, SetRenderState<D3DXBRS_STENCILPASS>);
+GUEST_FUNCTION_HOOK(sub_82541BB8, SetRenderState<D3DXBRS_STENCILFUNC>);
+GUEST_FUNCTION_HOOK(sub_82541D78, SetRenderState<D3DXBRS_STENCILREF>);
+GUEST_FUNCTION_HOOK(sub_82541D98, SetRenderState<D3DXBRS_STENCILMASK>);
+GUEST_FUNCTION_HOOK(sub_82541DB8, SetRenderState<D3DXBRS_STENCILWRITEMASK>);
+GUEST_FUNCTION_HOOK(sub_82541CC8, SetRenderState<D3DXBRS_CCW_STENCILFAIL>);
+GUEST_FUNCTION_HOOK(sub_82541D08, SetRenderState<D3DXBRS_CCW_STENCILZFAIL>);
+GUEST_FUNCTION_HOOK(sub_82541D48, SetRenderState<D3DXBRS_CCW_STENCILPASS>);
+GUEST_FUNCTION_HOOK(sub_82541C98, SetRenderState<D3DXBRS_CCW_STENCILFUNC>);
+GUEST_FUNCTION_HOOK(sub_82541E38, SetRenderState<D3DXBRS_CLIPPLANEENABLE>);
 
 GUEST_FUNCTION_HOOK(sub_8253AC40, SetTexture);
 GUEST_FUNCTION_HOOK(sub_82543628, SetScissorRect);

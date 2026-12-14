@@ -123,7 +123,7 @@ void PropagateDeferredClear(GuestSurface* renderTarget, GuestSurface* depthStenc
             continue;
 
         const bool boundIsDepth = RenderFormatIsDepth(boundSurface->format);
-        const uint32_t flags = args.flags & (boundIsDepth ? (D3DCLEAR_ZBUFFER | D3DCLEAR_STENCIL) : D3DCLEAR_TARGET);
+        const uint32_t flags = args.flags & (boundIsDepth ? (D3DXBCLEAR_ZBUFFER | D3DXBCLEAR_STENCIL) : D3DXBCLEAR_TARGET);
         if (flags == 0)
             continue;
 
