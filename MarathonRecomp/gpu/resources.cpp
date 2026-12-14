@@ -299,7 +299,7 @@ static void GetSurfaceDesc(GuestSurface* surface, D3DXBSURFACE_DESC* desc)
     }
 
     desc->Format = surface->guestFormat;
-    desc->Type = 4; // D3DRTYPE_SURFACE
+    desc->Type = surface->type;
     desc->Usage = 0;
     desc->Pool = 0;
     desc->MultiSampleType = surface->multiSampleType;
