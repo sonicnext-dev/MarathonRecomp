@@ -2,12 +2,15 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Engine/DocMode.h>
+#include <Sonicteam/SoX/Engine/GTask.h>
 #include <Sonicteam/SoX/Engine/Task.h>
 #include <Sonicteam/SoX/Engine/RenderScheduler.h>
-#include <Sonicteam/RootGTask.h>
+#include <Sonicteam/SoX/Engine/View.h>
 
 namespace Sonicteam::SoX::Engine
 {
+    class Application;
+
     class Doc
     {
     public:
@@ -18,24 +21,28 @@ namespace Sonicteam::SoX::Engine
             MARATHON_INSERT_PADDING(0x04);
         };
 
+        class RootTask : public Task {};
+        class RootGTask : public GTask {};
+
         xpointer<Vftable> m_pVftable;
-        MARATHON_INSERT_PADDING(0x04);
+        uint8_t m_Flags;
         xpointer<DocMode> m_pDocMode;
-        xpointer<Task> m_pRootTask;
+        xpointer<RootTask> m_pRootTask;
         xpointer<RootGTask> m_pRootGTask;
-        MARATHON_INSERT_PADDING(0x08);
+        xpointer<Application> m_pApplication;
+        xpointer<View> m_pView;
         xpointer<Task> m_pDocModeExecutor;
         xpointer<RenderScheduler> m_pRenderScheduler;
-        XRTL_CRITICAL_SECTION m_CriticalSection1;
-        XRTL_CRITICAL_SECTION m_CriticalSection2;
+        XRTL_CRITICAL_SECTION m_CriticalSectionA;
+        XRTL_CRITICAL_SECTION m_CriticalSectionB;
 
         template <typename T = DocMode>
-        T* GetDocMode(const char* name = nullptr)
+        T* GetDocMode(const char* in_pName = nullptr)
         {
             if (!m_pDocMode)
                 return nullptr;
 
-            if (name && strcmp(m_pDocMode->GetName(), name) != 0)
+            if (in_pName && strcmp(m_pDocMode->GetName(), in_pName) != 0)
                 return nullptr;
 
             return static_cast<T*>(m_pDocMode.get());
@@ -43,12 +50,15 @@ namespace Sonicteam::SoX::Engine
     };
 
     MARATHON_ASSERT_OFFSETOF(Doc, m_pVftable, 0x00);
+    MARATHON_ASSERT_OFFSETOF(Doc, m_Flags, 0x04);
     MARATHON_ASSERT_OFFSETOF(Doc, m_pDocMode, 0x08);
     MARATHON_ASSERT_OFFSETOF(Doc, m_pRootTask, 0x0C);
     MARATHON_ASSERT_OFFSETOF(Doc, m_pRootGTask, 0x10);
+    MARATHON_ASSERT_OFFSETOF(Doc, m_pApplication, 0x14);
+    MARATHON_ASSERT_OFFSETOF(Doc, m_pView, 0x18);
     MARATHON_ASSERT_OFFSETOF(Doc, m_pDocModeExecutor, 0x1C);
     MARATHON_ASSERT_OFFSETOF(Doc, m_pRenderScheduler, 0x20);
-    MARATHON_ASSERT_OFFSETOF(Doc, m_CriticalSection1, 0x24);
-    MARATHON_ASSERT_OFFSETOF(Doc, m_CriticalSection2, 0x40);
+    MARATHON_ASSERT_OFFSETOF(Doc, m_CriticalSectionA, 0x24);
+    MARATHON_ASSERT_OFFSETOF(Doc, m_CriticalSectionB, 0x40);
     MARATHON_ASSERT_SIZEOF(Doc, 0x5C);
 }

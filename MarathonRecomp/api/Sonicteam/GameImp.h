@@ -197,7 +197,7 @@ namespace Sonicteam
         /// @param in_pName       The name of the camera to find.
         /// @param in_screenIndex The index of the screen the camera belongs to.
         /// 
-        /// @return A pointer to the camera instance, if found. Otherwise, `nullptr`.
+        /// @returns A pointer to the camera instance, if found. Otherwise, `nullptr`.
         /// 
         SoX::Scenery::CameraImp* FindCamera(const char* in_pName, const uint32_t in_screenIndex = 0)
         {
