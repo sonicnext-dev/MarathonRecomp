@@ -16,6 +16,7 @@
 #include <Sonicteam/SoX/Thread.h>
 #include <Sonicteam/DocMarathon.h>
 #include <Sonicteam/DocState.h>
+#include <Sonicteam/DownloadContext.h>
 #include <Sonicteam/MyGraphicsDevice.h>
 #include <Sonicteam/PostprocessController.h>
 #include <Sonicteam/RaderMapManager.h>
@@ -90,7 +91,10 @@ namespace Sonicteam
         xpointer<SoX::Thread> m_pMainThread;
         MARATHON_INSERT_PADDING(0x15C0);
         xpointer<RaderMapManager> m_pRaderMapManager;
-        MARATHON_INSERT_PADDING(0x542D0);
+        MARATHON_INSERT_PADDING(0x54280);
+        DownloadContext m_DownloadContext;
+        MARATHON_INSERT_PADDING(0x04);
+        be<uint32_t> m_P1PadID;
         SoX::Array<be<uint32_t>, 4> m_PadIDs;
         MARATHON_INSERT_PADDING(0x2C);
     };
@@ -132,6 +136,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_IsLoading, 0x390);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pMainThread, 0x394);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_pRaderMapManager, 0x1958);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_DownloadContext, 0x55BDC);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_P1PadID, 0x55C28);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PadIDs, 0x55C2C);
     MARATHON_ASSERT_SIZEOF(DocMarathonImp, 0x55C68);
 }
