@@ -541,6 +541,31 @@ static int BeginShaderConstantF4(GuestDevice* device, uint32_t isPixelShader, ui
     return 0;
 }
 
+static void SetPredication(GuestDevice* pDevice, uint32_t PredicationMask)
+{
+    // Unimplemented
+}
+
+static void BeginTiling(GuestDevice* pDevice, uint32_t Flags, uint32_t Count, const D3DXBRECT* pTileRects, const void* pClearColor, float ClearZ, uint32_t ClearStencil)
+{
+    // Unimplemented
+}
+
+static void EndTiling(GuestDevice* pDevice, uint32_t ResolveFlags, const D3DXBRECT* pTileRects, const void* pResolveRects, void* pDestTexture, const void* pClearColor, float ClearZ, uint32_t ClearStencil, const void* pParameters)
+{
+    // Unimplemented
+}
+
+static void BeginZPass(GuestDevice* pDevice, uint32_t Flags)
+{
+    // Unimplemented
+}
+
+static void EndZPass(GuestDevice* pDevice)
+{
+    // Unimplemented
+}
+
 static void SetShaderGPRAllocation(GuestDevice* pDevice, uint32_t Flags, uint32_t VertexShaderCount, uint32_t PixelShaderCount)
 {
     // Unimplemented
@@ -596,6 +621,12 @@ GUEST_FUNCTION_HOOK(sub_82546BD8, SetPixelShader);
 
 GUEST_FUNCTION_HOOK(sub_82543918, SetStreamSource);
 GUEST_FUNCTION_HOOK(sub_82543AC8, SetIndices);
+
+GUEST_FUNCTION_HOOK(sub_82558E00, SetPredication);
+GUEST_FUNCTION_HOOK(sub_82558F88, BeginTiling);
+GUEST_FUNCTION_HOOK(sub_82559480, EndTiling);
+GUEST_FUNCTION_HOOK(sub_82559928, BeginZPass);
+GUEST_FUNCTION_HOOK(sub_82559C18, EndZPass);
 
 GUEST_FUNCTION_HOOK(sub_82636BF8, BeginConditionalSurvey);
 GUEST_FUNCTION_HOOK(sub_82636C08, EndConditionalSurvey);
