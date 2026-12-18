@@ -3,7 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Message.h>
 
-namespace Sonicteam::Message::DevTitleMode
+namespace Sonicteam::Message
 {
     struct MsgSelectCursor : SoX::Message<0x10002>
     {
@@ -14,4 +14,5 @@ namespace Sonicteam::Message::DevTitleMode
     };
 
     MARATHON_ASSERT_OFFSETOF(MsgSelectCursor, IsSelected, 0x08);
+    MARATHON_ASSERT_SIZEOF(MsgSelectCursor, 0x0C);
 }
