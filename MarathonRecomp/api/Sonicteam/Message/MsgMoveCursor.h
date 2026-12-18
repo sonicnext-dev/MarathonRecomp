@@ -3,7 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Message.h>
 
-namespace Sonicteam::Message::DevTitleMode
+namespace Sonicteam::Message
 {
     struct MsgMoveCursor : SoX::Message<0x10001>
     {
@@ -20,4 +20,5 @@ namespace Sonicteam::Message::DevTitleMode
     };
 
     MARATHON_ASSERT_OFFSETOF(MsgMoveCursor, Direction, 0x04);
+    MARATHON_ASSERT_SIZEOF(MsgMoveCursor, 0x08);
 }
