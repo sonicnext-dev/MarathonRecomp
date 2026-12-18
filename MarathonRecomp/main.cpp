@@ -200,7 +200,7 @@ int main(int argc, char *argv[])
         useDefaultWorkingDirectory = useDefaultWorkingDirectory || (strcmp(argv[i], "--use-cwd") == 0);
         forceInstallationCheck = forceInstallationCheck || (strcmp(argv[i], "--install-check") == 0);
         graphicsApiRetry = graphicsApiRetry || (strcmp(argv[i], "--graphics-api-retry") == 0);
-        App::s_isSkipLogos = App::s_isSkipLogos || (strcmp(argv[i], "--skip-logos") == 0);
+        AppMarathonRecomp::ms_BootDirectlyToTitle = AppMarathonRecomp::ms_BootDirectlyToTitle || (strcmp(argv[i], "--skip-logos") == 0);
 
         if (strcmp(argv[i], "--sdl-video-driver") == 0)
         {
@@ -227,7 +227,7 @@ int main(int argc, char *argv[])
     {
         // Create the console to show progress to the user, otherwise it will seem as if the game didn't boot at all.
         os::process::ShowConsole();
-        App::CheckIntegrity(IntegrityCheckType::UserRequest);
+        AppMarathonRecomp::CheckIntegrity(IntegrityCheckType::UserRequest);
     }
 
 #if defined(_WIN32) && defined(MARATHON_RECOMP_D3D12)

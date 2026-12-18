@@ -64,7 +64,7 @@ static bool ProcessYesNoMessage()
     if (!g_yesNoMessage.IsOpen)
         return false;
 
-    if ((App::s_time - g_yesNoMessage.DelayTime) < g_yesNoMessage.DelayDuration)
+    if ((AppMarathonRecomp::ms_Time - g_yesNoMessage.DelayTime) < g_yesNoMessage.DelayDuration)
         return true;
 
     static std::array<std::string, 2> options = { Localise("Common_Yes"), Localise("Common_No") };
@@ -93,7 +93,7 @@ static void OpenYesNoMessage(const char* in_pLocaleKey, double in_delayDuration,
     g_yesNoMessage =
     {
         .pLocaleKey = in_pLocaleKey,
-        .DelayTime = App::s_time,
+        .DelayTime = AppMarathonRecomp::ms_Time,
         .DelayDuration = in_delayDuration,
         .DefaultIndex = in_defaultIndex,
 
@@ -118,7 +118,7 @@ static void ProcessUpdateMessage(Sonicteam::TitleTask* in_pTitleTask, double in_
         {
             isUpdateMessageOpen = false;
             UpdateChecker::visitWebsite();
-            App::Exit();
+            AppMarathonRecomp::Exit();
         },
 
         [&]()
@@ -157,19 +157,20 @@ bool TitleTask_RedirectStateTransitionToOutroAnim(PPCRegister& r31)
     return true;
 }
 
-static void CheckDevTitleCombo() {
-    if (g_devTitleState == DevTitleState::Idle)
-    {
-        if (auto& spInputManager = App::s_pApp->m_pDoc->m_InputManagers[0])
-        {
-            auto& rPadState = spInputManager->PadState;
+static void CheckDevTitleCombo()
+{
+    if (g_devTitleState != DevTitleState::Idle)
+        return;
 
-            if (g_secretFlags == SECRET_ALL &&
-                rPadState.IsDown(Sonicteam::SoX::Input::PadButton_South) &&
-                rPadState.IsDown(Sonicteam::SoX::Input::PadButton_Start))
-            {
-                g_devTitleState = DevTitleState::Open;
-            }
+    if (auto& spInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers[0])
+    {
+        auto& rPadState = spInputManager->PadState;
+
+        if (g_secretFlags == SECRET_ALL &&
+            rPadState.IsDown(Sonicteam::SoX::Input::PadButton_South) &&
+            rPadState.IsDown(Sonicteam::SoX::Input::PadButton_Start))
+        {
+            g_devTitleState = DevTitleState::Open;
         }
     }
 }
@@ -179,6 +180,7 @@ PPC_FUNC_IMPL(__imp__sub_825126A0);
 PPC_FUNC(sub_825126A0)
 {
     const auto pTitleTask = reinterpret_cast<Sonicteam::TitleTask*>(base + ctx.r3.u32);
+    const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pTitleTask->m_pDoc.get());
     const auto deltaTime = ctx.f1.f64;
 
     const auto isUpdateAvailable = UpdateChecker::check() == UpdateChecker::Result::UpdateAvailable;
@@ -202,7 +204,7 @@ PPC_FUNC(sub_825126A0)
                 break;
             }
 
-            if (auto& spInputManager = App::s_pApp->m_pDoc->m_InputManagers[0])
+            if (auto& spInputManager = pDoc->m_InputManagers[0])
             {
                 auto& rPadState = spInputManager->PadState;
 
@@ -308,7 +310,7 @@ PPC_FUNC(sub_825126A0)
     }
     else
     {
-        if (auto& spInputManager = App::s_pApp->m_pDoc->m_InputManagers[0])
+        if (auto& spInputManager = pDoc->m_InputManagers[0])
         {
             auto& rPadState = spInputManager->PadState;
 
@@ -320,7 +322,7 @@ PPC_FUNC(sub_825126A0)
                     Game_PlaySound("deside");
                     GuestToHostFunction<int>(sub_825119D8, pTitleTask, 9, 0);
                     
-                    OpenYesNoMessage("Title_Message_Quit", TITLE_OUTRO_FRAMES, 1, []() { App::Exit(); }, [&]()
+                    OpenYesNoMessage("Title_Message_Quit", TITLE_OUTRO_FRAMES, 1, []() { AppMarathonRecomp::Exit(); }, [&]()
                     {
                         // Play Title_Open.
                         pTitleTask->m_MovieWaitTime = Sonicteam::TitleTask::ms_DefaultMovieWaitTime;

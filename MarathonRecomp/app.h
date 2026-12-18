@@ -1,36 +1,30 @@
 #pragma once
 
 #include <api/Marathon.h>
-#include <user/config.h>
 
-enum class IntegrityCheckType {
+enum class IntegrityCheckType
+{
     UserRequest,
     GameDataError,
-    DlcDataError
+    DLCDataError
 };
 
-class App
+class AppMarathonRecomp : public Sonicteam::AppMarathon
 {
 public:
-    static inline bool s_isInit;
-    static inline bool s_isSkipLogos;
-    static inline bool s_isLoading;
-    static inline bool s_isSaving;
-    static inline bool s_isSaveDataCorrupt;
-    static inline bool s_isPaused;
-    static inline bool s_isDrawUI = true;
+    static inline double ms_DeltaTime{};
+    static inline double ms_Time{};
 
-    static inline Sonicteam::AppMarathon* s_pApp;
+    static inline bool ms_BootDirectlyToTitle{};
+    static inline bool ms_IsLoading{};
+    static inline bool ms_IsSaving{};
+    static inline bool ms_RenderUI{ true };
 
-    static inline EPlayerCharacter s_playerCharacter;
-    static inline ELanguage s_language;
+    static AppMarathonRecomp* GetInstance();
 
-    static inline double s_deltaTime;
-    static inline double s_time = 0.0; // How much time elapsed since the game started.
-
-    static void Update(double in_deltaTime);
-    static void Restart(std::vector<std::string> restartArgs = {});
+    static void CheckIntegrity(IntegrityCheckType in_type);
+    static void Restart(std::vector<std::string> in_args = {});
     static void Exit();
-    static void CheckIntegrity(IntegrityCheckType type);
-};
 
+    void Update();
+};

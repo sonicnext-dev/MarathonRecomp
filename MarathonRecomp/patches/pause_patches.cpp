@@ -3,6 +3,7 @@
 #include <patches/aspect_ratio_patches.h>
 #include <patches/csd_modifier.h>
 #include <ui/options_menu.h>
+#include <user/config.h>
 #include <app.h>
 
 // Sonicteam::PauseAdapter::ProcMsgGetItemID

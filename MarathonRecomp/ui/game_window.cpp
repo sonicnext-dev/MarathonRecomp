@@ -69,10 +69,10 @@ bool Window_OnSDLEvent(void*, SDL_Event* event)
     {
         case SDL_EVENT_QUIT:
         {
-            if (App::s_isSaving)
+            if (AppMarathonRecomp::ms_IsSaving)
                 break;
 
-            App::Exit();
+            AppMarathonRecomp::Exit();
 
             break;
         }
@@ -151,7 +151,7 @@ bool Window_OnSDLEvent(void*, SDL_Event* event)
         }
 
         case SDL_EVENT_MOUSE_MOTION:
-            g_lastCursorMotionTime = App::s_time;
+            g_lastCursorMotionTime = AppMarathonRecomp::ms_Time;
             SDL_ShowCursor();
             break;
 
@@ -285,10 +285,10 @@ void GameWindow::Update()
 {
     // Disable resizing on loading screens, as buffer
     // resize is inoperable on the loading thread.
-    SDL_SetWindowResizable(s_pWindow, !App::s_isLoading);
+    SDL_SetWindowResizable(s_pWindow, !AppMarathonRecomp::ms_IsLoading);
 
     // Execute window commands after loading is complete.
-    if (!App::s_isLoading && !g_commandQueue.Empty())
+    if (!AppMarathonRecomp::ms_IsLoading && !g_commandQueue.Empty())
     {
         g_commandQueue.Front()();
         g_commandQueue.Pop();
@@ -300,7 +300,7 @@ void GameWindow::Update()
     }
     else
     {
-        if (App::s_time - g_lastCursorMotionTime >= 2.0)
+        if (AppMarathonRecomp::ms_Time - g_lastCursorMotionTime >= 2.0)
             SDL_HideCursor();
     }
 

@@ -102,6 +102,26 @@ invalid_instructions = [
 ]
 
 [[midasm_hook]]
+name = "App_Alloc"
+address = 0x8238C208
+registers = ["r3"]
+
+[[midasm_hook]]
+name = "App_Run_RedirectToAppMarathonRecomp"
+address = 0x8238C210
+registers = ["r3"]
+
+[[midasm_hook]]
+name = "App_Run_PreUpdate"
+address = 0x825B18C0
+registers = ["r31"]
+
+[[midasm_hook]]
+name = "App_Run_PostUpdate"
+address = 0x825B19D8
+registers = ["r31"]
+
+[[midasm_hook]]
 name = "TitleTask_SetDefaultOption"
 address = 0x82512B10
 registers = ["r3", "r4"]

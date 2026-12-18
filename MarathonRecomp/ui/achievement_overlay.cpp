@@ -29,7 +29,7 @@ static bool CanDequeueAchievement()
     if (AchievementOverlay::s_queue.empty())
         return false;
 
-    const auto pApp = App::s_pApp;
+    const auto pApp = AppMarathonRecomp::GetInstance();
 
     if (!pApp)
         return false;
@@ -66,7 +66,7 @@ void AchievementOverlay::Draw()
         Game_PlaySound("deside");
     }
     
-    if (!s_isVisible || !App::s_isDrawUI)
+    if (!s_isVisible || !AppMarathonRecomp::ms_RenderUI)
         return;
     
     if (ImGui::GetTime() - g_appearTime >= OVERLAY_DURATION)

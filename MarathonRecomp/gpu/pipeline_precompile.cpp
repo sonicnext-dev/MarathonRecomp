@@ -166,7 +166,7 @@ static void PipelineCompilerThread()
 
         HostThreadPriority newThreadPriority = threadPriority;
 
-        if (App::s_isLoading)
+        if (AppMarathonRecomp::ms_IsLoading)
             newThreadPriority = HostThreadPriority::High;
         else
             newThreadPriority = HostThreadPriority::Low;
@@ -221,7 +221,7 @@ static void EnqueueGraphicsPipelineCompilation(
 
     if (shouldCompile)
     {
-        if (!App::s_isLoading && isPrecompiledPipeline)
+        if (!AppMarathonRecomp::ms_IsLoading && isPrecompiledPipeline)
         {
             // We can just compile here during the logos.
             CompilePipeline(hash, pipelineState

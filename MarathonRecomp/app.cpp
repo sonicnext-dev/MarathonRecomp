@@ -5,6 +5,7 @@
 #include <hid/hid.h>
 #include <install/installer.h>
 #include <kernel/function.h>
+#include <kernel/memory.h>
 #include <os/process.h>
 #include <os/logger.h>
 #include <patches/audio_patches.h>
@@ -17,65 +18,63 @@
 #include <utils/message_box.h>
 #include <xxHashMap.h>
 
-static uint32_t g_mainThreadId = HostThread::GetCurrentID();
-extern std::array<XXH64_hash_t, 29> g_taskUpdatesOnPause;
+static AppMarathonRecomp* g_pApp{};
+static uint32_t g_MainThreadID = HostThread::GetCurrentID();
 
-void App::Update(double in_deltaTime)
+void AppMarathonRecomp::Restart(const std::vector<std::string> in_args)
 {
-    if (HostThread::GetCurrentID() == g_mainThreadId)
-    {
-        SDL_PumpEvents();
-        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
-
-        GameWindow::Update();
-    }
-
-    AudioPatches::Update(in_deltaTime);
-}
-
-void App::Restart(std::vector<std::string> restartArgs)
-{
-    LOGN("Restarting game.");
-    os::process::StartProcess(os::process::GetExecutablePath(), restartArgs, os::process::GetWorkingDirectory());
+    LOGN("Restarting...");
+    os::process::StartProcess(os::process::GetExecutablePath(), in_args, os::process::GetWorkingDirectory());
     Exit();
 }
 
-void App::Exit()
+void AppMarathonRecomp::Exit()
 {
-    LOGN("Exiting game.");
+    LOGN("Exiting...");
+
     Config::Save();
 
 #ifdef _WIN32
     timeEndPeriod(1);
 #endif
 
-    std::_Exit(0);
+    if (const auto pApp = GetInstance())
+    {
+        // Exit application loop gracefully.
+        pApp->m_Flags |= ApplicationFlags_Exit;
+    }
+    else
+    {
+        std::_Exit(0);
+    }
 }
 
-void App::CheckIntegrity(IntegrityCheckType type)
+void AppMarathonRecomp::CheckIntegrity(const IntegrityCheckType in_type)
 {
-    if (type != IntegrityCheckType::UserRequest)
+    if (in_type != IntegrityCheckType::UserRequest)
     {
-        std::string msg;
+        std::string msg{};
 
-        if (type == IntegrityCheckType::GameDataError)
+        if (in_type == IntegrityCheckType::GameDataError)
             msg = Localise("IntegrityCheck_GameError");
-        else if (type == IntegrityCheckType::DlcDataError)
-            msg = Localise("IntegrityCheck_DlcError");
+        else if (in_type == IntegrityCheckType::DLCDataError)
+            msg = Localise("IntegrityCheck_DLCError");
 
         SimpleMessageBox::Show(MessageType::Error, msg);
     }
 
-    Journal journal;
-    double lastProgressMiB = 0.0;
-    double lastTotalMib = 0.0;
+    Journal journal{};
+    double lastProgressMiB{};
+    double lastTotalMiB{};
 
     Installer::checkInstallIntegrity(GetGamePath(), journal, [&]()
     {
-        constexpr double MiBDivisor = 1024.0 * 1024.0;
-        constexpr double MiBProgressThreshold = 128.0;
-        double progressMiB = double(journal.progressCounter) / MiBDivisor;
-        double totalMiB = double(journal.progressTotal) / MiBDivisor;
+        constexpr auto MiBDivisor = 1024.0 * 1024.0;
+        constexpr auto MiBProgressThreshold = 128.0;
+
+        const auto progressMiB = double(journal.progressCounter) / MiBDivisor;
+        const auto totalMiB = double(journal.progressTotal) / MiBDivisor;
+
         if (journal.progressCounter > 0)
         {
             if ((progressMiB - lastProgressMiB) > MiBProgressThreshold)
@@ -86,10 +85,10 @@ void App::CheckIntegrity(IntegrityCheckType type)
         }
         else
         {
-            if ((totalMiB - lastTotalMib) > MiBProgressThreshold)
+            if ((totalMiB - lastTotalMiB) > MiBProgressThreshold)
             {
                 LOGFN("Scanning files: {:.2f} MiB", totalMiB);
-                lastTotalMib = totalMiB;
+                lastTotalMiB = totalMiB;
             }
         }
 
@@ -103,26 +102,33 @@ void App::CheckIntegrity(IntegrityCheckType type)
     }
     else
     {
-        char msg[512];
+        char msg[512]{};
         snprintf(msg, sizeof(msg), Localise("IntegrityCheck_Failed").c_str(), journal.lastErrorMessage.c_str());
+
         const std::vector options = { Localise("Common_Yes"), Localise("Common_No") };
 
-        int buttonId = 0;
+        int buttonId{};
         ChoiceMessageBox::Show(MessageType::Error, msg, options, &buttonId);
 
         if (buttonId == 0)
-            Restart({ type == IntegrityCheckType::DlcDataError ? "--install-dlc" : "--install" });
+            Restart({ in_type == IntegrityCheckType::DLCDataError ? "--install-dlc" : "--install" });
         else
             Exit();
     }
+}
+
+void App_Alloc(PPCRegister& r3)
+{
+    r3.u32 = g_memory.MapVirtual(Guest_New(sizeof(AppMarathonRecomp)));
 }
 
 // Sonicteam::AppMarathon::AppMarathon
 PPC_FUNC_IMPL(__imp__sub_8262A568);
 PPC_FUNC(sub_8262A568)
 {
-    App::s_isInit = true;
-    App::s_language = Config::Language;
+    const auto pApp = reinterpret_cast<AppMarathonRecomp*>(base + ctx.r3.u32);
+
+    memset(pApp, 0, sizeof(AppMarathonRecomp));
 
     Sonicteam::Globals::Init();
     Registry::Save();
@@ -131,154 +137,154 @@ PPC_FUNC(sub_8262A568)
     {
         be<uint32_t> Width;
         be<uint32_t> Height;
+        be<uint32_t> VertexShaderGPRCount;
+        be<uint32_t> PixelShaderGPRCount;
+        be<uint32_t> Field10;
     };
 
-    auto pRenderConfig = reinterpret_cast<RenderConfig*>(base + ctx.r4.u32);
+    const auto pRenderConfig = reinterpret_cast<RenderConfig*>(base + ctx.r4.u32);
     pRenderConfig->Width = Video::s_viewportWidth;
     pRenderConfig->Height = Video::s_viewportHeight;
 
-    auto pAudioEngine = Sonicteam::AudioEngineXenon::GetInstance();
+    LOGFN_UTILITY("Changed resolution: {}x{}", pRenderConfig->Width.get(), pRenderConfig->Height.get());
+
+    const auto pAudioEngine = Sonicteam::AudioEngineXenon::GetInstance();
     pAudioEngine->m_MusicVolume = Config::MusicVolume;
     pAudioEngine->m_EffectsVolume = Config::EffectsVolume;
-
-    LOGFN_UTILITY("Changed resolution: {}x{}", pRenderConfig->Width.get(), pRenderConfig->Height.get());
 
     Video::StartPipelinePrecompilation();
 
     __imp__sub_8262A568(ctx, base);
 
-    App::s_pApp = reinterpret_cast<Sonicteam::AppMarathon*>(base + ctx.r3.u32);
+    g_pApp = pApp;
+
+    pApp->m_IsReturningToTitle = pApp->ms_BootDirectlyToTitle || Config::BootDirectlyToTitle;
 
     ImFontAtlasSnapshot::Init();
     InitPatches();
 }
 
-// Sonicteam::DocMarathonState::Update
-PPC_FUNC_IMPL(__imp__sub_825EA610);
-PPC_FUNC(sub_825EA610)
+AppMarathonRecomp* AppMarathonRecomp::GetInstance()
 {
-    const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(base + ctx.r3.u32);
+    return g_pApp;
+}
+
+void AppMarathonRecomp::Update()
+{
+    const auto deltaTime = GetDeltaTime();
+
+    ms_DeltaTime = deltaTime;
+    ms_Time += deltaTime;
+
+    if (HostThread::GetCurrentID() == g_MainThreadID)
+    {
+        SDL_PumpEvents();
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+
+        GameWindow::Update();
+    }
+
+    AudioPatches::Update(deltaTime);
+}
+
+// Sonicteam::AppMarathon is stack allocated and run inline.
+// This redirects the primary Run function to use our heap
+// allocated instance instead, should we need to extend it.
+void App_Run_RedirectToAppMarathonRecomp(PPCRegister& r3)
+{
+    r3.u32 = g_memory.MapVirtual(g_pApp);
+}
+
+void App_Run_PreUpdate(PPCRegister& r31)
+{
+    const auto pApp = reinterpret_cast<AppMarathonRecomp*>(g_memory.Translate(r31.u32));
 
     Video::WaitOnSwapChain();
     Video::BeginCpuFrame();
 
-    // Correct small delta time errors.
-    if (Config::FPS >= FPS_MIN && Config::FPS < FPS_MAX)
+    pApp->Update();
+}
+
+void App_Run_PostUpdate(PPCRegister& r31)
+{
+    const auto pApp = reinterpret_cast<AppMarathonRecomp*>(g_memory.Translate(r31.u32));
+
+    if (const auto pDoc = pApp->m_pDoc)
     {
-        double targetDeltaTime = 1.0 / Config::FPS;
+        const auto isPaused = (pDoc->m_UpdateFlags.get() & Sonicteam::DocMarathonImp::UpdateFlags_Pause) != 0;
 
-        if (abs(ctx.f1.f64 - targetDeltaTime) < 0.00001)
-            ctx.f1.f64 = targetDeltaTime;
-    }
-
-    App::s_deltaTime = ctx.f1.f64;
-    App::s_time += App::s_deltaTime;
-    App::Update(App::s_deltaTime);
-
-    __imp__sub_825EA610(ctx, base);
-
-    App::s_isPaused = pDoc->m_PauseFlags.get();
-
-    if (App::s_isPaused)
-    {
-        // Update visual tasks for resizing buffers on pause.
-        pDoc->m_pRootTask->WalkTasks([](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
+        if (isPaused)
         {
-            if ((in_pTask->m_TaskFlags & Sonicteam::SoX::Engine::Task::TaskFlags_Update) != 0)
+            static std::array<XXH64_hash_t, 7> pauseTaskUpdates =
+            {
+                HashStr("Cameraman"),                  // Required for camera aspect ratio.
+                HashStr("FrameSynchronizerTask"),      // Required for frames.
+                HashStr("HintWindowTask"),             // Required for hint window animations for "Restore Pause Mission Text".
+                HashStr("HUDMessageWindow"),           // Required for message window animations for "Restore Pause Mission Text".
+                HashStr("ReflectionManager"),          // Required for reflection cameras.
+                HashStr("ResumeWorkerThreadTask"),     // Required for render tasks.
+                HashStr("UpdateResourceInFrustumTask") // Required for actors.
+            };
+            
+            // Update visual tasks for resizing buffers on pause.
+            pDoc->m_pRootTask->WalkTasks([](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
+            {
+                if ((in_pTask->m_TaskFlags & Sonicteam::SoX::Engine::Task::TaskFlags_Update) != 0)
+                    return true;
+            
+                const auto taskNameHash = HashStr(in_pTask->GetName());
+
+                if (std::find(pauseTaskUpdates.begin(), pauseTaskUpdates.end(), taskNameHash) != pauseTaskUpdates.end())
+                    in_pTask->Update();
+            
                 return true;
-
-            const auto taskNameHash = HashStr(in_pTask->GetName());
-
-            if (std::find(g_taskUpdatesOnPause.begin(), g_taskUpdatesOnPause.end(), taskNameHash) != g_taskUpdatesOnPause.end())
-                in_pTask->Update();
-
-            return true;
-        });
-    }
-
-    const auto pHidManager = HID::GetManager();
-
-    if (const auto pGameMode = pDoc->GetDocMode<Sonicteam::GameMode>("GameMode"))
-    {
-        switch (pGameMode->GetGame()->m_State)
-        {
-            case Sonicteam::GameImp::GameState_Stage:
-            case Sonicteam::GameImp::GameState_Quit:
-                pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(!App::s_isPaused);
-                break;
-
-            default:
-                pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(false);
-                break;
+            });
         }
-    }
-    else
-    {
-        pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(false);
+
+        const auto pHidManager = HID::GetManager();
+
+        if (const auto pGame = pApp->GetGame())
+        {
+            switch (pGame->m_State)
+            {
+                case Sonicteam::GameImp::GameState_Stage:
+                case Sonicteam::GameImp::GameState_Quit:
+                    pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(!isPaused);
+                    break;
+
+                default:
+                    pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(false);
+                    break;
+            }
+        }
+        else
+        {
+            pHidManager->BroadcastMessage<HID::MsgSetMouseCapture>(false);
+        }
     }
 
     Video::EndCpuFrame();
 }
 
-#if _DEBUG
-// SpkHeapAlloc
-PPC_FUNC_IMPL(__imp__sub_825E7918);
-PPC_FUNC(sub_825E7918)
+// Sonicteam::SoX::ApplicationXenon::WriteSaveFile
+PPC_FUNC_IMPL(__imp__sub_825B1198);
+PPC_FUNC(sub_825B1198)
 {
-    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
-    __imp__sub_825E7918(ctx, base);
-}
+    const auto pApp = reinterpret_cast<AppMarathonRecomp*>(base + ctx.r3.u32);
 
-// SpkHeapFree
-PPC_FUNC_IMPL(__imp__sub_825E7958);
-PPC_FUNC(sub_825E7958)
-{
-    os::logger::Log(fmt::format("Freed 0x{:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
-    __imp__sub_825E7958(ctx, base);
+    pApp->ms_IsSaving = true;
+    __imp__sub_825B1198(ctx, base);
+    pApp->ms_IsSaving = false;
 }
-#endif
 
 // DiscReadError
 PPC_FUNC(sub_82537750)
 {
-    App::CheckIntegrity(IntegrityCheckType::GameDataError);
+    AppMarathonRecomp::CheckIntegrity(IntegrityCheckType::GameDataError);
 }
 
-// StorageReadError
+// DLCReadError
 PPC_FUNC(sub_825B1588)
 {
-    App::CheckIntegrity(IntegrityCheckType::DlcDataError);
+    AppMarathonRecomp::CheckIntegrity(IntegrityCheckType::DLCDataError);
 }
-
-std::array<XXH64_hash_t, 29> g_taskUpdatesOnPause =
-{
-    HashStr("root"),
-    HashStr("TL_Debug"),
-    HashStr("TL_PrepareMain"),
-    HashStr("TL_Main"),
-    HashStr("TL_HeadUpDisplay"),
-    HashStr("TL_PrepareRender"),
-    HashStr("TL_NonStopTask"),
-    HashStr("ResumeWorkerThreadTask"),
-    HashStr("ThreadResumeTask"),
-    HashStr("Cameraman"),
-    HashStr("PrepareShadowTask"),
-    HashStr("GameRootTask"),
-    HashStr("Task"),
-    HashStr("TaskAdapter"),
-    HashStr("HUDMainDisplay"),
-    HashStr("PostprocessControllerTask"),
-    HashStr("PrepareRenderTask"),
-    HashStr("PrepareFrameSynchronizerTask"),
-    HashStr("FrameSynchronizerTask"),
-    HashStr("BoundingBoxSynchronizerTask"),
-    HashStr("FrustumCullingTask"),
-    HashStr("UpdateResourceInFrustumTask"),
-    HashStr("GameModeNonStop"),
-    HashStr("ObjectAqaMercurySmall"),
-    HashStr("ObjectAqaPond"),
-    HashStr("ReflectionManager"),
-    HashStr("ReflectionArea"),
-    HashStr("HintWindowTask"),
-    HashStr("HUDMessageWindow")
-};

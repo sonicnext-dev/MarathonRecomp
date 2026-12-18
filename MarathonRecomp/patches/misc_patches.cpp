@@ -245,15 +245,6 @@ bool Super3_DisableChangeRequestHint()
     return !Config::ControlTutorial;
 }
 
-PPC_FUNC_IMPL(__imp__sub_824A6EA8);
-PPC_FUNC(sub_824A6EA8)
-{
-    if ((App::s_isSkipLogos || Config::BootDirectlyToTitle) && ctx.r4.u32 == 1)
-        ctx.r4.u32 = 4;
-
-    __imp__sub_824A6EA8(ctx, base);
-}
-
 PPC_FUNC(sub_82188460)
 {
     ctx.r3.u64 = Config::Subtitles;

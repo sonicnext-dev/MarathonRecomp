@@ -780,7 +780,7 @@ std::unordered_map<std::string_view, std::unordered_map<ELanguage, std::string>>
         }
     },
     {
-        "IntegrityCheck_DlcError",
+        "IntegrityCheck_DLCError",
         {
             { ELanguage::English,  "An error occurred while reading DLC data. The installed data will now be validated." },
             { ELanguage::Japanese, "DLCデータの読み込み中にエラーが発生しました。インストール済みのデータを検証します。" },

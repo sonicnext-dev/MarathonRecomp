@@ -678,7 +678,9 @@ static bool DrawVertexModifierGroupNode(const std::string_view in_name, CsdVerte
 
 void CsdModifierManager::DrawDebug()
 {
-    if (!App::s_pApp)
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
+    if (!pApp)
         return;
 
     static bool isVisible{};
@@ -689,14 +691,14 @@ void CsdModifierManager::DrawDebug()
 
     if (isVisible)
     {
-        App::s_pApp->m_pDoc->SetPause(true);
+        pApp->m_pDoc->SetPause(true);
         wasVisible = true;
     }
     else
     {
         if (wasVisible)
         {
-            App::s_pApp->m_pDoc->SetPause(false);
+            pApp->m_pDoc->SetPause(false);
             wasVisible = false;
         }
 
@@ -763,7 +765,7 @@ void CsdModifierManager::DrawDebug()
         {
             if (stepTime >= stepDelay)
             {
-                App::s_pApp->m_pDoc->SetPause(false);
+                pApp->m_pDoc->SetPause(false);
                 stepCount--;
                 stepTime = 0;
             }

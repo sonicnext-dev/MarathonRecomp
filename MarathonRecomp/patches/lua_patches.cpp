@@ -18,9 +18,7 @@ PPC_FUNC(sub_825E0430)
 PPC_FUNC_IMPL(__imp__sub_8263AEE0);
 PPC_FUNC(sub_8263AEE0)
 {
-    auto pGame = App::s_pApp->GetGame();
-
-    if (pGame != nullptr)
+    if (const auto pGame = AppMarathonRecomp::GetInstance()->GetGame())
     {
         auto pMissionVm = pGame->m_pMissionCore->m_pVirtualMachine;
         auto pFuncName = reinterpret_cast<const char *>(base + ctx.r4.u32);

@@ -5,6 +5,7 @@
 #include <hid/hid.h>
 #include <patches/aspect_ratio_patches.h>
 #include <ui/black_bar.h>
+#include <user/config.h>
 #include <app.h>
 #include <decompressor.h>
 #include <version.h>
@@ -1255,7 +1256,7 @@ ImGuiTextInterpData GetHidInterpTextData()
         ? &g_buttonCropsPS3
         : &g_buttonCropsXenon;
 
-    if (!App::s_isInit)
+    if (!AppMarathonRecomp::GetInstance())
     {
         if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
         {

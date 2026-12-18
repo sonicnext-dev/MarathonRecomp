@@ -312,7 +312,7 @@ void AchievementMenu::Draw()
         return;
     }
 
-    if (!s_isVisible || !App::s_isDrawUI)
+    if (!s_isVisible || !AppMarathonRecomp::ms_RenderUI)
         return;
 
     auto* drawList = ImGui::GetBackgroundDrawList();
@@ -334,9 +334,11 @@ void AchievementMenu::Draw()
 
     s_commonMenu.Draw();
 
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
     if (s_pMainMenuTask && s_pMainMenuTask->m_State == Sonicteam::MainMenuTask::MainMenuState_GoldMedalResults)
     {
-        if (auto& spInputManager = App::s_pApp->m_pDoc->m_InputManagers[0])
+        if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
         {
             auto& rPadState = spInputManager->PadState;
 
@@ -447,7 +449,7 @@ void AchievementMenu::Draw()
                 auto upIsHeld = false;
                 auto downIsHeld = false;
 
-                for (auto& spInputManager : App::s_pApp->m_pDoc->m_InputManagers)
+                for (auto& spInputManager : pApp->m_pDoc->m_InputManagers)
                 {
                     auto& rPadState = spInputManager->PadState;
 

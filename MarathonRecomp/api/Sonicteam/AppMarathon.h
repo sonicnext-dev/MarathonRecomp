@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/SoX/ApplicationXenon.h>
 #include <Sonicteam/DocMarathonState.h>
+#include <Sonicteam/GameImp.h>
 #include <Sonicteam/GameMode.h>
 
 namespace Sonicteam
@@ -19,7 +20,7 @@ namespace Sonicteam
 
         GameImp* GetGame() const
         {
-            if (const auto pGameMode = m_pDoc->GetDocMode<Sonicteam::GameMode>("GameMode"))
+            if (const auto pGameMode = m_pDoc->GetDocMode<GameMode>("GameMode"))
                 return pGameMode->GetGame();
 
             return nullptr;

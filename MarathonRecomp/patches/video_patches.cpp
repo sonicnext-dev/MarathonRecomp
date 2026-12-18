@@ -237,7 +237,7 @@ void SetShadowResolutionMidAsmHook(PPCRegister& r11)
 
 void WorldIntersectionCSM_SetCameraAspectRatio(PPCRegister& r4)
 {
-    const auto pApp = App::s_pApp;
+    const auto pApp = AppMarathonRecomp::GetInstance();
 
     // Just in case.
     if (!pApp || !pApp->m_pDoc || !pApp->m_pDoc->m_spGameRuleContext)

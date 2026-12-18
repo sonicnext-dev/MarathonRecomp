@@ -2,6 +2,7 @@
 #include <patches/aspect_ratio_patches.h>
 #include <ui/black_bar.h>
 #include <ui/imgui_utils.h>
+#include <user/config.h>
 #include <app.h>
 
 static constexpr double ANIMATION_DURATION = 10.0;
@@ -11,7 +12,7 @@ void CommonMenu::Draw()
     auto* drawList = ImGui::GetBackgroundDrawList();
     auto& res = ImGui::GetIO().DisplaySize;
 
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_LOW_QUALITY_TEXT);
 
     ImVec2 min = { g_horzCentre, g_vertCentre };
@@ -215,7 +216,7 @@ void CommonMenu::Draw()
                     if (fabs(horz) > 0.25f)
                     {
                         m_isDescManualScrolling = true;
-                        m_descScrollOffset += horz * descScrollSpeed * App::s_deltaTime;
+                        m_descScrollOffset += horz * descScrollSpeed * AppMarathonRecomp::ms_DeltaTime;
                     }
                     else if (m_isDescManualScrolling && fabs(horz) <= 0.25f)
                     {
@@ -229,7 +230,7 @@ void CommonMenu::Draw()
                     {
                         if (!m_isDescScrolling)
                         {
-                            m_descScrollTimer += App::s_deltaTime;
+                            m_descScrollTimer += AppMarathonRecomp::ms_DeltaTime;
 
                             if (m_descScrollTimer >= descScrollDelay)
                                 m_isDescScrolling = true;
@@ -237,7 +238,7 @@ void CommonMenu::Draw()
 
                         if (m_isDescScrolling)
                         {
-                            m_descScrollOffset += descScrollSpeed * m_descScrollDirection * App::s_deltaTime;
+                            m_descScrollOffset += descScrollSpeed * m_descScrollDirection * AppMarathonRecomp::ms_DeltaTime;
 
                             if (m_descScrollOffset >= descScrollMax)
                             {
@@ -346,7 +347,7 @@ void CommonMenu::Draw()
         }
     }
 
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_NONE);
 
     if (ShowVersionString)

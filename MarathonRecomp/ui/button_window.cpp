@@ -1,6 +1,7 @@
 #include "button_window.h"
 #include <patches/aspect_ratio_patches.h>
 #include <ui/imgui_utils.h>
+#include <user/config.h>
 #include <app.h>
 
 static std::string g_buttonKey{};
@@ -9,7 +10,7 @@ static bool g_isAnimated{};
 
 void ButtonWindow::Draw()
 {
-    if (!s_isVisible || !App::s_isDrawUI || g_buttonKey.empty())
+    if (!s_isVisible || !AppMarathonRecomp::ms_RenderUI || g_buttonKey.empty())
         return;
 
     auto* drawList = ImGui::GetBackgroundDrawList();
@@ -42,12 +43,12 @@ void ButtonWindow::Draw()
 
     ImVec2 textPos = { windowEdgeMax.x - Scale(7.5, true), windowEdgeMin.y + Scale(12.75, true) };
 
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_LOW_QUALITY_TEXT);
 
     DrawInterpolatedText(g_pFntRodin, fontSize, textPos, IM_COL32_WHITE, buttonLocale->c_str(), &interpData);
 
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_NONE);
 }
 

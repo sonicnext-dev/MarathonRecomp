@@ -383,7 +383,7 @@ void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_de
                 }
                 else
                 {
-                    pSonicCamera->m_MouseInactiveTime += App::s_deltaTime;
+                    pSonicCamera->m_MouseInactiveTime += AppMarathonRecomp::ms_DeltaTime;
                 }
 
                 if (pSonicCamera->m_MouseInactiveTime >= Config::MouseAutoCenterTime)

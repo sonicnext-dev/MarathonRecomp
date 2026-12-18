@@ -36,8 +36,8 @@ namespace Sonicteam::SoX
         be<uint32_t> m_DeviceState;
         xpointer<void> m_pDevice;
         DeviceInfo m_DeviceInfo;
-        be<uint64_t> m_DeltaTimePre;
-        be<uint64_t> m_DeltaTimePost;
+        be<uint64_t> m_DeltaTimePreUpdate;
+        be<uint64_t> m_DeltaTimePostUpdate;
         bool m_IsDeviceInitialized;
         MARATHON_INSERT_PADDING(0x07);
         xpointer<void> m_pFrontBufferTexture;
@@ -66,6 +66,11 @@ namespace Sonicteam::SoX
         be<uint32_t> m_MessageBoxUIResult;
         MARATHON_INSERT_PADDING(0x04);
         be<uint32_t> m_MessageBoxUIStatus;
+
+        double GetDeltaTime() const
+        {
+            return m_DeltaTimePreUpdate * 0.000001;
+        }
     };
 
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon::DeviceInfo, DeviceState, 0x00);
@@ -85,8 +90,8 @@ namespace Sonicteam::SoX
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeviceState, 0x20);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pDevice, 0x24);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeviceInfo, 0x28);
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePre, 0xE0);
-    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePost, 0xE8);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePreUpdate, 0xE0);
+    MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_DeltaTimePostUpdate, 0xE8);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_IsDeviceInitialized, 0xF0);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pFrontBufferTexture, 0xF8);
     MARATHON_ASSERT_OFFSETOF(ApplicationXenon, m_pBackBufferSurface, 0xFC);

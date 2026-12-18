@@ -17,10 +17,12 @@ void Game_PlaySound(const char* in_pName)
 
 void Game_PlaySound(const char* in_pSoundBankName, const char* in_pSoundName)
 {
-    if (!App::s_pApp || !App::s_pApp->m_pDoc)
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
+    if (!pApp || !pApp->m_pDoc)
         return;
 
-    const auto pAudioPlayer = App::s_pApp->m_pDoc->m_spAudioPlayer.get();
+    const auto pAudioPlayer = pApp->m_pDoc->m_spAudioPlayer.get();
 
     if (!pAudioPlayer)
         return;

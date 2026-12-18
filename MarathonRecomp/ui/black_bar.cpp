@@ -57,7 +57,7 @@ void BlackBar::Draw()
     if (g_isEdgeFade)
         ResetGradient();
 
-    if (App::s_isLoading)
+    if (AppMarathonRecomp::ms_IsLoading)
         return;
 
     g_isVisible = false;
