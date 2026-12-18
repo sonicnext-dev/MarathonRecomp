@@ -6,22 +6,22 @@ namespace Sonicteam::SoX::Input
 {
     enum PadButton : uint32_t
     {
-        PadButton_DPadUp = 0x40,
-        PadButton_DPadDown = 0x80,
-        PadButton_DPadLeft = 0x100,
-        PadButton_DPadRight = 0x200,
-        PadButton_Start = 0x400,
-        PadButton_Back = 0x800,
-        PadButton_LeftStick = 0x10000,
-        PadButton_RightStick = 0x20000,
-        PadButton_LeftShoulder = 0x1000,
-        PadButton_RightShoulder = 0x2000,
-        PadButton_South = 0x01,
-        PadButton_East = 0x02,
-        PadButton_West = 0x08,
-        PadButton_North = 0x10,
-        PadButton_LeftTrigger = 0x4000,
-        PadButton_RightTrigger = 0x8000
+        PadButton_South = (1 << 0),
+        PadButton_East = (1 << 1),
+        PadButton_West = (1 << 3),
+        PadButton_North = (1 << 4),
+        PadButton_DPadUp = (1 << 6),
+        PadButton_DPadDown = (1 << 7),
+        PadButton_DPadLeft = (1 << 8),
+        PadButton_DPadRight = (1 << 9),
+        PadButton_Start = (1 << 10),
+        PadButton_Back = (1 << 11),
+        PadButton_LeftShoulder = (1 << 12),
+        PadButton_RightShoulder = (1 << 13),
+        PadButton_LeftTrigger = (1 << 14),
+        PadButton_RightTrigger = (1 << 15),
+        PadButton_LeftStick = (1 << 16),
+        PadButton_RightStick = (1 << 17)
     };
 
     struct PadState
