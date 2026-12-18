@@ -17,10 +17,14 @@
 #include <Sonicteam/SplinePath/Scene.h>
 #include <Sonicteam/ActorManager.h>
 #include <Sonicteam/Game.h>
+#include <Sonicteam/GameRootTask.h>
 #include <Sonicteam/KhronoController.h>
 #include <Sonicteam/LoadingTask.h>
+#include <Sonicteam/MovieTask.h>
+#include <Sonicteam/NamedActor.h>
 #include <Sonicteam/PauseAdapter.h>
 #include <Sonicteam/PopupScreenTask.h>
+#include <Sonicteam/RaderMapManager.h>
 #include <Sonicteam/TaskAdapter.h>
 #include <Sonicteam/TextBook.h>
 #include <stdx/string.h>
@@ -34,7 +38,7 @@ namespace Sonicteam
     }
 
     class GameScript;
-    class MovieTask;
+    class RadarMapIcon;
 
     class GameImp : public Game
     {
@@ -132,9 +136,15 @@ namespace Sonicteam
         stdx::vector<boost::shared_ptr<SoX::Scenery::World>> m_SceneryWorlds;
         MARATHON_INSERT_PADDING(0x1A4);
         SoX::RefSharedPointer<SoX::Audio::Cue> m_spBgmCue;
-        MARATHON_INSERT_PADDING(0x90);
-        xpointer<KhronoController> m_pKhronoController;
-        MARATHON_INSERT_PADDING(0x04);
+        MARATHON_INSERT_PADDING(0x78);
+        xpointer<GameRootTask> m_pGameRootTask;
+        xpointer<NamedActor> m_pDependGame;
+        xpointer<NamedActor> m_pEntities;
+        xpointer<NamedActor> m_pEnemyThread;
+        xpointer<NamedActor> m_pPlayers;
+        xpointer<NamedActor> m_pCameras;
+        xpointer<NamedActor> m_pDependCameras;
+        xpointer<NamedActor> m_pSystemDependCameras;
         SoX::Array<stdx::string, 5> m_SplinePathFiles;
         SoX::Array<SoX::RefSharedPointer<SplinePath::Scene>, 5> m_SplinePathScenes;
         MARATHON_INSERT_PADDING(0x234);
@@ -143,7 +153,9 @@ namespace Sonicteam
         xpointer<Mission::Core> m_pMissionCore;
         MARATHON_INSERT_PADDING(0x38);
         SoX::RefLinkNode<MovieTask> m_rMovieTask;
-        MARATHON_INSERT_PADDING(0x200);
+        MARATHON_INSERT_PADDING(0x1F8);
+        xpointer<RaderMapManager> m_pRaderMapManager;
+        xpointer<RadarMapIcon> m_pRadarMapIcon;
         SoX::RefLinkNode<PopupScreenTask> m_rPopupScreenTask;
         MARATHON_INSERT_PADDING(0x04);
         SoX::RefLinkNode<SoX::Engine::Task> m_rLoadingTask;
@@ -290,12 +302,21 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(GameImp, m_Screens, 0x11D8);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SceneryWorlds, 0x11E8);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spBgmCue, 0x139C);
-    MARATHON_ASSERT_OFFSETOF(GameImp, m_pKhronoController, 0x1430);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pGameRootTask, 0x1418);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pDependGame, 0x141C);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pEntities, 0x1420);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pEnemyThread, 0x1424);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pPlayers, 0x1428);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pCameras, 0x142C);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pDependCameras, 0x1430);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pSystemDependCameras, 0x1434);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathFiles, 0x1438);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_SplinePathScenes, 0x14C4);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_spHintTextBook, 0x170C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_pMissionCore, 0x1714);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rMovieTask, 0x1750);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pRaderMapManager, 0x1958);
+    MARATHON_ASSERT_OFFSETOF(GameImp, m_pRadarMapIcon, 0x195C);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rPopupScreenTask, 0x1960);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rLoadingTask, 0x1974);
     MARATHON_ASSERT_OFFSETOF(GameImp, m_rStageTitleTask, 0x1984);

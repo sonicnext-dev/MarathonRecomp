@@ -10,7 +10,7 @@ namespace Sonicteam::SoX
     public:
         struct Vftable
         {
-            be<uint32_t> fpDestroy;
+            be<uint32_t> fpDtor;
             be<uint32_t> fpAwait;
             be<uint32_t> fpStart;
             be<uint32_t> fpStep;
@@ -23,18 +23,14 @@ namespace Sonicteam::SoX
         be<uint32_t> m_ID;
         be<uint32_t> m_Handle;
         bool m_IsExecutable;
-        MARATHON_INSERT_PADDING(0x03);
-        be<float> m_DeltaTime;
-        MARATHON_INSERT_PADDING(0x04);
+        be<float> m_TimeStep;
+        be<uint32_t> m_Field28;
         be<uint32_t> m_StepCount;
         xpointer<const char> m_pName;
-        be<uint32_t> m_StepTime;
+        be<uint32_t> m_StepElapsedTime;
         bool m_IsThreadReady;
         bool m_UseEvents;
-        MARATHON_INSERT_PADDING(0x02);
-        be<uint32_t> m_EndTime;
-        xpointer<void> m_pContext;
-        MARATHON_INSERT_PADDING(0x08);
+        be<uint32_t> m_Field3C;
 
         uint64_t Await()
         {
@@ -50,12 +46,6 @@ namespace Sonicteam::SoX
         {
             GuestToHostFunction<void>(m_pVftable->fpStep, this, deltaTime);
         }
-
-        template <typename T>
-        T* GetContext()
-        {
-            return (T*)m_pContext.get();
-        }
     };
 
     MARATHON_ASSERT_OFFSETOF(Thread, m_pVftable, 0x00);
@@ -65,13 +55,12 @@ namespace Sonicteam::SoX
     MARATHON_ASSERT_OFFSETOF(Thread, m_ID, 0x18);
     MARATHON_ASSERT_OFFSETOF(Thread, m_Handle, 0x1C);
     MARATHON_ASSERT_OFFSETOF(Thread, m_IsExecutable, 0x20);
-    MARATHON_ASSERT_OFFSETOF(Thread, m_DeltaTime, 0x24);
+    MARATHON_ASSERT_OFFSETOF(Thread, m_TimeStep, 0x24);
     MARATHON_ASSERT_OFFSETOF(Thread, m_StepCount, 0x2C);
     MARATHON_ASSERT_OFFSETOF(Thread, m_pName, 0x30);
-    MARATHON_ASSERT_OFFSETOF(Thread, m_StepTime, 0x34);
+    MARATHON_ASSERT_OFFSETOF(Thread, m_StepElapsedTime, 0x34);
     MARATHON_ASSERT_OFFSETOF(Thread, m_IsThreadReady, 0x38);
     MARATHON_ASSERT_OFFSETOF(Thread, m_UseEvents, 0x39);
-    MARATHON_ASSERT_OFFSETOF(Thread, m_EndTime, 0x3C);
-    MARATHON_ASSERT_OFFSETOF(Thread, m_pContext, 0x40);
-    MARATHON_ASSERT_SIZEOF(Thread, 0x4C);
+    MARATHON_ASSERT_OFFSETOF(Thread, m_Field3C, 0x3C);
+    MARATHON_ASSERT_SIZEOF(Thread, 0x40);
 }

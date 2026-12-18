@@ -314,10 +314,11 @@ bool SonicCamera_SkipCollisionFallback(PPCRegister& r31)
 
 void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_deltaTime)
 {
-    if (App::s_isPaused)
-        return;
-
     const auto pSonicCamera = reinterpret_cast<SonicCameraEx*>(g_memory.Translate(r31.u32));
+    const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pSonicCamera->m_pDoc.get());
+
+    if ((pDoc->m_UpdateFlags.get() & Sonicteam::DocMarathonImp::UpdateFlags_Pause) != 0)
+        return;
 
     // Only enable mouse look for the standard camera.
     if (pSonicCamera->m_Type != Sonicteam::Camera::CameraMode::CameraType_CameraTargetAtPosition)
@@ -476,13 +477,15 @@ PPC_FUNC(sub_82190710)
 PPC_FUNC_IMPL(__imp__sub_8218CAC0);
 PPC_FUNC(sub_8218CAC0)
 {
-    if (App::s_isPaused)
+    const auto pDemoGMCamera = reinterpret_cast<Sonicteam::Camera::DemoGMCamera*>(base + ctx.r3.u32);
+    const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pDemoGMCamera->m_pDoc.get());
+
+    if ((pDoc->m_UpdateFlags.get() & Sonicteam::DocMarathonImp::UpdateFlags_Pause) != 0)
     {
         __imp__sub_8218CAC0(ctx, base);
         return;
     }
 
-    const auto pDemoGMCamera = reinterpret_cast<Sonicteam::Camera::DemoGMCamera*>(base + ctx.r3.u32);
     const auto pGame = static_cast<Sonicteam::GameImp*>(pDemoGMCamera->m_spGame.get());
 
     float x{}, y{};
@@ -498,13 +501,14 @@ PPC_FUNC(sub_8218CAC0)
 PPC_FUNC_IMPL(__imp__sub_8218EEB8);
 PPC_FUNC(sub_8218EEB8)
 {
-    if (App::s_isPaused)
+    const auto pSnipeCamera = reinterpret_cast<Sonicteam::Camera::SnipeCamera*>(base + ctx.r3.u32);
+    const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pSnipeCamera->m_pDoc.get());
+
+    if ((pDoc->m_UpdateFlags.get() & Sonicteam::DocMarathonImp::UpdateFlags_Pause) != 0)
     {
         __imp__sub_8218EEB8(ctx, base);
         return;
     }
-
-    const auto pSnipeCamera = reinterpret_cast<Sonicteam::Camera::SnipeCamera*>(base + ctx.r3.u32);
 
     // do you think god stays in heaven,
     // because he, too, lives in fear of what he's created?

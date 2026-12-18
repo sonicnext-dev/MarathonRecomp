@@ -146,7 +146,7 @@ PPC_FUNC_IMPL(__imp__sub_822CE930);
 PPC_FUNC(sub_822CE930)
 {
     const auto pCommonObjectHint = reinterpret_cast<Sonicteam::CommonObjectHint*>(base + ctx.r3.u32);
-    const auto pGame = App::s_pApp->m_pDoc->GetDocMode<Sonicteam::GameMode>()->GetGame();
+    const auto pGame = pCommonObjectHint->m_pDoc->GetDocMode<Sonicteam::GameMode>()->GetGame();
 
     const auto& rMessageName = pCommonObjectHint->m_MessageName;
 

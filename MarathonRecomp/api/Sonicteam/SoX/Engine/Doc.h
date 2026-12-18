@@ -16,25 +16,42 @@ namespace Sonicteam::SoX::Engine
     public:
         struct Vftable
         {
-            be<uint32_t> fpDestroy;
+            be<uint32_t> fpDtor;
             be<uint32_t> fpUpdate;
             MARATHON_INSERT_PADDING(0x04);
         };
 
+        enum DocFlags : uint8_t
+        {
+            DocFlags_None = (0 << 0),
+            DocFlags_ProfileTasks = (1 << 0)
+        };
+
         class RootTask : public Task {};
         class RootGTask : public GTask {};
+        class DocModeExecutor : public Task {};
 
         xpointer<Vftable> m_pVftable;
-        uint8_t m_Flags;
+        DocFlags m_Flags;
         xpointer<DocMode> m_pDocMode;
         xpointer<RootTask> m_pRootTask;
         xpointer<RootGTask> m_pRootGTask;
         xpointer<Application> m_pApplication;
         xpointer<View> m_pView;
-        xpointer<Task> m_pDocModeExecutor;
+        xpointer<DocModeExecutor> m_pDocModeExecutor;
         xpointer<RenderScheduler> m_pRenderScheduler;
         XRTL_CRITICAL_SECTION m_CriticalSectionA;
         XRTL_CRITICAL_SECTION m_CriticalSectionB;
+
+        void* Destroy(uint8_t in_flags = 1)
+        {
+            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, in_flags);
+        }
+
+        void Update(double in_deltaTime = 0.0)
+        {
+            return GuestToHostFunction<void>(m_pVftable->fpUpdate, this, in_deltaTime);
+        }
 
         template <typename T = DocMode>
         T* GetDocMode(const char* in_pName = nullptr)
@@ -48,6 +65,10 @@ namespace Sonicteam::SoX::Engine
             return static_cast<T*>(m_pDocMode.get());
         }
     };
+
+    MARATHON_ASSERT_SIZEOF(Doc::RootTask, 0x4C);
+    MARATHON_ASSERT_SIZEOF(Doc::RootGTask, 0x34);
+    MARATHON_ASSERT_SIZEOF(Doc::DocModeExecutor, 0x4C);
 
     MARATHON_ASSERT_OFFSETOF(Doc, m_pVftable, 0x00);
     MARATHON_ASSERT_OFFSETOF(Doc, m_Flags, 0x04);
