@@ -16,11 +16,11 @@ namespace Sonicteam::SoX::Graphics
         MARATHON_INSERT_PADDING(0x10);
         RefSharedPointer<TechniqueFXL> m_spParent;
         MARATHON_INSERT_PADDING(0x04);
-        stdx::string m_TechniqueName;
+        stdx::string m_Name;
     };
 
     MARATHON_ASSERT_OFFSETOF(TechniqueFXL, m_spShaderFXL, 0x0C);
     MARATHON_ASSERT_OFFSETOF(TechniqueFXL, m_spParent, 0x20);
-    MARATHON_ASSERT_OFFSETOF(TechniqueFXL, m_TechniqueName, 0x28);
+    MARATHON_ASSERT_OFFSETOF(TechniqueFXL, m_Name, 0x28);
     MARATHON_ASSERT_SIZEOF(TechniqueFXL, 0x44);
 }

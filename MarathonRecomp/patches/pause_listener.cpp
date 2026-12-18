@@ -7,8 +7,10 @@ static bool g_isPaused{};
 
 void PauseListener::SignalPause()
 {
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
     // Only signal pause in game mode.
-    g_isPaused = App::s_pApp && App::s_pApp->GetGame();
+    g_isPaused = pApp && pApp->GetGame();
 }
 
 void SetPause(PPCRegister& r25)

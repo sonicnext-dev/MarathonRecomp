@@ -10,8 +10,6 @@
 
 namespace Sonicteam
 {
-    class MyRenderProcess;
-
     enum Character : uint32_t
     {
         Character_Sonic,
@@ -40,6 +38,9 @@ namespace Sonicteam
         static inline ShadowMapConfig* ms_pShadowMapConfigAlt{};
         static inline bool* ms_pIsShadowMapConfigAlt{};
 
+        static inline uint32_t* ms_pDeviceID{};
+        static inline int8_t* ms_pUserID{};
+
         static void Init()
         {
             ms_pCurrentRenderScript = reinterpret_cast<stdx::string*>(MmGetHostAddress(0x82B814F8));
@@ -51,6 +52,8 @@ namespace Sonicteam
             ms_pShadowMapConfig = reinterpret_cast<ShadowMapConfig*>(MmGetHostAddress(0x82B84B30));
             ms_pShadowMapConfigAlt = reinterpret_cast<ShadowMapConfig*>(MmGetHostAddress(0x82B84B50));
             ms_pIsShadowMapConfigAlt = reinterpret_cast<bool*>(MmGetHostAddress(0x82D3C070));
+            ms_pDeviceID = reinterpret_cast<uint32_t*>(MmGetHostAddress(0x82D3B344));
+            ms_pUserID = reinterpret_cast<int8_t*>(MmGetHostAddress(0x82B7D6C8));
         }
     };
 }

@@ -1,8 +1,9 @@
 #pragma once
 
+// Maps to OS language order.
 enum class ELanguage : uint32_t
 {
-    Unknown, // TODO: remove this and default to English?
+    Unknown,
     English,
     Japanese,
     German,

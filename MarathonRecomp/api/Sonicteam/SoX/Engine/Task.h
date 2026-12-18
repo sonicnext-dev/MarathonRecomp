@@ -26,12 +26,13 @@ namespace Sonicteam::SoX::Engine
 
         enum TaskFlags : uint8_t
         {
+            TaskFlags_None = (0 << 0),
             TaskFlags_Destroy = (1 << 0),
             TaskFlags_Update = (1 << 2)
         };
 
         TaskFlags m_TaskFlags;
-        be<uint32_t> m_Field28;
+        be<uint32_t> m_ElapsedTime;
         LinkNeighbor<Task> m_TaskSiblings;
         xpointer<Task> m_pTaskParent;
         xpointer<Task> m_pTaskChild;
@@ -184,7 +185,7 @@ namespace Sonicteam::SoX::Engine
     };
 
     MARATHON_ASSERT_OFFSETOF(Task, m_TaskFlags, 0x24);
-    MARATHON_ASSERT_OFFSETOF(Task, m_Field28, 0x28);
+    MARATHON_ASSERT_OFFSETOF(Task, m_ElapsedTime, 0x28);
     MARATHON_ASSERT_OFFSETOF(Task, m_TaskSiblings, 0x2C);
     MARATHON_ASSERT_OFFSETOF(Task, m_pTaskParent, 0x34);
     MARATHON_ASSERT_OFFSETOF(Task, m_pTaskChild, 0x38);

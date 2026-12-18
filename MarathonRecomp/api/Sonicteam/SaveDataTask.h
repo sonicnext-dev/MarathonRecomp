@@ -10,7 +10,7 @@ namespace Sonicteam
         xpointer<const char> m_pFileName;
         MARATHON_INSERT_PADDING(0x24);
         be<uint32_t> m_Flags;
-        MARATHON_INSERT_PADDING(4);
+        MARATHON_INSERT_PADDING(0x04);
     };
 
     MARATHON_ASSERT_OFFSETOF(SaveDataTask, m_pFileName, 0x4C);

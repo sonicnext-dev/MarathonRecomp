@@ -3,6 +3,7 @@
 #include <patches/aspect_ratio_patches.h>
 #include <patches/csd_modifier.h>
 #include <ui/options_menu.h>
+#include <user/config.h>
 #include <app.h>
 
 // Sonicteam::PauseAdapter::ProcMsgGetItemID
@@ -54,7 +55,7 @@ PPC_FUNC(sub_824F05D8)
 
         if (pMsgChangeState->State == 0)
         {
-            if (const auto pHUDMessageWindow = App::s_pApp->m_pDoc->m_pRootTask->FindTask<Sonicteam::HUDMessageWindow>("HUDMessageWindow"))
+            if (const auto pHUDMessageWindow = pHUDPause->m_pDoc->m_pRootTask->FindTask<Sonicteam::HUDMessageWindow>("HUDMessageWindow"))
             {
                 // Close message window upon pausing.
                 guest_stack_var<Sonicteam::Message::HUDMessageWindow::MsgChangeState> msgChangeState(2);
@@ -71,6 +72,7 @@ PPC_FUNC_IMPL(__imp__sub_82509870);
 PPC_FUNC(sub_82509870)
 {
     const auto pPauseTask = reinterpret_cast<Sonicteam::PauseTask*>(base + ctx.r3.u32);
+    const auto pGame = pPauseTask->m_pDoc->GetDocMode<Sonicteam::GameMode>("GameMode")->GetGame();
 
     static bool isReturningFromOptionsMenu{};
     static int optionsItemIndex{};
@@ -93,7 +95,7 @@ PPC_FUNC(sub_82509870)
                 }
             }
             
-            pPauseTask->Insert(optionsItemIndex, "options", App::s_pApp->GetGame()->m_spSystemTextBook.Get(), "msg_options");
+            pPauseTask->Insert(optionsItemIndex, "options", pGame->m_spSystemTextBook.Get(), "msg_options");
 
             break;
         }
@@ -133,7 +135,7 @@ PPC_FUNC(sub_82509870)
 
     if (Config::RestoreLoadingTransition || Config::RestorePauseMissionText)
     {
-        App::s_pApp->m_pDoc->m_pRootTask->WalkTasks([&](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
+        pPauseTask->m_pDoc->m_pRootTask->WalkTasks([&](Sonicteam::SoX::Engine::Task* in_pTask) -> bool
         {
             const auto pTaskName = in_pTask->GetName();
 

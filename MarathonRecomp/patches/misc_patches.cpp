@@ -146,7 +146,7 @@ PPC_FUNC_IMPL(__imp__sub_822CE930);
 PPC_FUNC(sub_822CE930)
 {
     const auto pCommonObjectHint = reinterpret_cast<Sonicteam::CommonObjectHint*>(base + ctx.r3.u32);
-    const auto pGame = App::s_pApp->m_pDoc->GetDocMode<Sonicteam::GameMode>()->GetGame();
+    const auto pGame = pCommonObjectHint->m_pDoc->GetDocMode<Sonicteam::GameMode>()->GetGame();
 
     const auto& rMessageName = pCommonObjectHint->m_MessageName;
 
@@ -243,15 +243,6 @@ PPC_FUNC(sub_8244D288)
 bool Super3_DisableChangeRequestHint()
 {
     return !Config::ControlTutorial;
-}
-
-PPC_FUNC_IMPL(__imp__sub_824A6EA8);
-PPC_FUNC(sub_824A6EA8)
-{
-    if ((App::s_isSkipLogos || Config::BootDirectlyToTitle) && ctx.r4.u32 == 1)
-        ctx.r4.u32 = 4;
-
-    __imp__sub_824A6EA8(ctx, base);
 }
 
 PPC_FUNC(sub_82188460)

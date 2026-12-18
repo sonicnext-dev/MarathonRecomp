@@ -9,7 +9,7 @@ static class UIToggleListener : public SDLEventListener
 public:
     bool OnSDLEvent(SDL_Event* event) override
     {
-        if (!App::s_pApp || !Config::ToggleUIOnF8)
+        if (!AppMarathonRecomp::GetInstance() || !Config::ToggleUIOnF8)
             return false;
 
         switch (event->type)
@@ -19,9 +19,9 @@ public:
                 if (event->key.key != SDLK_F8 || event->key.repeat)
                     break;
 
-                App::s_isDrawUI = !App::s_isDrawUI;
+                AppMarathonRecomp::ms_RenderUI = !AppMarathonRecomp::ms_RenderUI;
 
-                LOGFN("UI: {}", App::s_isDrawUI ? "Enabled" : "Disabled");
+                LOGFN("UI: {}", AppMarathonRecomp::ms_RenderUI ? "Enabled" : "Disabled");
 
                 break;
             }

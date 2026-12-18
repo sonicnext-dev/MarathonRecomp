@@ -772,7 +772,7 @@ void Config::CreateCallbacks()
 {
     Config::Language.Callback = [](ConfigDef<ELanguage>* def)
     {
-        if (!App::s_isInit)
+        if (!AppMarathonRecomp::GetInstance())
             return;
 
         OptionsMenu::s_commonMenu.SetTitle(Localise("Options_Header_Name"), false);
@@ -921,8 +921,10 @@ EControllerIcons Config::GetPreferredControllerIcons(uint32_t in_userId)
 
     static EControllerIcons lastIcons = EControllerIcons::Xbox;
 
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
     // Don't allow auto icons to change in-game.
-    if (App::s_pApp && App::s_pApp->GetGame())
+    if (pApp && pApp->GetGame())
         return lastIcons;
 
     if (const auto pMutator = HID::GetManager()->GetUser(in_userId)->GetMutator())

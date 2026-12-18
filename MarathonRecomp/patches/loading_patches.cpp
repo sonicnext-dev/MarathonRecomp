@@ -13,15 +13,15 @@ Sonicteam::LoadingTask* GetLoadingTask(PPCRegister& r31)
 
 void DocMarathon_SetLoading_StartThread(PPCRegister& r31)
 {
-    App::s_isLoading = true;
+    AppMarathonRecomp::ms_IsLoading = true;
 
     const auto pLoadingTask = GetLoadingTask(r31);
 
     if (!pLoadingTask)
         return;
 
-    for (auto& event : LoadingPatches::Events)
-        event->Prefix(pLoadingTask);
+    for (auto& rEvent : LoadingPatches::Events)
+        rEvent->Prefix(pLoadingTask);
 }
 
 // Sonicteam::HUDLoading::Update
@@ -37,10 +37,10 @@ PPC_FUNC(sub_824D7340)
             pHUDLoading->m_spCsdObject->m_Priority = 1002.0f;
     }
 
-    if (App::s_isLoading)
+    if (AppMarathonRecomp::ms_IsLoading)
     {
-        for (auto& event : LoadingPatches::Events)
-            event->Update(pHUDLoading->GetParentTask<Sonicteam::LoadingTask>(), ctx.f1.f64);
+        for (auto& rEvent : LoadingPatches::Events)
+            rEvent->Update(pHUDLoading->GetParentTask<Sonicteam::LoadingTask>(), ctx.f1.f64);
     }
 
     __imp__sub_824D7340(ctx, base);
@@ -55,13 +55,13 @@ void DocMarathon_SetLoading_JoinThread_Prefix(PPCRegister& r31)
 
     // Run postfix events before joining to allow the loading
     // animation to continue, if more work needs to be done.
-    for (auto& event : LoadingPatches::Events)
-        event->Postfix(pLoadingTask);
+    for (auto& rEvent : LoadingPatches::Events)
+        rEvent->Postfix(pLoadingTask);
 }
 
 void DocMarathon_SetLoading_JoinThread_Postfix()
 {
-    App::s_isLoading = false;
+    AppMarathonRecomp::ms_IsLoading = false;
 }
 
 bool RestoreLoadingTransition(PPCRegister& r30)
@@ -91,11 +91,14 @@ PPC_FUNC(sub_82582648)
     if (pPath && !pPath->empty())
         LOGFN_UTILITY("Loading file: {}", pPath->c_str());
 
-    // The game spins up a NoSyncThread to render the loading screens,
-    // and does all of the resource loading on the main thread, so this
-    // is really the only solution we have to pump SDL events when loading.
-    if (App::s_isLoading)
-        App::Update(App::s_deltaTime);
+    if (const auto pApp = AppMarathonRecomp::GetInstance())
+    {
+        // The game spins up a NoSyncThread to render the loading screens,
+        // and does all of the resource loading on the main thread, so this
+        // is really the only solution we have to pump SDL events when loading.
+        if (pApp->ms_IsLoading)
+            pApp->Update();
+    }
 
     __imp__sub_82582648(ctx, base);
 }

@@ -182,7 +182,7 @@ PPC_FUNC(sub_82195500)
                     // Toggle camera volume collision on B press.
                     if (pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
                     {
-                        const auto pGame = App::s_pApp->GetGame();
+                        const auto pGame = AppMarathonRecomp::GetInstance()->GetGame();
                         const auto pZock = pPlayer->FindPlugIn<Sonicteam::Player::Zock>("zock");
                         const auto collisionFilterInfo = pZock->m_spPhantomA->m_pRigidBody->m_collidable.m_broadPhaseHandle.m_collisionFilterInfo == 6 ? 0x383 : 6;
 
@@ -255,3 +255,21 @@ bool PlayerDebugMode_RemapDebugExitButton(PPCRegister& r30)
 
     return false;
 }
+
+#if _DEBUG
+// SpkHeapAlloc
+PPC_FUNC_IMPL(__imp__sub_825E7918);
+PPC_FUNC(sub_825E7918)
+{
+    os::logger::Log(fmt::format("Allocated {} bytes", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
+    __imp__sub_825E7918(ctx, base);
+}
+
+// SpkHeapFree
+PPC_FUNC_IMPL(__imp__sub_825E7958);
+PPC_FUNC(sub_825E7958)
+{
+    os::logger::Log(fmt::format("Freed 0x{:08X}", ctx.r3.u32), os::logger::ELogType::Utility, "SpkHeap");
+    __imp__sub_825E7958(ctx, base);
+}
+#endif

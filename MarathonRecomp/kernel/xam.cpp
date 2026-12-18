@@ -271,7 +271,7 @@ uint32_t XGetAVPack()
 
 void XamLoaderTerminateTitle()
 {
-    LOG_UTILITY("!!! STUB !!!");
+    std::_Exit(0);
 }
 
 uint32_t XamInputGetState(uint32_t userIndex, uint32_t flags, XAMINPUT_STATE* state)

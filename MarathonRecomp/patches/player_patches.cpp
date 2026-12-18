@@ -8,10 +8,10 @@
 
 void OnRegisterPlayerActor(PPCRegister& r25)
 {
-    const auto pObject = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.Translate(r25.u32));
+    const auto pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.Translate(r25.u32));
 
-    if (const auto pUser = HID::GetManager()->GetUser(pObject->GetPlayerIndex()))
-        pUser->BroadcastMessage<HID::MsgSetCharacterLED>(pObject->m_Name.c_str());
+    if (const auto pUser = HID::GetManager()->GetUser(pPlayer->GetPlayerIndex()))
+        pUser->BroadcastMessage<HID::MsgSetCharacterLED>(pPlayer->m_Name.c_str());
 }
 
 // Sonicteam::Player::State::TailsContext::Update
@@ -24,21 +24,22 @@ PPC_FUNC(sub_8221A7D8)
         return;
     }
 
-    auto pTailsContext = (Sonicteam::Player::State::TailsContext*)(base + ctx.r3.u32);
-    auto pPlayer = pTailsContext->m_spScore->m_pPlayer;
+    const auto pTailsContext = reinterpret_cast<Sonicteam::Player::State::TailsContext*>(base + ctx.r3.u32);
+    const auto pPlayer = pTailsContext->m_spScore->m_pPlayer;
 
-    if (auto pGauge = pPlayer->GetGauge<Sonicteam::Player::SonicGauge>())
+    if (const auto pGauge = pPlayer->GetGauge<Sonicteam::Player::SonicGauge>())
     {
-        pGauge->c_gauge_max = 100.0f;
+        pGauge->m_Max = 100.0f;
         pGauge->m_Value = (100.0f / pTailsContext->m_FlightDuration) * pTailsContext->m_FlightTime;
     }
 
-    auto pTailsFlight = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>()->GetState<Sonicteam::Player::State::TailsFlight>();
-    auto pGame = App::s_pApp->GetGame();
+    const auto pTailsFlight = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>()->GetState<Sonicteam::Player::State::TailsFlight>();
+    const auto pGame = pPlayer->m_pDoc->GetDocMode<Sonicteam::GameMode>("GameMode")->GetGame();
 
     auto maturityValue = 1.0f;
 
     // Set maturity value if the current state is Sonicteam::Player::State::TailsFlight.
+    // TODO: use RTTI for type checking.
     if (pTailsFlight->m_pVftable.ptr == 0x82005404)
         maturityValue = (1.0f / pTailsContext->m_FlightLimit) * pTailsFlight->m_FlightTime;
 
@@ -61,7 +62,7 @@ PPC_FUNC(sub_821E8C48)
         return;
     }
 
-    auto pPlayer = (Sonicteam::Player::Object*)(base + ctx.r4.u32);
+    const auto pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(base + ctx.r4.u32);
 
     if (pPlayer->m_LuaFile == "player/tails.lua")
     {
@@ -495,12 +496,11 @@ PPC_FUNC(sub_82217FC0)
         return;
     }
 
-    auto pSonicContext = (Sonicteam::Player::State::SonicContext*)(base + ctx.r3.u32);
-    auto pSonicGauge = pSonicContext->m_spGauge.get();
+    const auto pSonicContext = reinterpret_cast<Sonicteam::Player::State::SonicContext*>(base + ctx.r3.u32);
+    const auto pSonicGauge = pSonicContext->m_spGauge.get();
 
     using enum Sonicteam::Player::State::SonicContext::Gem;
-
-    auto gemIndex = (Sonicteam::Player::State::SonicContext::Gem)ctx.r4.u32;
+    const auto gemIndex = static_cast<Sonicteam::Player::State::SonicContext::Gem>(ctx.r4.u32);
 
     switch (gemIndex)
     {
@@ -517,9 +517,9 @@ PPC_FUNC(sub_82217FC0)
         case Gem_White:
         case Gem_Super:
         {
-            auto spriteIndex = Sonicteam::Player::State::SonicContext::ms_GemSpriteConversionTable[gemIndex - 1] - 1;
+            const auto spriteIndex = Sonicteam::Player::State::SonicContext::ms_GemSpriteConversionTable[gemIndex - 1] - 1;
 
-            if (pSonicGauge->m_Value >= (&pSonicGauge->c_gauge_green)[spriteIndex].get())
+            if (pSonicGauge->m_Value >= (&pSonicGauge->m_Green)[spriteIndex].get())
             {
                 ctx.r3.u64 = 1;
                 return;
@@ -553,14 +553,13 @@ PPC_FUNC(sub_82218068)
         return;
     }
 
-    auto pSonicContext = (Sonicteam::Player::State::SonicContext*)(base + ctx.r3.u32);
-    auto pSonicGauge = pSonicContext->m_spGauge.get();
-    auto deltaTime = ctx.f1.f64;
+    const auto pSonicContext = reinterpret_cast<Sonicteam::Player::State::SonicContext*>(base + ctx.r3.u32);
+    const auto pSonicGauge = pSonicContext->m_spGauge.get();
+    const auto deltaTime = ctx.f1.f64;
 
     using enum Sonicteam::Player::State::SonicContext::Gem;
-
-    auto gemIndex = (Sonicteam::Player::State::SonicContext::Gem)ctx.r4.u32;
-    auto spriteIndex = Sonicteam::Player::State::SonicContext::ms_GemSpriteConversionTable[gemIndex - 1] - 1;
+    const auto gemIndex = static_cast<Sonicteam::Player::State::SonicContext::Gem>(ctx.r4.u32);
+    const auto spriteIndex = Sonicteam::Player::State::SonicContext::ms_GemSpriteConversionTable[gemIndex - 1] - 1;
 
     switch (gemIndex)
     {
@@ -571,7 +570,7 @@ PPC_FUNC(sub_82218068)
         case Gem_White:
         case Gem_Super:
         {
-            pSonicGauge->m_Value = pSonicGauge->m_Value.get() - (&pSonicGauge->c_gauge_green)[spriteIndex].get();
+            pSonicGauge->m_Value = pSonicGauge->m_Value.get() - (&pSonicGauge->m_Green)[spriteIndex].get();
             pSonicGauge->m_GroundedTime = 0.0;
             break;
         }
@@ -579,7 +578,7 @@ PPC_FUNC(sub_82218068)
         case Gem_Red:
         case Gem_Purple:
         {
-            pSonicGauge->m_Value = pSonicGauge->m_Value.get() - (&pSonicGauge->c_gauge_green)[spriteIndex].get() * deltaTime;
+            pSonicGauge->m_Value = pSonicGauge->m_Value.get() - (&pSonicGauge->m_Green)[spriteIndex].get() * deltaTime;
             pSonicGauge->m_GroundedTime = 0.0;
 
             if (pSonicGauge->m_Value <= 0)
@@ -600,67 +599,45 @@ PPC_FUNC(sub_82218068)
 PPC_FUNC_IMPL(__imp__sub_8223F360);
 PPC_FUNC(sub_8223F360)
 {
-    auto pIVariable = ctx.r3.u32;
-    auto pLuaSystem = ctx.r4.u32;
+    const auto pSonicGauge = static_cast<Sonicteam::Player::SonicGauge*>(reinterpret_cast<Sonicteam::Player::IVariable*>(base + ctx.r3.u32));
+    const auto pLuaSystem = *reinterpret_cast<xpointer<Sonicteam::LuaSystem>*>(base + ctx.r4.u32);
 
     __imp__sub_8223F360(ctx, base);
 
     if (!Config::RestoreSonicActionGauge)
         return;
 
-    auto pSonicGauge = static_cast<Sonicteam::Player::SonicGauge*>(g_memory.Translate(pIVariable - 0x20));
-    auto pVariableName = Guest_New<stdx::string>();
+    if (pSonicGauge->m_Green == 0.0f)
+        pSonicGauge->m_Green = pLuaSystem->GetReal("c_gauge_green");
 
-    *pVariableName = "c_gauge_green";
+    if (pSonicGauge->m_Red == 0.0f)
+        pSonicGauge->m_Red = pLuaSystem->GetReal("c_gauge_red");
 
-    if (pSonicGauge->c_gauge_green == 0.0f)
-        pSonicGauge->c_gauge_green = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
+    if (pSonicGauge->m_Blue == 0.0f)
+        pSonicGauge->m_Blue = pLuaSystem->GetReal("c_gauge_blue");
 
-    *pVariableName = "c_gauge_red";
+    if (pSonicGauge->m_White == 0.0f)
+        pSonicGauge->m_White = pLuaSystem->GetReal("c_gauge_white");
 
-    if (pSonicGauge->c_gauge_red == 0.0f)
-        pSonicGauge->c_gauge_red = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
+    if (pSonicGauge->m_Sky == 0.0f)
+        pSonicGauge->m_Sky = pLuaSystem->GetReal("c_gauge_sky");
 
-    *pVariableName = "c_gauge_blue";
+    if (pSonicGauge->m_Yellow == 0.0f)
+        pSonicGauge->m_Yellow = pLuaSystem->GetReal("c_gauge_yellow");
 
-    if (pSonicGauge->c_gauge_blue == 0.0f)
-        pSonicGauge->c_gauge_blue = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    *pVariableName = "c_gauge_white";
-
-    if (pSonicGauge->c_gauge_white == 0.0f)
-        pSonicGauge->c_gauge_white = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    *pVariableName = "c_gauge_sky";
-
-    if (pSonicGauge->c_gauge_sky == 0.0f)
-        pSonicGauge->c_gauge_sky = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    *pVariableName = "c_gauge_yellow";
-
-    if (pSonicGauge->c_gauge_yellow == 0.0f)
-        pSonicGauge->c_gauge_yellow = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    *pVariableName = "c_gauge_purple";
-
-    if (pSonicGauge->c_gauge_purple == 0.0f)
-        pSonicGauge->c_gauge_purple = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    *pVariableName = "c_gauge_super";
-
-    if (pSonicGauge->c_gauge_super == 0.0f)
-        pSonicGauge->c_gauge_super = GuestToHostFunction<float>(sub_821EA350, pLuaSystem, pVariableName);
-
-    pVariableName->~basic_string();
-    Guest_Delete(pVariableName);
+    if (pSonicGauge->m_Purple == 0.0f)
+        pSonicGauge->m_Purple = pLuaSystem->GetReal("c_gauge_purple");
+    
+    if (pSonicGauge->m_Super == 0.0f)
+        pSonicGauge->m_Super = pLuaSystem->GetReal("c_gauge_super");
 }
  
 void SonicGauge_FixGemSprite(PPCRegister& r)
 {
-    auto pGame = (Sonicteam::GameImp*)g_memory.Translate(r.u32);
+    const auto pGame = reinterpret_cast<Sonicteam::GameImp*>(g_memory.Translate(r.u32));
 
-    for (int i = 0; i < 4; i++)
-        pGame->m_PlayerData[i].GemIndex = 0;
+    for (auto& rPlayer : pGame->m_PlayerData)
+        rPlayer.GemIndex = 0;
 }
 
 void SonicGauge_FixFlags(PPCRegister& r3, PPCRegister& r31)
@@ -668,20 +645,21 @@ void SonicGauge_FixFlags(PPCRegister& r3, PPCRegister& r31)
     if (!Config::RestoreSonicActionGauge || !r3.u32)
         return;
 
-    auto pSonicGauge = (Sonicteam::Player::SonicGauge*)g_memory.Translate(r3.u32);
+    const auto pSonicGauge = reinterpret_cast<Sonicteam::Player::SonicGauge*>(g_memory.Translate(r3.u32));
 
     // Ensure this is SonicGauge.
-    if (((Sonicteam::Player::IPlugIn*)pSonicGauge)->m_pVftable.ptr != 0x8200D4D8)
+    // TODO: use RTTI for type checking.
+    if (pSonicGauge->Sonicteam::Player::IPlugIn::m_pVftable.ptr != 0x8200D4D8)
         return;
 
-    auto pSonicContext = (Sonicteam::Player::State::SonicContext*)g_memory.Translate(r31.u32);
-    auto pSonicWeapons = pSonicContext->m_spScore->m_pPlayer->FindPlugIn<Sonicteam::Player::Weapon::SonicWeapons>("sonic_weapons");
+    const auto pSonicContext = reinterpret_cast<Sonicteam::Player::State::SonicContext*>(g_memory.Translate(r31.u32));
+    const auto pSonicWeapons = pSonicContext->m_spScore->m_pPlayer->FindPlugIn<Sonicteam::Player::Weapon::SonicWeapons>("sonic_weapons");
 
-    static constexpr uint8_t s_groundedAnims[4] = { 0xCB, 0xCC, 0x46, 0xCE };
+    static constexpr uint8_t groundedAnims[4] = { 0xCB, 0xCC, 0x46, 0xCE };
 
     for (auto i = 0; i < 4; i++)
     {
-        if (pSonicContext->m_AnimationID == s_groundedAnims[i])
+        if (pSonicContext->m_AnimationID == groundedAnims[i])
             pSonicGauge->m_GroundedFlags = 1;
     }
 

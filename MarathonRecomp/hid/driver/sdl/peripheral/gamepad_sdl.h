@@ -122,12 +122,12 @@ namespace HID
                 MsgGetPeripheralUsers msgGetPeripheralUsers(this);
                 GetManager()->ProcessMessage(msgGetPeripheralUsers);
 
-                const auto pApp = App::s_pApp;
+                const auto pApp = AppMarathonRecomp::GetInstance();
 
                 if (!pApp)
                     return false;
 
-                const auto pGame = App::s_pApp->GetGame();
+                const auto pGame = pApp->GetGame();
 
                 if (!pGame)
                     return false;

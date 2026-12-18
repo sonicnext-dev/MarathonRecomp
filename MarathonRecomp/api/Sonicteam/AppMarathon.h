@@ -3,6 +3,7 @@
 #include <Marathon.inl>
 #include <Sonicteam/SoX/ApplicationXenon.h>
 #include <Sonicteam/DocMarathonState.h>
+#include <Sonicteam/GameImp.h>
 #include <Sonicteam/GameMode.h>
 
 namespace Sonicteam
@@ -12,14 +13,14 @@ namespace Sonicteam
     public:
         xpointer<DocMarathonState> m_pDoc;
 
-        AppMarathon* GetInstance()
+        static inline AppMarathon* GetInstance()
         {
-            return *(xpointer<AppMarathon>*)MmGetHostAddress(0x82D3B348);
+            return *reinterpret_cast<xpointer<AppMarathon>*>(MmGetHostAddress(0x82D3B348));
         }
 
         GameImp* GetGame() const
         {
-            if (auto pGameMode = m_pDoc->GetDocMode<Sonicteam::GameMode>("GameMode"))
+            if (const auto pGameMode = m_pDoc->GetDocMode<GameMode>("GameMode"))
                 return pGameMode->GetGame();
 
             return nullptr;
@@ -27,4 +28,5 @@ namespace Sonicteam
     };
 
     MARATHON_ASSERT_OFFSETOF(AppMarathon, m_pDoc, 0x180);
+    MARATHON_ASSERT_SIZEOF(AppMarathon, 0x188);
 }

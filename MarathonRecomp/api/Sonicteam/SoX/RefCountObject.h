@@ -15,17 +15,17 @@ namespace Sonicteam::SoX
         xpointer<Vftable> m_pVftable;
         be<uint32_t> m_ReferenceCount;
 
-        void* Destroy(uint32_t flag = 1)
+        void* Destroy(uint8_t in_flags = 1)
         {
-            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, flag);
+            return GuestToHostFunction<void*>(m_pVftable->fpDtor, this, in_flags);
         }
 
-        void Release(uint32_t flag = 1)
+        void Release(uint8_t in_flags = 1)
         {
             m_ReferenceCount = m_ReferenceCount - 1;
 
             if (!m_ReferenceCount.get())
-                Destroy(flag);
+                Destroy(in_flags);
         }
 
         void AddReference()

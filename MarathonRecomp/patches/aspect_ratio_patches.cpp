@@ -324,7 +324,7 @@ static CsdTransform GetTransform(CsdModifier* in_pModifier, uint64_t in_flags)
         // Use camera aspect ratio to correct 3D CSD scenes, rather than viewport aspect ratio.
         if ((in_flags & CSD_3D) != 0 && g_aspectRatio > WIDE_ASPECT_RATIO)
         {
-            if (const auto pApp = App::s_pApp)
+            if (const auto pApp = AppMarathonRecomp::GetInstance())
             {
                 if (const auto pMainCamera = pApp->m_pDoc->GetCamera(Sonicteam::SoX::Scenery::CameraType_Main))
                 {
@@ -457,7 +457,7 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     const auto viewportWidth = static_cast<float>(Video::s_viewportWidth);
     const auto viewportHeight = static_cast<float>(Video::s_viewportHeight);
 
-    if (!App::s_isDrawUI)
+    if (!AppMarathonRecomp::ms_RenderUI)
     {
         // Hide radar map... elegantly...
         if ((flags & CSD_RADARMAP) != 0)
@@ -654,10 +654,12 @@ static void Draw(PPCContext& ctx, uint8_t* base, PPCFunc* original, uint32_t str
     auto targetScaleX = 1.0f;
     auto targetScaleY = 1.0f;
 
-    if (App::s_pApp && App::s_pApp->m_pDevice)
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
+    if (pApp && pApp->m_pDevice)
     {
-        const auto pDevice = static_cast<GuestDevice*>(App::s_pApp->m_pDevice.get());
-        const auto pFrameBufferObject = App::s_pApp->m_pDoc->m_pGraphicsDevice->m_spFrameBufferObject.Get();
+        const auto pDevice = static_cast<GuestDevice*>(pApp->m_pDevice.get());
+        const auto pFrameBufferObject = pApp->m_pDoc->m_pGraphicsDevice->m_spFrameBufferObject.Get();
 
         targetScaleX = float(pDevice->viewport.Width.get()) / viewportWidth;
         targetScaleY = float(pDevice->viewport.Height.get()) / viewportHeight;
@@ -1587,7 +1589,7 @@ PPC_FUNC(sub_8262D868)
 
     auto flags = pTextEntity->m_Modifier;
 
-    if (!App::s_isDrawUI || (flags & CSD_SKIP) != 0 || ((flags & CSD_LIFE_COUNTER) != 0 && Config::DisableLives))
+    if (!AppMarathonRecomp::ms_RenderUI || (flags & CSD_SKIP) != 0 || ((flags & CSD_LIFE_COUNTER) != 0 && Config::DisableLives))
     {
         for (size_t i = 0; i < pTextEntity->m_TextVertexCount; i++)
             pTextEntity->m_pTextVertices[i].Color.A(0);
@@ -1837,7 +1839,7 @@ PPC_FUNC(sub_824FD868)
     const auto pMainMenuExpositionTask = static_cast<Sonicteam::MainMenuExpositionTask*>(reinterpret_cast<Sonicteam::SoX::Engine::Task*>(base + ctx.r3.u32));
 
     // Default fade speed is 15 frames at 60 FPS.
-    pMainMenuExpositionTask->m_FadeSpeed = static_cast<float>((1.0 / 15.0) * (60.0 * App::s_deltaTime));
+    pMainMenuExpositionTask->m_FadeSpeed = static_cast<float>((1.0 / 15.0) * (60.0 * AppMarathonRecomp::ms_DeltaTime));
 
     SetTextEntityModifier(pMainMenuExpositionTask->m_spDescriptionEntity.get(), CSD_ALIGN_CENTER);
     SetTextEntityModifier(pMainMenuExpositionTask->m_spPrevDescriptionEntity.get(), CSD_ALIGN_CENTER);

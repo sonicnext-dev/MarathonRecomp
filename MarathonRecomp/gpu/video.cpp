@@ -1691,7 +1691,7 @@ static void DrawProfiler()
 
     if (ImGui::Begin("Profiler", &g_profilerVisible))
     {
-        g_applicationValues[g_profilerValueIndex] = App::s_deltaTime * 1000.0;
+        g_applicationValues[g_profilerValueIndex] = AppMarathonRecomp::ms_DeltaTime * 1000.0;
 
         const auto applicationAvg = std::accumulate(g_applicationValues, g_applicationValues + PROFILER_VALUE_COUNT, 0.0) / PROFILER_VALUE_COUNT;
         const auto cpuFrameAvg = g_cpuFrameProfiler.UpdateAndReturnAverage();
@@ -1747,14 +1747,14 @@ static void DrawProfiler()
                         ImGui::Text("%g FPS", fpsAvg);
                 };
 
-                // -------- Name ---------------- Current Time --------------------------- Average Time -------- Current FPS ----------------------------- Average FPS ---------- //
-                drawPerfRow("Application",        App::s_deltaTime * 1000.0,               applicationAvg, true, 1.0 / App::s_deltaTime,                   1000.0 / applicationAvg);
-                drawPerfRow("CPU Frame",          g_cpuFrameProfiler.value.load(),         cpuFrameAvg,    true, 1000.0 / g_cpuFrameProfiler.value.load(), 1000.0 / cpuFrameAvg   );
-                drawPerfRow("GPU Frame",          g_gpuFrameProfiler.value.load(),         gpuFrameAvg,    true, 1000.0 / g_gpuFrameProfiler.value.load(), 1000.0 / gpuFrameAvg   );
-                drawPerfRow("Present",            g_presentProfiler.value.load(),          presentAvg,     true, 1000.0 / g_presentProfiler.value.load(),  1000.0 / presentAvg    );
-                drawPerfRow("Present Wait",       g_presentWaitProfiler.value.load(),      presentWaitAvg                                                                         );
-                drawPerfRow("Frame Fence",        g_frameFenceProfiler.value.load(),       frameFenceAvg                                                                          );
-                drawPerfRow("Swap Chain Acquire", g_swapChainAcquireProfiler.value.load(), swapChainAcquireAvg                                                                    );
+                // -------- Name ---------------- Current Time ---------------------------- Average Time -------- Current FPS ----------------------------- Average FPS ---------- //
+                drawPerfRow("Application",        AppMarathonRecomp::ms_DeltaTime * 1000.0, applicationAvg, true, 1.0 / AppMarathonRecomp::ms_DeltaTime,    1000.0 / applicationAvg);
+                drawPerfRow("CPU Frame",          g_cpuFrameProfiler.value.load(),          cpuFrameAvg,    true, 1000.0 / g_cpuFrameProfiler.value.load(), 1000.0 / cpuFrameAvg   );
+                drawPerfRow("GPU Frame",          g_gpuFrameProfiler.value.load(),          gpuFrameAvg,    true, 1000.0 / g_gpuFrameProfiler.value.load(), 1000.0 / gpuFrameAvg   );
+                drawPerfRow("Present",            g_presentProfiler.value.load(),           presentAvg,     true, 1000.0 / g_presentProfiler.value.load(),  1000.0 / presentAvg    );
+                drawPerfRow("Present Wait",       g_presentWaitProfiler.value.load(),       presentWaitAvg                                                                         );
+                drawPerfRow("Frame Fence",        g_frameFenceProfiler.value.load(),        frameFenceAvg                                                                          );
+                drawPerfRow("Swap Chain Acquire", g_swapChainAcquireProfiler.value.load(),  swapChainAcquireAvg                                                                    );
 
                 ImGui::EndTable();
             }
@@ -2462,7 +2462,7 @@ void Video::Present()
     // Resizing is deferred on loading screens.
     // This prevents minimising from also requesting
     // a resize, which breaks the loading screens.
-    if (s_needsResize && !App::s_isLoading)
+    if (s_needsResize && !AppMarathonRecomp::ms_IsLoading)
         s_needsResize = !Resize(s_viewportWidth, s_viewportHeight);
 
     g_renderQueue.enqueue(RenderCommands::BeginCommandList{});
@@ -2528,7 +2528,7 @@ void CacheRenderTarget(std::string_view name, RenderTargetType type, Sonicteam::
 
 bool Video::RestoreCachedRenderTarget(std::string_view name, const RenderTargetType type)
 {
-    const auto pApp = App::s_pApp;
+    const auto pApp = AppMarathonRecomp::GetInstance();
 
     if (!pApp)
         return false;
@@ -2575,7 +2575,7 @@ bool Video::RestoreCachedRenderTarget(std::string_view name, const RenderTargetT
 
 bool Video::Resize(uint32_t width, uint32_t height)
 {
-    const auto pApp = App::s_pApp;
+    const auto pApp = AppMarathonRecomp::GetInstance();
 
     if (!pApp)
         return false;

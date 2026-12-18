@@ -38,7 +38,7 @@ class SDLEventListenerForMessageWindow : public SDLEventListener
 public:
     bool OnSDLEvent(SDL_Event* event) override
     {
-        if (App::s_isInit || !MessageWindow::s_isVisible || !HID::IsInputAllowed())
+        if (AppMarathonRecomp::GetInstance() || !MessageWindow::s_isVisible || !HID::IsInputAllowed())
             return false;
 
         constexpr float axisValueRange = 32767.0f;
@@ -162,7 +162,7 @@ void DrawButton(int rowIndex, float yOffset, float yPadding, float width, float 
     auto textSize = g_pFntRodin->CalcTextSizeA(g_fntRodinSize, FLT_MAX, 0, text.c_str());
 
     // Show low quality text in-game.
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_LOW_QUALITY_TEXT);
 
     DrawTextBasic
@@ -175,7 +175,7 @@ void DrawButton(int rowIndex, float yOffset, float yPadding, float width, float 
     );
 
     // Reset the shader modifier.
-    if (App::s_isInit)
+    if (AppMarathonRecomp::GetInstance())
         SetShaderModifier(IMGUI_SHADER_MODIFIER_NONE);
 }
 
@@ -183,7 +183,7 @@ static void ResetSelection()
 {
     g_selectedRowIndex = g_defaultButtonIndex;
 
-    if (!App::s_isInit)
+    if (!AppMarathonRecomp::GetInstance())
     {
         if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
         {
@@ -203,7 +203,7 @@ static void ResetSelection()
 
 void MessageWindow::Draw()
 {
-    if (!s_isVisible || !App::s_isDrawUI)
+    if (!s_isVisible || !AppMarathonRecomp::ms_RenderUI)
         return;
 
     if (g_isClosing && (ImGui::GetTime() - g_time) > (1.0 / 60.0) * 30.0)
@@ -219,13 +219,15 @@ void MessageWindow::Draw()
     if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
         peripheralType = pMutator->GetType();
 
+    const auto pApp = AppMarathonRecomp::GetInstance();
+
     // Handle controller input when the game is booted.
-    if (App::s_isInit)
+    if (pApp)
     {
         // Always assume keyboard to prevent mouse from blocking control in-game.
         peripheralType = HID::PeripheralType::Keyboard;
 
-        if (auto& spInputManager = App::s_pApp->m_pDoc->m_InputManagers[0])
+        if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
         {
             auto& rPadState = spInputManager->PadState;
 
@@ -254,7 +256,7 @@ void MessageWindow::Draw()
     DrawWindow(msgMin, msgMax);
 
     // Use low quality text when the game is booted to not clash with existing UI.
-    if (App::s_isInit)
+    if (pApp)
         SetShaderModifier(IMGUI_SHADER_MODIFIER_LOW_QUALITY_TEXT);
 
     auto textMargin = Scale(270, true);
@@ -273,7 +275,7 @@ void MessageWindow::Draw()
     );
 
     // Reset the shader modifier.
-    if (App::s_isInit)
+    if (pApp)
         SetShaderModifier(IMGUI_SHADER_MODIFIER_LOW_QUALITY_TEXT);
 
     drawList->PopClipRect();
@@ -346,7 +348,7 @@ void MessageWindow::Draw()
             g_isDeclined = false;
         }
     }
-    else if (!App::s_isInit) // Only accept mouse input during installer.
+    else if (!pApp) // Only accept mouse input during installer.
     {
         auto clipRectMin = drawList->GetClipRectMin();
         auto clipRectMax = drawList->GetClipRectMax();

@@ -626,7 +626,7 @@ static void DrawOption
 
                     if (fastIncrement)
                     {
-                        s_fastIncrementHoldTime += App::s_deltaTime;
+                        s_fastIncrementHoldTime += AppMarathonRecomp::ms_DeltaTime;
                     }
                     else
                     {
@@ -934,7 +934,7 @@ static void DrawContainer(ImVec2 min, ImVec2 max)
 
 void OptionsMenu::Draw()
 {
-    if (!s_isVisible || !App::s_isDrawUI)
+    if (!s_isVisible || !AppMarathonRecomp::ms_RenderUI)
     {
         if (g_isClosingButtonWindow)
         {
@@ -993,7 +993,7 @@ void OptionsMenu::Draw()
         {
             if (s_commonMenu.IsOpen())
             {
-                for (auto& spInputManager : App::s_pApp->m_pDoc->m_InputManagers)
+                for (auto& spInputManager : AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers)
                 {
                     auto& rPadState = spInputManager->PadState;
 
@@ -1115,7 +1115,7 @@ void OptionsMenu::Draw()
             {
                 if (s_restartMessageResult == 0)
                 {
-                    Fader::FadeOut(1, []() { App::Restart({ "--use-cwd", "--skip-logos" }); });
+                    Fader::FadeOut(1, []() { AppMarathonRecomp::Restart({ "--use-cwd", "--skip-logos" }); });
                     s_restartFaderBegun = true;
                 }
                 else
