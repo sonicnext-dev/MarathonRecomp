@@ -266,6 +266,16 @@ void App_Run_PostUpdate(PPCRegister& r31)
     Video::EndCpuFrame();
 }
 
+// Sonicteam::SoX::ApplicationXenon::IsUnfocused
+PPC_FUNC_IMPL(__imp__sub_825B0BB0);
+PPC_FUNC(sub_825B0BB0)
+{
+    __imp__sub_825B0BB0(ctx, base);
+
+    if (!Config::AllowBackgroundInput)
+        ctx.r3.u32 = static_cast<uint32_t>(ctx.r3.u32 || !GameWindow::s_isFocused);
+}
+
 // Sonicteam::SoX::ApplicationXenon::WriteSaveFile
 PPC_FUNC_IMPL(__imp__sub_825B1198);
 PPC_FUNC(sub_825B1198)
