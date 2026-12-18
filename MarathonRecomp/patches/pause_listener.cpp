@@ -15,9 +15,6 @@ void PauseListener::SignalPause()
 
 void SetPause(PPCRegister& r25)
 {
-    if (!Config::AllowBackgroundInput && !GameWindow::s_isFocused)
-        r25.u32 = 1;
-
     if (g_isPaused)
     {
         r25.u32 = 1;
