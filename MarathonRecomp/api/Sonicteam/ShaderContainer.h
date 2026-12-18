@@ -2,6 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/RefSharedPointer.h>
+#include <Sonicteam/PackageBinary.h>
 
 namespace Sonicteam
 {
@@ -9,7 +10,7 @@ namespace Sonicteam
     {
     public:
         xpointer<void> m_pVftable;
-        SoX::RefSharedPointer<void> m_spShaderPackage;
+        SoX::RefSharedPointer<PackageBinary> m_spShaderPackage;
     };
 
     MARATHON_ASSERT_OFFSETOF(ShaderContainer, m_pVftable, 0x00);
