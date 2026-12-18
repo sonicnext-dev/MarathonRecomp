@@ -56,33 +56,6 @@ void AudioPatches::Update(float deltaTime)
     pAudioEngine->m_EffectsVolume = Config::EffectsVolume;
 }
 
-// Update function for CRI cues.
-// This hook fixes jingles fading the BGM back in prematurely.
-PPC_FUNC_IMPL(__imp__sub_8260F168);
-PPC_FUNC(sub_8260F168)
-{
-    struct CueParams
-    {
-        be<float> Duration;
-        be<float> FrameTime;
-        be<float> Field08;
-        be<float> Field0C;
-        be<float> MusicVolume;
-        bool Field14;
-    };
-
-    auto pParams = (CueParams*)(base + ctx.r3.u32);
-
-    pParams->FrameTime = App::s_deltaTime;
-
-    __imp__sub_8260F168(ctx, base);
-}
-
-void CriCueUpdateDeltaTimeFix(PPCRegister& deltaTime)
-{
-    deltaTime.f64 = App::s_deltaTime;
-}
-
 void PowerUpJingleDurationFix(PPCRegister& duration)
 {
     if (!Config::FixPowerUpJingleDuration)

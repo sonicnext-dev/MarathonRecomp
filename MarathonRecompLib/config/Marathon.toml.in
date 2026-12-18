@@ -238,11 +238,6 @@ address = 0x82311E3C
 jump_address_on_true = 0x82311EB8
 
 [[midasm_hook]]
-name = "CriCueUpdateDeltaTimeFix"
-address = 0x8260F238
-registers = ["f13"]
-
-[[midasm_hook]]
 name = "PowerUpJingleDurationFix"
 address = 0x8216CC28
 registers = ["f31"]
