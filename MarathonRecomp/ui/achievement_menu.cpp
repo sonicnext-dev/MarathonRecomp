@@ -340,9 +340,9 @@ void AchievementMenu::Draw()
     {
         if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
         {
-            auto& rPadState = spInputManager->PadState;
+            auto& rPadState = spInputManager->m_State;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
             {
                 AchievementMenu::Close();
                 ButtonWindow::Close();
@@ -352,7 +352,7 @@ void AchievementMenu::Draw()
             {
                 case AchievementMenuState::GoldMedals:
                 {
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_North))
+                    if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_North))
                     {
                         AchievementMenu::SetState(AchievementMenuState::Achievements);
                         ButtonWindow::Open("Button_GoldMedalsBack");
@@ -370,7 +370,7 @@ void AchievementMenu::Draw()
                     if ((s_pMainMenuTask->m_PressedButtons.get() & 0x20) == 0)
                         s_pMainMenuTask->m_PressedButtons = 0;
 
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_North))
+                    if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_North))
                     {
                         AchievementMenu::SetState(AchievementMenuState::GoldMedals);
                         ButtonWindow::Open("Button_AchievementsBack");
@@ -451,15 +451,15 @@ void AchievementMenu::Draw()
 
                 for (auto& spInputManager : pApp->m_pDoc->m_InputManagers)
                 {
-                    auto& rPadState = spInputManager->PadState;
+                    auto& rPadState = spInputManager->m_State;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadUp) || -rPadState.LeftStickY > 0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadUp) || -rPadState.LeftStickY > 0.5f)
                         upIsHeld = true;
 
                     if (!g_upWasHeld && upIsHeld)
                         g_up = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadDown) || -rPadState.LeftStickY < -0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadDown) || -rPadState.LeftStickY < -0.5f)
                         downIsHeld = true;
 
                     if (!g_downWasHeld && downIsHeld)

@@ -71,10 +71,10 @@ PPC_FUNC(sub_824FFCF8)
 
         case Sonicteam::MainMenuTask::MainMenuState_Multiplayer:
         {
-            const auto& rPadState = pDoc->m_InputManagers[0]->PadState;
+            const auto& rPadState = pDoc->m_InputManagers[0]->m_State;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_South) ||
-                rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_West))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_South) ||
+                rPadState.IsPressed(Sonicteam::SoX::Input::Button_West))
             {
                 const auto pMutator = HID::GetManager()->GetMutator();
 
@@ -93,7 +93,7 @@ PPC_FUNC(sub_824FFCF8)
         case Sonicteam::MainMenuTask::MainMenuState_Tag:
         case Sonicteam::MainMenuTask::MainMenuState_Battle:
         {
-            if (pDoc->m_InputManagers[0]->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+            if (pDoc->m_InputManagers[0]->m_State.IsPressed(Sonicteam::SoX::Input::Button_East))
             {
                 if (g_isMultiplayerP1KeyboardUser)
                 {

@@ -164,11 +164,11 @@ static void CheckDevTitleCombo()
 
     if (auto& spInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers[0])
     {
-        auto& rPadState = spInputManager->PadState;
+        auto& rPadState = spInputManager->m_State;
 
         if (g_secretFlags == SECRET_ALL &&
-            rPadState.IsDown(Sonicteam::SoX::Input::PadButton_South) &&
-            rPadState.IsDown(Sonicteam::SoX::Input::PadButton_Start))
+            rPadState.IsDown(Sonicteam::SoX::Input::Button_South) &&
+            rPadState.IsDown(Sonicteam::SoX::Input::Button_Start))
         {
             g_devTitleState = DevTitleState::Open;
         }
@@ -206,18 +206,18 @@ PPC_FUNC(sub_825126A0)
 
             if (auto& spInputManager = pDoc->m_InputManagers[0])
             {
-                auto& rPadState = spInputManager->PadState;
+                auto& rPadState = spInputManager->m_State;
 
-                if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadUp))
+                if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadUp))
                     g_secretFlags = SECRET_UP;
 
-                if ((g_secretFlags & SECRET_UP) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadDown))
+                if ((g_secretFlags & SECRET_UP) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadDown))
                     g_secretFlags |= SECRET_DOWN;
 
-                if ((g_secretFlags & SECRET_DOWN) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadLeft))
+                if ((g_secretFlags & SECRET_DOWN) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadLeft))
                     g_secretFlags |= SECRET_LEFT;
 
-                if ((g_secretFlags & SECRET_LEFT) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadRight))
+                if ((g_secretFlags & SECRET_LEFT) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadRight))
                     g_secretFlags |= SECRET_RIGHT;
             }
 
@@ -312,9 +312,9 @@ PPC_FUNC(sub_825126A0)
     {
         if (auto& spInputManager = pDoc->m_InputManagers[0])
         {
-            auto& rPadState = spInputManager->PadState;
+            auto& rPadState = spInputManager->m_State;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
             {
                 if (pTitleTask->m_State == Sonicteam::TitleTask::TitleState_Wait)
                 {

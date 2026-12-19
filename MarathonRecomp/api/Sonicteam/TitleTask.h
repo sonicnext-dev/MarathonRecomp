@@ -37,8 +37,8 @@ namespace Sonicteam
         boost::shared_ptr<AllStartMenuListener> m_spAllStartMenuListener;
         be<float> m_MovieWaitTime;
         be<uint32_t> m_Field60;
-        MARATHON_INSERT_PADDING(0x04);
-        be<uint32_t> m_UserID;
+        be<uint32_t> m_CurrentUserID;
+        be<uint32_t> m_PreviousUserID;
         xpointer<SoX::Engine::DocMode> m_pDocMode;
         MARATHON_INSERT_PADDING(0x0C);
         be<uint32_t> m_SelectedIndex;
@@ -56,7 +56,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_spAllStartMenuListener, 0x54);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_MovieWaitTime, 0x5C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_Field60, 0x60);
-    MARATHON_ASSERT_OFFSETOF(TitleTask, m_UserID, 0x68);
+    MARATHON_ASSERT_OFFSETOF(TitleTask, m_CurrentUserID, 0x64);
+    MARATHON_ASSERT_OFFSETOF(TitleTask, m_PreviousUserID, 0x68);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_pDocMode, 0x6C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_SelectedIndex, 0x7C);
     MARATHON_ASSERT_OFFSETOF(TitleTask, m_pMovieTask, 0x80);
