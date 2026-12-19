@@ -229,23 +229,23 @@ void MessageWindow::Draw()
 
         if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
         {
-            auto& rPadState = spInputManager->PadState;
+            auto& rPadState = spInputManager->m_State;
 
             g_joypadAxis.y = -rPadState.LeftStickY;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadUp))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadUp))
                 g_joypadAxis.y = 1.0f;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadDown))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadDown))
                 g_joypadAxis.y = -1.0f;
 
-            g_isAccepted = rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_South) ||
-                           rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_West);
+            g_isAccepted = rPadState.IsPressed(Sonicteam::SoX::Input::Button_South) ||
+                           rPadState.IsPressed(Sonicteam::SoX::Input::Button_West);
 
-            g_isDeclined = rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East);
+            g_isDeclined = rPadState.IsPressed(Sonicteam::SoX::Input::Button_East);
 
             if (peripheralType == HID::PeripheralType::Keyboard)
-                g_isAccepted = g_isAccepted || rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_Start);
+                g_isAccepted = g_isAccepted || rPadState.IsPressed(Sonicteam::SoX::Input::Button_Start);
         }
     }
 
