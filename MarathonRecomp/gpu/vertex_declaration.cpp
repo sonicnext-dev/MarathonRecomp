@@ -248,6 +248,17 @@ static GuestVertexDeclaration* CreateVertexDeclaration(D3DXBVERTEXELEMENT* verte
     return vertexDeclaration;
 }
 
+static void GetVertexDeclaration(const GuestVertexDeclaration* vertexDeclaration, D3DXBVERTEXELEMENT* vertexElements, be<uint32_t>* count)
+{
+    uint32_t numElements = vertexDeclaration->vertexElementCount;
+    uint32_t capacity = *count;
+
+    *count = numElements;
+
+    if (vertexElements != nullptr)
+        memcpy(vertexElements, vertexDeclaration->vertexElements.get(), std::min(numElements, capacity) * sizeof(D3DXBVERTEXELEMENT));
+}
+
 GuestVertexDeclaration* FindVertexDeclaration(XXH64_hash_t hash)
 {
     std::lock_guard lock(g_vertexDeclarationMutex);
@@ -255,3 +266,4 @@ GuestVertexDeclaration* FindVertexDeclaration(XXH64_hash_t hash)
 }
 
 GUEST_FUNCTION_HOOK(sub_82547118, CreateVertexDeclaration);
+GUEST_FUNCTION_HOOK(sub_825471F8, GetVertexDeclaration);

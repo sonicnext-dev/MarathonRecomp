@@ -212,7 +212,7 @@ uint32_t KeResumeThread(GuestThreadHandle* object)
 
     object->suspended = false;
     object->suspended.notify_all();
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 void KeInitializeSemaphore(XKSEMAPHORE* semaphore, uint32_t count, uint32_t limit)
@@ -346,7 +346,7 @@ uint32_t NtDuplicateObject(uint32_t SourceHandle, be<uint32_t>* TargetHandle, ui
             g_handleDuplicates[SourceHandle] = 1;
 
         *TargetHandle = SourceHandle;
-        return 0;
+        return STATUS_SUCCESS;
     }
     else
     {
@@ -358,7 +358,7 @@ uint32_t NtDuplicateObject(uint32_t SourceHandle, be<uint32_t>* TargetHandle, ui
 uint32_t NtSetEvent(Event* handle, uint32_t* previousState)
 {
     handle->Set();
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t NtResumeThread(GuestThreadHandle* hThread, uint32_t* suspendCount)
@@ -368,7 +368,7 @@ uint32_t NtResumeThread(GuestThreadHandle* hThread, uint32_t* suspendCount)
     hThread->suspended = false;
     hThread->suspended.notify_all();
 
-    return S_OK;
+    return STATUS_SUCCESS;
 }
 
 void NtQueryFullAttributesFile()
@@ -502,7 +502,7 @@ void XexGetProcedureAddress()
 
 uint32_t KeRaiseIrqlToDpcLevel()
 {
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 void VdGetSystemCommandBuffer()
@@ -530,7 +530,7 @@ uint32_t ExCreateThread(be<uint32_t>* handle, uint32_t stackSize, be<uint32_t>* 
     if (threadId != nullptr)
         *threadId = hostThreadId;
 
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 bool KeSetEvent(XKEVENT* pEvent, uint32_t Increment, bool Wait)
@@ -677,10 +677,10 @@ void VdQueryVideoMode(XVIDEO_MODE* vm)
     vm->Unknown01 = 0x01;
 }
 
-int32_t ExRegisterTitleTerminateNotification(uint32_t* reg, uint32_t create)
+uint32_t ExRegisterTitleTerminateNotification(void* reg, uint32_t create)
 {
     LOG_UTILITY("!!! STUB !!!");
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 void VdShutdownEngines()
@@ -799,7 +799,7 @@ uint32_t KeSetAffinityThread(uint32_t Thread, uint32_t Affinity, be<uint32_t>* l
     if (lpPreviousAffinity)
         *lpPreviousAffinity = 2;
 
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t NtSuspendThread(GuestThreadHandle* hThread, uint32_t* suspendCount)
@@ -809,18 +809,19 @@ uint32_t NtSuspendThread(GuestThreadHandle* hThread, uint32_t* suspendCount)
     hThread->suspended = true;
     hThread->suspended.wait(true);
 
-    return S_OK;
+    return STATUS_SUCCESS;
 }
 
 uint32_t ObReferenceObjectByHandle(uint32_t handle, uint32_t objectType, be<uint32_t>* object)
 {
     *object = handle;
-    return 0;
+    return STATUS_SUCCESS;
 }
 
-void KeSetBasePriorityThread(GuestThreadHandle* hThread, int priority)
+uint32_t KeSetBasePriorityThread(GuestThreadHandle* hThread, int priority)
 {
     LOG_UTILITY("!!! STUB !!!");
+    return STATUS_SUCCESS;
 }
 
 void ObDereferenceObject()
@@ -860,7 +861,7 @@ void DbgPrint()
 
 uint32_t XexCheckExecutablePrivilege()
 {
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t ExGetXConfigSetting(uint16_t Category, uint16_t Setting, void* Buffer, uint16_t SizeOfBuffer, be<uint32_t>* RequiredSize)
@@ -869,13 +870,11 @@ uint32_t ExGetXConfigSetting(uint16_t Category, uint16_t Setting, void* Buffer, 
 
     switch (Category)
     {
-        // XCONFIG_SECURED_CATEGORY
-    case 0x0002:
+    case 0x0002: // XCONFIG_SECURED_CATEGORY
     {
         switch (Setting)
         {
-            // XCONFIG_SECURED_AV_REGION
-        case 0x0002:
+        case 0x0002: // XCONFIG_SECURED_AV_REGION
             data[0] = ByteSwap(0x00001000); // USA/Canada
             break;
 
@@ -898,23 +897,19 @@ uint32_t ExGetXConfigSetting(uint16_t Category, uint16_t Setting, void* Buffer, 
             data[0] = 0;
             break;
 
-            // XCONFIG_USER_LANGUAGE
-        case 0x0009:
+        case 0x0009: // XCONFIG_USER_LANGUAGE
             data[0] = ByteSwap((uint32_t)Config::Language.Value);
             break;
 
-            // XCONFIG_USER_VIDEO_FLAGS
-        case 0x000A:
+        case 0x000A: // XCONFIG_USER_VIDEO_FLAGS
             data[0] = ByteSwap(0x00040000);
             break;
 
-            // XCONFIG_USER_RETAIL_FLAGS
-        case 0x000C:
+        case 0x000C: // XCONFIG_USER_RETAIL_FLAGS
             data[0] = ByteSwap(1);
             break;
 
-            // XCONFIG_USER_COUNTRY
-        case 0x000E:
+        case 0x000E: // XCONFIG_USER_COUNTRY
             data[0] = ByteSwap(103);
             break;
 
@@ -927,13 +922,13 @@ uint32_t ExGetXConfigSetting(uint16_t Category, uint16_t Setting, void* Buffer, 
     *RequiredSize = 4;
     memcpy(Buffer, data, std::min((size_t)SizeOfBuffer, sizeof(data)));
 
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t NtCreateEvent(be<uint32_t>* handle, void* objAttributes, uint32_t eventType, uint32_t initialState)
 {
     *handle = GetKernelHandle(CreateKernelObject<Event>(!eventType, !!initialState));
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t MmQueryAddressProtect(uint32_t guestAddress)
@@ -982,7 +977,7 @@ uint32_t NtCreateFile
 )
 {
     LOG_UTILITY("!!! STUB !!!");
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 void NtQueryInformationFile()
@@ -1009,7 +1004,7 @@ uint32_t NtClose(uint32_t handle)
         else if (--it->second == 0)
             g_handleDuplicates.erase(it);
 
-        return 0;
+        return STATUS_SUCCESS;
     }
     else
     {
@@ -1164,7 +1159,7 @@ uint32_t RtlInitializeCriticalSection(XRTL_CRITICAL_SECTION* cs)
     cs->RecursionCount = 0;
     cs->OwningThread = 0;
 
-    return 0;
+    return STATUS_SUCCESS;
 }
 
 uint32_t RtlCompareMemoryUlong(uint32_t Source, uint32_t Length, uint32_t Pattern)
