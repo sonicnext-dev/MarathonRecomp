@@ -13,7 +13,7 @@ namespace HID
         bool m_IsLocked{};
 
     public:
-        const uint32_t ID{};
+        uint32_t ID{};
 
         explicit PeripheralUser(const uint32_t in_id) : ID(in_id) {}
 

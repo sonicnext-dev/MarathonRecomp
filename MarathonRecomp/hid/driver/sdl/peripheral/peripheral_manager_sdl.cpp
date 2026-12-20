@@ -12,7 +12,7 @@
 
 namespace HID
 {
-    static PeripheralManagerSDL g_manager{};
+    static PeripheralManagerSDL g_Manager{};
 
     static bool SDL_EventFilter(void*, SDL_Event* in_pEvent)
     {
@@ -20,27 +20,28 @@ namespace HID
         {
             case SDL_EVENT_GAMEPAD_ADDED:
             {
-                auto* pad = SDL_OpenGamepad(in_pEvent->gdevice.which);
-                if (!pad)
+                if (const auto pGamepad = SDL_OpenGamepad(in_pEvent->gdevice.which))
+                {
+                    g_Manager.Attach(std::make_shared<GamepadSDL>(pGamepad));
+                }
+                else
                 {
                     LOGFN_ERROR("Failed to open gamepad (ID: {}): {}", in_pEvent->gdevice.which, SDL_GetError());
-                    return true;
                 }
 
-                g_manager.Attach(std::make_shared<GamepadSDL>(pad));
                 break;
             }
 
             case SDL_EVENT_GAMEPAD_REMOVED:
-                g_manager.Detach(g_manager.Find(in_pEvent->gdevice.which));
+                g_Manager.Detach(g_Manager.Find(in_pEvent->gdevice.which));
                 break;
 
             case SDL_EVENT_WINDOW_FOCUS_LOST:
-                g_manager.BroadcastMessage<MsgSetVibration>(XAMINPUT_VIBRATION{ 0, 0 });
+                g_Manager.BroadcastMessage<MsgSetVibration>(XAMINPUT_VIBRATION{ 0, 0 });
                 break;
 
             case SDL_EVENT_QUIT:
-                g_manager.BroadcastMessage<MsgSetLED>(0, 0, 0);
+                g_Manager.BroadcastMessage<MsgSetLED>(0, 0, 0);
                 break;
         }
 
@@ -75,10 +76,10 @@ namespace HID
     {
         if (io_rMessage.Is<MsgRegisterKeyboard>())
         {
-            auto pUser = GetUser(static_cast<MsgRegisterKeyboard*>(&io_rMessage)->UserID);
+            auto pUser = FindUser(static_cast<MsgRegisterKeyboard*>(&io_rMessage)->UserID);
 
             if (!pUser)
-                pUser = GetUser(0);
+                pUser = FindUser(0);
 
             ProcessMessage<MsgUnregisterKeyboard>();
 
@@ -88,7 +89,7 @@ namespace HID
         else if (io_rMessage.Is<MsgSetGamepadUser>())
         {
             const auto pMsgSetGamepadUser = static_cast<MsgSetGamepadUser*>(&io_rMessage);
-            const auto pPeripheral = GetUser(pMsgSetGamepadUser->UserID)->Find(pMsgSetGamepadUser->PeripheralID);
+            const auto pPeripheral = FindUser(pMsgSetGamepadUser->UserID)->Find(pMsgSetGamepadUser->PeripheralID);
 
             if (pPeripheral->GetType() != PeripheralType::Gamepad)
                 return false;
@@ -110,6 +111,6 @@ namespace HID
 
     PeripheralManager* GetManager()
     {
-        return &g_manager;
+        return &g_Manager;
     }
 }

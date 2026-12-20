@@ -143,6 +143,22 @@ namespace HID
 
     bool PeripheralUser::OnProcessMessage(IMessage& io_rMessage)
     {
+        if (io_rMessage.Is<MsgChangeUser>())
+        {
+            const auto pMsgChangeUser = static_cast<MsgChangeUser*>(&io_rMessage);
+
+            // Update user's peripherals to use the new ID.
+            Walk([&](IPeripheral* in_pNode) -> bool
+            {
+                GetManager()->ProcessMessage<MsgSetGamepadUser>(ID, in_pNode->GetID());
+                return true;
+            });
+
+            // Reassign keyboard if the new user ID is the primary user.
+            if (ID == 0)
+                GetManager()->ProcessMessage<MsgRegisterKeyboard>(0);
+        }
+
         return true;
     }
 }

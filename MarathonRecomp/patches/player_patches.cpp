@@ -10,7 +10,7 @@ void OnRegisterPlayerActor(PPCRegister& r25)
 {
     const auto pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.Translate(r25.u32));
 
-    if (const auto pUser = HID::GetManager()->GetUser(pPlayer->GetPlayerIndex()))
+    if (const auto pUser = HID::GetManager()->FindUser(pPlayer->GetPlayerIndex()))
         pUser->BroadcastMessage<HID::MsgSetCharacterLED>(pPlayer->m_Name.c_str());
 }
 
@@ -91,7 +91,7 @@ PPC_FUNC(sub_8219A5B0)
 
     if (const auto pPlayer = static_cast<Sonicteam::Player::Object*>(pMsgAmigoChange->pPlayer.get()))
     {
-        if (const auto pUser = HID::GetManager()->GetUser(pPlayer->GetPlayerIndex()))
+        if (const auto pUser = HID::GetManager()->FindUser(pPlayer->GetPlayerIndex()))
             pUser->BroadcastMessage<HID::MsgSetCharacterLED>(pAmigo->m_Name.c_str());
     }
 

@@ -30,7 +30,7 @@ namespace HID
         virtual bool OnBroadcastMessage(IMessage& io_rMessage) override;
         virtual bool OnProcessMessage(IMessage& io_rMessage) override;
 
-        PeripheralUser* GetUser(const uint32_t in_userId);
+        PeripheralUser* FindUser(const uint32_t in_userId);
         std::vector<PeripheralUser*> FindUsers(const IPeripheral* in_pPeripheral);
     };
 }

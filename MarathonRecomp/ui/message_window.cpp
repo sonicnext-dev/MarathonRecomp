@@ -185,7 +185,7 @@ static void ResetSelection()
 
     if (!AppMarathonRecomp::GetInstance())
     {
-        if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
+        if (const auto pMutator = HID::GetManager()->FindUser(0)->GetMutator())
         {
             // Always use -1 for mouse input to prevent the selection
             // cursor from erroneously appearing where it shouldn't.
@@ -216,7 +216,7 @@ void MessageWindow::Draw()
     auto drawList = ImGui::GetBackgroundDrawList();
     auto peripheralType = HID::PeripheralType::Gamepad;
 
-    if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
+    if (const auto pMutator = HID::GetManager()->FindUser(0)->GetMutator())
         peripheralType = pMutator->GetType();
 
     const auto pApp = AppMarathonRecomp::GetInstance();

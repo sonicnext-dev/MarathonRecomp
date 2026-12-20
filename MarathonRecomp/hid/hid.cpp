@@ -11,7 +11,7 @@ namespace HID
         if (!out_pState)
             return false;
 
-        if (const auto pUser = GetManager()->GetUser(in_userIndex))
+        if (const auto pUser = GetManager()->FindUser(in_userIndex))
         {
             XAMINPUT_STATE state
             {
@@ -32,7 +32,7 @@ namespace HID
         if (!in_pVibration)
             return false;
 
-        if (const auto pUser = GetManager()->GetUser(in_userIndex))
+        if (const auto pUser = GetManager()->FindUser(in_userIndex))
         {
             pUser->SetVibration(*in_pVibration);
             return true;
@@ -46,7 +46,7 @@ namespace HID
         if (!out_pCapabilities)
             return false;
 
-        if (const auto pUser = GetManager()->GetUser(in_userIndex))
+        if (const auto pUser = GetManager()->FindUser(in_userIndex))
         {
             XAMINPUT_CAPABILITIES capabilities
             {

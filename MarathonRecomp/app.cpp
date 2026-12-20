@@ -266,6 +266,27 @@ void App_Run_PostUpdate(PPCRegister& r31)
     Video::EndCpuFrame();
 }
 
+// Sonicteam::SoX::ApplicationXenon::ProcessMessage
+PPC_FUNC_IMPL(__imp__sub_825B2400);
+PPC_FUNC(sub_825B2400)
+{
+    const auto pApp = reinterpret_cast<AppMarathonRecomp*>(base + ctx.r3.u32);
+    const auto messageId = ctx.r4.u32;
+
+    auto& rParam0 = ctx.r5.u32;
+    auto& rParam1 = ctx.r6.u32;
+
+    if (messageId == Sonicteam::SoX::ApplicationMessageXenon_ReadProfileSettings && rParam0 != 0)
+    {
+        // Reassign user that pressed start as the primary user.
+        HID::GetManager()->ProcessMessage<HID::MsgChangeUser>(rParam0, 0);
+        pApp->m_pDoc->SetPadID(0, 0);
+        rParam0 = 0;
+    }
+
+    __imp__sub_825B2400(ctx, base);
+}
+
 // Sonicteam::SoX::ApplicationXenon::IsUnfocused
 PPC_FUNC_IMPL(__imp__sub_825B0BB0);
 PPC_FUNC(sub_825B0BB0)

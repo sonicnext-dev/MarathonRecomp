@@ -10,7 +10,7 @@
 
 namespace HID
 {
-    static std::array<PeripheralUser, 4> g_users
+    static std::array<PeripheralUser, 4> g_Users
     {
         PeripheralUser(0),
         PeripheralUser(1),
@@ -18,7 +18,7 @@ namespace HID
         PeripheralUser(3)
     };
 
-    static std::vector<std::shared_ptr<IPeripheral>> g_peripherals{};
+    static std::vector<std::shared_ptr<IPeripheral>> g_Peripherals{};
 
     bool PeripheralManager::Init()
     {
@@ -43,12 +43,12 @@ namespace HID
         // Unregister keyboard, we'll set it back up later.
         ProcessMessage<MsgUnregisterKeyboard>();
 
-        for (int i = 0; i < g_users.size(); i++)
+        for (int i = 0; i < g_Users.size(); i++)
         {
-            if (!g_users[i].IsFree())
+            if (!g_Users[i].IsFree())
                 continue;
 
-            if (g_users[i].Attach(std::move(in_spPeripheral)))
+            if (g_Users[i].Attach(std::move(in_spPeripheral)))
                 result = true;
 
             break;
@@ -69,12 +69,12 @@ namespace HID
         if (!in_pPeripheral)
             return false;
 
-        for (int i = 0; i < g_users.size(); i++)
+        for (int i = 0; i < g_Users.size(); i++)
         {
-            if (g_users[i].IsFree())
+            if (g_Users[i].IsFree())
                 continue;
 
-            g_users[i].Detach(in_pPeripheral);
+            g_Users[i].Detach(in_pPeripheral);
         }
 
         return true;
@@ -115,7 +115,7 @@ namespace HID
 
     IPeripheral* PeripheralManager::Find(const uint32_t in_id)
     {
-        for (const auto& spPeripheral : g_peripherals)
+        for (const auto& spPeripheral : g_Peripherals)
         {
             if (spPeripheral->GetID() == in_id)
                 return spPeripheral.get();
@@ -126,7 +126,7 @@ namespace HID
 
     bool PeripheralManager::Walk(const IPeripheralManager::PeripheralWalker& in_rVisitor)
     {
-        for (const auto& spPeripheral : g_peripherals)
+        for (const auto& spPeripheral : g_Peripherals)
         {
             if (!in_rVisitor(spPeripheral.get()))
                 break;
@@ -140,7 +140,7 @@ namespace HID
         if (!in_spPeripheral)
             return false;
 
-        for (auto& spPeripheral : g_peripherals)
+        for (auto& spPeripheral : g_Peripherals)
         {
             if (spPeripheral->GetID() == in_spPeripheral->GetID())
             {
@@ -154,7 +154,7 @@ namespace HID
 
         LOGFN("Peripheral registered: {}", in_spPeripheral->GetName());
 
-        g_peripherals.push_back(std::move(in_spPeripheral));
+        g_Peripherals.push_back(std::move(in_spPeripheral));
 
         return true;
     }
@@ -166,7 +166,7 @@ namespace HID
 
         const auto peripheralName = in_pPeripheral->GetName();
 
-        const auto count = std::erase_if(g_peripherals, [&](std::shared_ptr<IPeripheral> in_spPeripheral)
+        const auto count = std::erase_if(g_Peripherals, [&](std::shared_ptr<IPeripheral> in_spPeripheral)
         {
             return in_spPeripheral->GetID() == in_pPeripheral->GetID();
         });
@@ -181,7 +181,7 @@ namespace HID
     {
         auto result = true;
 
-        for (auto& rUser : g_users)
+        for (auto& rUser : g_Users)
         {
             if (!rUser.BroadcastMessage(io_rMessage))
                 result = false;
@@ -195,7 +195,22 @@ namespace HID
 
     bool PeripheralManager::OnProcessMessage(IMessage& io_rMessage)
     {
-        if (io_rMessage.Is<MsgGetPeripheralUsers>())
+        if (io_rMessage.Is<MsgChangeUser>())
+        {
+            const auto pMsgChangeUser = static_cast<MsgChangeUser*>(&io_rMessage);
+
+            // Update user IDs before processing the messages for the users,
+            // as their IDs will conflict for the peripheral search.
+            g_Users[pMsgChangeUser->OldUserID].ID = pMsgChangeUser->NewUserID;
+            g_Users[pMsgChangeUser->NewUserID].ID = pMsgChangeUser->OldUserID;
+
+            // Update peripheral user IDs.
+            g_Users[pMsgChangeUser->OldUserID].ProcessMessage<MsgChangeUser>(pMsgChangeUser->NewUserID, pMsgChangeUser->OldUserID);
+            g_Users[pMsgChangeUser->NewUserID].ProcessMessage<MsgChangeUser>(pMsgChangeUser->OldUserID, pMsgChangeUser->NewUserID);
+
+            std::swap(g_Users[pMsgChangeUser->OldUserID], g_Users[pMsgChangeUser->NewUserID]);
+        }
+        else if (io_rMessage.Is<MsgGetPeripheralUsers>())
         {
             const auto pMsgGetPeripheralUsers = static_cast<MsgGetPeripheralUsers*>(&io_rMessage);
 
@@ -212,12 +227,12 @@ namespace HID
             auto currentIds = std::vector<uint32_t>();
             auto nextIds = std::vector<uint32_t>();
 
-            const auto start = isPop ? (g_users.size() - 1) : userId;
+            const auto start = isPop ? (g_Users.size() - 1) : userId;
 
             // Pushes or pops gamepads in either direction, starting or stopping at the specified user ID.
-            for (int i = start; isPop ? (i >= userId && i >= 0) : (i < g_users.size()); isPop ? i-- : i++)
+            for (int i = start; isPop ? (i >= userId && i >= 0) : (i < g_Users.size()); isPop ? i-- : i++)
             {
-                auto& rUser = g_users[i];
+                auto& rUser = g_Users[i];
 
                 nextIds.swap(currentIds);
                 currentIds.clear();
@@ -241,7 +256,7 @@ namespace HID
                     continue;
 
                 // Attach all gamepads from previous user to this one.
-                for (const auto& spPeripheral : g_peripherals)
+                for (const auto& spPeripheral : g_Peripherals)
                 {
                     if (std::find(nextIds.begin(), nextIds.end(), spPeripheral->GetID()) == nextIds.end())
                         continue;
@@ -259,12 +274,18 @@ namespace HID
         return true;
     }
 
-    PeripheralUser* PeripheralManager::GetUser(const uint32_t in_userId)
+    PeripheralUser* PeripheralManager::FindUser(const uint32_t in_userId)
     {
-        if (in_userId >= g_users.size())
+        if (in_userId >= g_Users.size())
             return nullptr;
 
-        return &g_users[in_userId];
+        for (auto& rUser : g_Users)
+        {
+            if (rUser.ID == in_userId)
+                return &rUser;
+        }
+
+        return nullptr;
     }
 
     std::vector<PeripheralUser*> PeripheralManager::FindUsers(const IPeripheral* in_pPeripheral)
@@ -274,7 +295,7 @@ namespace HID
         if (!in_pPeripheral)
             return result;
 
-        for (auto& rUser : g_users)
+        for (auto& rUser : g_Users)
         {
             rUser.Walk([&](IPeripheral* in_pNode) -> bool
             {
