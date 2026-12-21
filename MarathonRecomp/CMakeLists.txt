@@ -159,6 +159,7 @@ set(MARATHON_RECOMP_PATCHES_CXX_SOURCES
     "patches/csd_modifier_manager.cpp"
     "patches/debug_patches.cpp"
     "patches/input_patches.cpp"
+    "patches/lib_patches.cpp"
     "patches/loading_patches.cpp"
     "patches/lua_patches.cpp"
     "patches/MainMenuTask_patches.cpp"
