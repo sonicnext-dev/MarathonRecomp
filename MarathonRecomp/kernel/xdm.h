@@ -57,6 +57,7 @@
 #define ERROR_BAD_ARGUMENTS        0xA0
 #define ERROR_TOO_MANY_POSTS       0x12A
 #define ERROR_DEVICE_NOT_CONNECTED 0x48F
+#define ERROR_NOT_FOUND            0x490
 #define PAGE_READWRITE             0x04
 
 typedef union _LARGE_INTEGER {
@@ -109,9 +110,7 @@ static_assert(sizeof(WIN32_FIND_DATAA) == 320);
 
 struct KernelObject
 {
-    virtual ~KernelObject() 
-    {
-    }
+    virtual ~KernelObject() = default;
 
     virtual uint32_t Wait(uint32_t timeout) 
     {

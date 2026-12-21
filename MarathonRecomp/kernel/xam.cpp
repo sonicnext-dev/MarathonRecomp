@@ -22,7 +22,7 @@ struct XamListener : KernelObject
     XamListener& operator=(const XamListener&) = delete;
 
     XamListener();
-    ~XamListener();
+    ~XamListener() override;
 };
 
 struct XamEnumeratorBase : KernelObject
@@ -150,19 +150,22 @@ void XamNotifyEnqueueEvent(uint32_t dwId, uint32_t dwParam)
     }
 }
 
-uint32_t XamLoaderSetLaunchData()
+uint32_t XamLoaderSetLaunchData(void* pData, uint32_t dwSize)
 {
-    return 0;
+    LOG_UTILITY("!!! STUB !!!");
+    return ERROR_SUCCESS;
 }
 
-uint32_t XamLoaderGetLaunchData()
+uint32_t XamLoaderGetLaunchData(void* pData, uint32_t dwSize)
 {
-    return 0;
+    LOG_UTILITY("!!! STUB !!!");
+    return ERROR_SUCCESS;
 }
 
-uint32_t XamLoaderGetLaunchDataSize()
+uint32_t XamLoaderGetLaunchDataSize(uint32_t* pdwSize)
 {
-    return 0;
+    *pdwSize = 0;
+    return ERROR_NOT_FOUND;
 }
 
 void XamLoaderLaunchTitle()
@@ -188,7 +191,7 @@ uint32_t XamShowDeviceSelectorUI
     XamNotifyEnqueueEvent(9, true);
     *deviceId = 1;
     XamNotifyEnqueueEvent(9, false);
-    return 0;
+    return ERROR_SUCCESS;
 }
 
 uint32_t XamShowMessageBoxUI(uint32_t dwUserIndex, be<uint16_t>* wszTitle, be<uint16_t>* wszText, uint32_t cButtons,
@@ -246,7 +249,7 @@ uint32_t XamShowMessageBoxUI(uint32_t dwUserIndex, be<uint16_t>* wszTitle, be<ui
 
     XamNotifyEnqueueEvent(9, 0);
 
-    return 0;
+    return ERROR_SUCCESS;
 }
 
 void XamShowDirtyDiscErrorUI()
@@ -410,24 +413,17 @@ uint32_t XamUserReadProfileSettings
         *bufferSize = sizeof(X_USER_READ_PROFILE_SETTINGS) + settingCount * sizeof(X_USER_PROFILE_SETTING);
     }
 
-    return 0;
+    return ERROR_SUCCESS;
 }
 
-uint32_t XMsgInProcessCall(uint32_t app, uint32_t message, be<uint32_t>* param1, be<uint32_t>* param2)
+uint32_t XMsgInProcessCall(uint32_t App, uint32_t Message, void* Buffer, uint32_t szBuffer)
 {
-    if (message == 0x7001B)
-    {
-        uint32_t* ptr = (uint32_t*)g_memory.Translate(param1[1]);
-        ptr[0] = 0;
-        ptr[1] = 0;
-    }
-
-    return 0;
+    return ERROR_SUCCESS;
 }
 
-void XMsgStartIORequestEx()
+uint32_t XMsgStartIORequestEx(uint32_t App, uint32_t Message, XXOVERLAPPED* lpOverlapped, void* Buffer, uint32_t szBuffer, void* pTaskArgs)
 {
-    LOG_UTILITY("!!! STUB !!!");
+    return ERROR_SUCCESS;
 }
 
 bool XNotifyGetNext(uint32_t hNotification, uint32_t dwMsgFilter, be<uint32_t>* pdwId, be<uint32_t>* pParam)
@@ -481,7 +477,7 @@ uint32_t XGetGameRegion()
 
 uint32_t XMsgStartIORequest(uint32_t App, uint32_t Message, XXOVERLAPPED* lpOverlapped, void* Buffer, uint32_t szBuffer)
 {
-    return STATUS_SUCCESS;
+    return ERROR_SUCCESS;
 }
 
 uint32_t XamUserGetSigninState(uint32_t userIndex)
@@ -566,7 +562,7 @@ uint32_t XamContentCreateEx(uint32_t dwUserIndex, const char* szRootName, const 
 uint32_t XamContentClose(const char* szRootName, XXOVERLAPPED* pOverlapped)
 {
     gRootMap.erase(StringHash(szRootName));
-    return 0;
+    return ERROR_SUCCESS;
 }
 
 uint32_t XamContentGetCreator(uint32_t userIndex, const XCONTENT_DATA* contentData, be<uint32_t>* isCreator, be<uint64_t>* xuid, XXOVERLAPPED* overlapped)
@@ -577,7 +573,7 @@ uint32_t XamContentGetCreator(uint32_t userIndex, const XCONTENT_DATA* contentDa
     if (xuid)
         *xuid = 0xB13EBABEBABEBABE;
 
-    return 0;
+    return ERROR_SUCCESS;
 }
 
 uint32_t XamContentCreateEnumerator(uint32_t dwUserIndex, uint32_t DeviceID, uint32_t dwContentType,
@@ -592,12 +588,12 @@ uint32_t XamContentCreateEnumerator(uint32_t dwUserIndex, uint32_t DeviceID, uin
 
     *phEnum = GetKernelHandle(enumerator);
 
-    return 0;
+    return ERROR_SUCCESS;
 }
 
-uint32_t XamContentGetDeviceState()
+uint32_t XamContentGetDeviceState(uint32_t dwDeviceId, XXOVERLAPPED* pOverlapped)
 {
-    return 0;
+    return ERROR_SUCCESS;
 }
 
 uint32_t XamNotifyCreateListener(uint64_t qwAreas)

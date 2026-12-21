@@ -331,12 +331,6 @@ static void GetVolumeTextureLevelDesc(GuestTexture* texture, uint32_t level, D3D
     desc->Depth = std::max(1u, texture->depth >> level);
 }
 
-static void GetVertexDeclaration(const GuestVertexDeclaration* vertexDeclaration, D3DXBVERTEXELEMENT* vertexElements, be<uint32_t>* count)
-{
-    memcpy(vertexElements, vertexDeclaration->vertexElements.get(), vertexDeclaration->vertexElementCount * sizeof(D3DXBVERTEXELEMENT));
-    *count = vertexDeclaration->vertexElementCount;
-}
-
 // Needed for correct clearing of index buffer
 static bool IsSet() {
     return true;
@@ -363,7 +357,6 @@ GUEST_FUNCTION_HOOK(sub_8253B640, CreateIndexBuffer);
 GUEST_FUNCTION_HOOK(sub_8253AB20, GetSurfaceDesc);
 GUEST_FUNCTION_HOOK(sub_82539930, GetTextureLevelDesc);
 GUEST_FUNCTION_HOOK(sub_825399C0, GetVolumeTextureLevelDesc);
-GUEST_FUNCTION_HOOK(sub_825471F8, GetVertexDeclaration);
 
 GUEST_FUNCTION_HOOK(sub_8253B760, IsSet);
 
