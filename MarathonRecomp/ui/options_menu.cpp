@@ -993,9 +993,9 @@ void OptionsMenu::Draw()
         {
             if (s_commonMenu.IsOpen())
             {
-                for (auto& spInputManager : AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers)
+                const auto processInputs = [&](const Sonicteam::SoX::Input::Manager* in_pInputManager)
                 {
-                    auto& rPadState = spInputManager->m_State;
+                    const auto& rPadState = in_pInputManager->m_State;
 
                     if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadUp) || -rPadState.LeftStickY > 0.5f)
                         upIsHeld = true;
@@ -1029,6 +1029,20 @@ void OptionsMenu::Draw()
 
                     if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_West))
                         g_isReset = true;
+                };
+
+                const auto pApp = AppMarathonRecomp::GetInstance();
+
+                if (pApp->GetGame())
+                {
+                    // Allow any gamepad to control the options menu in-game.
+                    for (const auto& spInputManager : pApp->m_pDoc->m_InputManagers)
+                        processInputs(spInputManager.get());
+                }
+                else
+                {
+                    // Only accept inputs from the primary gamepad at the main menu.
+                    processInputs(pApp->m_pDoc->GetInputManager());
                 }
             }
 

@@ -18,6 +18,9 @@ PPC_FUNC(sub_824FFCF8)
     const auto pHUDMainMenu = pMainMenuTask->m_spHUDMainMenu.Get();
     const auto pDoc = pMainMenuTask->GetDoc<Sonicteam::DocMarathonState>();
 
+    const auto pInputManager = pDoc->GetInputManager();
+    const auto& rPadState = pInputManager->m_State;
+
 #ifdef MARATHON_RECOMP_OPTIONS_MENU
     if (pHUDMainMenu)
     {
@@ -71,8 +74,6 @@ PPC_FUNC(sub_824FFCF8)
 
         case Sonicteam::MainMenuTask::MainMenuState_Multiplayer:
         {
-            const auto& rPadState = pDoc->m_InputManagers[0]->m_State;
-
             if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_South) ||
                 rPadState.IsPressed(Sonicteam::SoX::Input::Button_West))
             {
@@ -93,7 +94,7 @@ PPC_FUNC(sub_824FFCF8)
         case Sonicteam::MainMenuTask::MainMenuState_Tag:
         case Sonicteam::MainMenuTask::MainMenuState_Battle:
         {
-            if (pDoc->m_InputManagers[0]->m_State.IsPressed(Sonicteam::SoX::Input::Button_East))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
             {
                 if (g_isMultiplayerP1KeyboardUser)
                 {

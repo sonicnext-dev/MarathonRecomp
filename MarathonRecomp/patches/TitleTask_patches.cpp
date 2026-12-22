@@ -162,9 +162,9 @@ static void CheckDevTitleCombo()
     if (g_devTitleState != DevTitleState::Idle)
         return;
 
-    if (auto& spInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers[0])
+    if (const auto pInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->GetInputManager())
     {
-        auto& rPadState = spInputManager->m_State;
+        const auto& rPadState = pInputManager->m_State;
 
         if (g_secretFlags == SECRET_ALL &&
             rPadState.IsDown(Sonicteam::SoX::Input::Button_South) &&
@@ -182,6 +182,9 @@ PPC_FUNC(sub_825126A0)
     const auto pTitleTask = reinterpret_cast<Sonicteam::TitleTask*>(base + ctx.r3.u32);
     const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pTitleTask->m_pDoc.get());
     const auto deltaTime = ctx.f1.f64;
+
+    const auto pInputManager = pDoc->GetInputManager();
+    const auto& rPadState = pInputManager->m_State;
 
     const auto isUpdateAvailable = UpdateChecker::check() == UpdateChecker::Result::UpdateAvailable;
 
@@ -204,22 +207,17 @@ PPC_FUNC(sub_825126A0)
                 break;
             }
 
-            if (auto& spInputManager = pDoc->m_InputManagers[0])
-            {
-                auto& rPadState = spInputManager->m_State;
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadUp))
+                g_secretFlags = SECRET_UP;
 
-                if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadUp))
-                    g_secretFlags = SECRET_UP;
+            if ((g_secretFlags & SECRET_UP) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadDown))
+                g_secretFlags |= SECRET_DOWN;
 
-                if ((g_secretFlags & SECRET_UP) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadDown))
-                    g_secretFlags |= SECRET_DOWN;
+            if ((g_secretFlags & SECRET_DOWN) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadLeft))
+                g_secretFlags |= SECRET_LEFT;
 
-                if ((g_secretFlags & SECRET_DOWN) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadLeft))
-                    g_secretFlags |= SECRET_LEFT;
-
-                if ((g_secretFlags & SECRET_LEFT) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadRight))
-                    g_secretFlags |= SECRET_RIGHT;
-            }
+            if ((g_secretFlags & SECRET_LEFT) != 0 && rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadRight))
+                g_secretFlags |= SECRET_RIGHT;
 
             if (g_secretFlags == SECRET_ALL)
             {
@@ -310,33 +308,28 @@ PPC_FUNC(sub_825126A0)
     }
     else
     {
-        if (auto& spInputManager = pDoc->m_InputManagers[0])
+        if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
         {
-            auto& rPadState = spInputManager->m_State;
-
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
+            if (pTitleTask->m_State == Sonicteam::TitleTask::TitleState_Wait)
             {
-                if (pTitleTask->m_State == Sonicteam::TitleTask::TitleState_Wait)
-                {
-                    // Play Title_Close_03.
-                    Game_PlaySound("deside");
-                    GuestToHostFunction<int>(sub_825119D8, pTitleTask, 9, 0);
+                // Play Title_Close_03.
+                Game_PlaySound("deside");
+                GuestToHostFunction<int>(sub_825119D8, pTitleTask, 9, 0);
                     
-                    OpenYesNoMessage("Title_Message_Quit", TITLE_OUTRO_FRAMES, 1, []() { AppMarathonRecomp::Exit(); }, [&]()
-                    {
-                        // Play Title_Open.
-                        pTitleTask->m_MovieWaitTime = Sonicteam::TitleTask::ms_DefaultMovieWaitTime;
-                        GuestToHostFunction<int>(sub_825119D8, pTitleTask, 0, 0);
-                        g_ignoreDelayPreference = true;
-                    });
-                }
-                else if (pTitleTask->m_State == Sonicteam::TitleTask::TitleState_OptionsWait)
+                OpenYesNoMessage("Title_Message_Quit", TITLE_OUTRO_FRAMES, 1, []() { AppMarathonRecomp::Exit(); }, [&]()
                 {
-                    // Return to title wait.
-                    Game_PlaySound("window_close");
-                    GuestToHostFunction<int>(sub_825119D8, pTitleTask, 1, 1);
-                    GuestToHostFunction<int>(sub_82511CA0, pTitleTask, (int)Sonicteam::TitleTask::TitleState_Wait);
-                }
+                    // Play Title_Open.
+                    pTitleTask->m_MovieWaitTime = Sonicteam::TitleTask::ms_DefaultMovieWaitTime;
+                    GuestToHostFunction<int>(sub_825119D8, pTitleTask, 0, 0);
+                    g_ignoreDelayPreference = true;
+                });
+            }
+            else if (pTitleTask->m_State == Sonicteam::TitleTask::TitleState_OptionsWait)
+            {
+                // Return to title wait.
+                Game_PlaySound("window_close");
+                GuestToHostFunction<int>(sub_825119D8, pTitleTask, 1, 1);
+                GuestToHostFunction<int>(sub_82511CA0, pTitleTask, (int)Sonicteam::TitleTask::TitleState_Wait);
             }
         }
 

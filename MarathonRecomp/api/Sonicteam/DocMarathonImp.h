@@ -140,6 +140,14 @@ namespace Sonicteam
         MARATHON_INSERT_PADDING(0x0C);
         SoX::RefSharedPointer<SoX::ArcHandle> m_spCacheArcHandle;
         SoX::RefSharedPointer<SoX::ArcHandle> m_spParticleDataArcHandle;
+
+        SoX::Input::Manager* GetInputManager(uint32_t in_userIndex = 0)
+        {
+            if (in_userIndex >= m_PadIDs.Capacity())
+                in_userIndex = 0;
+
+            return m_InputManagers[m_PadIDs[in_userIndex]].get();
+        }
     };
 
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon::MyCue, 0x2C);
