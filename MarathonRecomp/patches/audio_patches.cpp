@@ -6,19 +6,19 @@
 #include <user/config.h>
 #include <app.h>
 
-int AudioPatches::m_isAttenuationSupported = -1;
+static int g_IsAttenuationSupported = -1;
 
 bool AudioPatches::CanAttenuate()
 {
 #if _WIN32
-    if (m_isAttenuationSupported >= 0)
-        return m_isAttenuationSupported;
+    if (g_IsAttenuationSupported >= 0)
+        return g_IsAttenuationSupported;
 
     auto version = os::version::GetOSVersion();
 
-    m_isAttenuationSupported = version.Major >= 10 && version.Build >= 17763;
+    g_IsAttenuationSupported = version.Major >= 10 && version.Build >= 17763;
 
-    return m_isAttenuationSupported;
+    return g_IsAttenuationSupported;
 #elif __linux__
     return true;
 #else
@@ -39,7 +39,7 @@ void AudioPatches::Update(float deltaTime)
     {
         auto time = 1.0f - expf(2.5f * -deltaTime);
 
-        if (os::media::IsExternalMediaPlaying())
+        if (os::media::GetExternalMediaPlaybackStatus() == os::media::MediaPlaybackStatus::Playing)
         {
             pAudioEngine->m_MusicVolume = std::lerp(pAudioEngine->m_MusicVolume, 0.0f, time);
         }
@@ -54,6 +54,35 @@ void AudioPatches::Update(float deltaTime)
     }
 
     pAudioEngine->m_EffectsVolume = Config::EffectsVolume;
+}
+
+static os::media::MediaPlaybackStatus g_LastExternalMediaPlaybackStatus{};
+
+// Sonicteam::SoX::ApplicationXenon::ProcMsgOverrideBGM
+// This is used by the game on real hardware to pause the Xbox media player
+// upon starting pre-rendered cutscenes specifically, as the BGM in them is
+// part of the main audio track and cannot be changed.
+PPC_FUNC(sub_82827610)
+{
+    if (!Config::MusicAttenuation)
+        return;
+
+    g_LastExternalMediaPlaybackStatus = os::media::GetExternalMediaPlaybackStatus();
+
+    os::media::SetExternalMediaPlaybackStatus(os::media::MediaPlaybackStatus::Paused);
+}
+
+// Sonicteam::SoX::ApplicationXenon::ProcMsgRestoreBGM
+PPC_FUNC(sub_828276E8)
+{
+    if (!Config::MusicAttenuation)
+        return;
+
+    // Don't attempt to restore the last playback status if it has since changed.
+    if (os::media::GetExternalMediaPlaybackStatus() != os::media::MediaPlaybackStatus::Paused)
+        return;
+
+    os::media::SetExternalMediaPlaybackStatus(g_LastExternalMediaPlaybackStatus);
 }
 
 void PowerUpJingleDurationFix(PPCRegister& duration)

@@ -2,5 +2,13 @@
 
 namespace os::media
 {
-    bool IsExternalMediaPlaying();
+    enum class MediaPlaybackStatus
+    {
+        Stopped,
+        Playing,
+        Paused
+    };
+
+    MediaPlaybackStatus GetExternalMediaPlaybackStatus();
+    void SetExternalMediaPlaybackStatus(MediaPlaybackStatus in_status);
 }
