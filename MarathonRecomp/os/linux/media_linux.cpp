@@ -10,13 +10,6 @@
 #include <os/logger.h>
 #include <utils/host_thread.h>
 
-enum class PlaybackStatus
-{
-    Stopped,
-    Playing,
-    Paused
-};
-
 static const char* DBusInterface = "org.freedesktop.DBus";
 static const char* DBusPropertiesInterface = "org.freedesktop.DBus.Properties";
 static const char* DBusPath = "/org/freedesktop/DBus";
@@ -25,40 +18,40 @@ static const char* MPRIS2PlayerInterface = "org.mpris.MediaPlayer2.Player";
 static const char* MPRIS2Path = "/org/mpris/MediaPlayer2";
 
 static std::optional<HostThread> g_dbusThread;
-static std::unordered_map<std::string, PlaybackStatus> g_playerStatus;
+static std::unordered_map<std::string, os::media::MediaPlaybackStatus> g_playerStatus;
 static std::atomic<bool> g_isPlaying = false;
 
-static PlaybackStatus PlaybackStatusFromString(const char* str)
+static os::media::MediaPlaybackStatus PlaybackStatusFromString(const char* str)
 {
     if (g_str_equal(str, "Playing"))
-        return PlaybackStatus::Playing;
+        return os::media::MediaPlaybackStatus::Playing;
     else if (g_str_equal(str, "Paused"))
-        return PlaybackStatus::Paused;
+        return os::media::MediaPlaybackStatus::Paused;
     else
-        return PlaybackStatus::Stopped;
+        return os::media::MediaPlaybackStatus::Stopped;
 }
 
 static void UpdateActiveStatus()
 {
     g_isPlaying = std::ranges::any_of(
             g_playerStatus | std::views::values,
-            [](PlaybackStatus status) { return status == PlaybackStatus::Playing; }
+            [](os::media::MediaPlaybackStatus status) { return status == os::media::MediaPlaybackStatus::Playing; }
     );
 }
 
-static void UpdateActivePlayers(const char* name, PlaybackStatus status)
+static void UpdateActivePlayers(const char* name, os::media::MediaPlaybackStatus status)
 {
     g_playerStatus.insert_or_assign(name, status);
     UpdateActiveStatus();
 }
 
-static PlaybackStatus MPRISGetPlaybackStatus(GDBusConnection* connection, const gchar* name)
+static os::media::MediaPlaybackStatus MPRISGetPlaybackStatus(GDBusConnection* connection, const gchar* name)
 {
     GError* error;
     GVariant* response;
     GVariant* tupleChild;
     GVariant* value;
-    PlaybackStatus status;
+    os::media::MediaPlaybackStatus status;
 
     error = NULL;
 
@@ -80,7 +73,7 @@ static PlaybackStatus MPRISGetPlaybackStatus(GDBusConnection* connection, const 
     {
         LOGF_ERROR("Failed to process D-Bus Get: {}", error->message);
         g_clear_error(&error);
-        return PlaybackStatus::Stopped;
+        return os::media::MediaPlaybackStatus::Stopped;
     }
 
     tupleChild = g_variant_get_child_value(response, 0);
@@ -90,7 +83,7 @@ static PlaybackStatus MPRISGetPlaybackStatus(GDBusConnection* connection, const 
     {
         LOG_ERROR("Failed to process D-Bus Get");
         g_variant_unref(tupleChild);
-        return PlaybackStatus::Stopped;
+        return os::media::MediaPlaybackStatus::Stopped;
     }
 
     status = PlaybackStatusFromString(g_variant_get_string(value, NULL));
@@ -151,7 +144,7 @@ static void MPRISPropertiesChanged(GDBusConnection* connection,
     GVariantIter iter;
     const char* key;
     GVariant* value;
-    PlaybackStatus playbackStatus;
+    os::media::MediaPlaybackStatus playbackStatus;
 
     g_variant_get_child(parameters, 0, "&s", &interface);
     g_variant_get_child(parameters, 1, "@a{sv}", &changed);
@@ -204,7 +197,7 @@ static void DBusListNamesReceived(GObject* object, GAsyncResult* res, gpointer u
     {
         GVariant* ownerResponse;
         const gchar* ownerName;
-        PlaybackStatus status;
+        os::media::MediaPlaybackStatus status;
 
         if (!g_str_has_prefix(name, MPRIS2Interface))
             continue;
@@ -317,7 +310,7 @@ static void DBusThreadProc()
     g_main_loop_run(mainLoop);
 }
 
-bool os::media::IsExternalMediaPlaying()
+os::media::MediaPlaybackStatus os::media::GetExternalMediaPlaybackStatus()
 {
     if (!g_dbusThread)
     {
@@ -325,5 +318,13 @@ bool os::media::IsExternalMediaPlaying()
         g_dbusThread->Detach();
     }
 
-    return g_isPlaying;
+    // TODO
+    return g_isPlaying
+        ? os::media::MediaPlaybackState::Playing
+        : os::media::MediaPlaybackState::Stopped;
+}
+
+void os::media::SetExternalMediaPlaybackStatus(const os::media::MediaPlaybackStatus in_status)
+{
+    // TODO
 }
