@@ -28,21 +28,6 @@ static void OutputDebugStringAImpl(const char* str)
 #endif
 }
 
-#ifndef _WIN32
-int memcpy_s(void* dest, size_t dest_size, const void* src, size_t count)
-{
-    if (dest == nullptr || src == nullptr)
-        return EINVAL;
-
-    if (dest_size < count)
-        return ERANGE;
-
-    memcpy(dest, src, count);
-
-    return 0;
-}
-#endif
-
 static void cexit()
 {
     // gracefuln't
@@ -52,7 +37,6 @@ static void cexit()
 GUEST_FUNCTION_HOOK(sub_826DF680, memcpy);
 GUEST_FUNCTION_HOOK(sub_826DE940, memmove);
 GUEST_FUNCTION_HOOK(sub_826DFD40, memset);
-GUEST_FUNCTION_HOOK(sub_826DEA00, memcpy_s);
 GUEST_FUNCTION_HOOK(sub_826E27B8, cexit);
 
 GUEST_FUNCTION_HOOK(sub_826FCE58, QueryPerformanceCounterImpl);
