@@ -33,7 +33,7 @@ namespace HID
             }
 
             case SDL_EVENT_GAMEPAD_REMOVED:
-                g_Manager.Detach(g_Manager.Find(in_pEvent->gdevice.which));
+                g_Manager.Detach(g_Manager.FindPeripheral(in_pEvent->gdevice.which));
                 break;
 
             case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -89,7 +89,7 @@ namespace HID
         else if (io_rMessage.Is<MsgSetGamepadUser>())
         {
             const auto pMsgSetGamepadUser = static_cast<MsgSetGamepadUser*>(&io_rMessage);
-            const auto pPeripheral = FindUser(pMsgSetGamepadUser->UserID)->Find(pMsgSetGamepadUser->PeripheralID);
+            const auto pPeripheral = FindUser(pMsgSetGamepadUser->UserID)->FindPeripheral(pMsgSetGamepadUser->PeripheralID);
 
             if (pPeripheral->GetType() != PeripheralType::Gamepad)
                 return false;

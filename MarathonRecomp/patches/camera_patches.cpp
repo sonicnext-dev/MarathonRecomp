@@ -85,7 +85,7 @@ static bool GetRelativeMouseForPlayer(const uint32_t in_playerIndex, float* out_
 
     if (pUser)
     {
-        if (const auto pMouse = static_cast<HID::Mouse*>(pUser->Find(HID::Mouse::ID)))
+        if (const auto pMouse = static_cast<HID::Mouse*>(pUser->FindPeripheral(HID::Mouse::ID)))
         {
             // Scale sensitivity exponentially to make increments a little less egregious in the upper half.
             const auto sensitivity = std::lerp(0.01f, 1.0f, std::powf(Config::MouseSensitivity, 3.0f));

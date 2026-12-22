@@ -4,6 +4,9 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to the peripheral manager and its users that a user is changing slot.
+    /// 
     class MsgChangeUser : public Message<MsgChangeUser>
     {
     public:

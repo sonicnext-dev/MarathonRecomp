@@ -44,7 +44,7 @@ namespace HID
     {
         XAMINPUT_GAMEPAD result{};
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (!in_pNode->GetActive())
                 return true;
@@ -81,7 +81,7 @@ namespace HID
     {
         XAMINPUT_VIBRATION result{};
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             const auto& rVibration = in_pNode->GetVibration();
 
@@ -98,7 +98,7 @@ namespace HID
     {
         auto result = true;
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (!in_pNode->SetVibration(in_rVibration, in_duration))
                 result = false;
@@ -130,7 +130,7 @@ namespace HID
     {
         auto result = true;
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (!in_pNode->ProcessMessage(io_rMessage))
                 result = false;
@@ -148,7 +148,7 @@ namespace HID
             const auto pMsgChangeUser = static_cast<MsgChangeUser*>(&io_rMessage);
 
             // Update user's peripherals to use the new ID.
-            Walk([&](IPeripheral* in_pNode) -> bool
+            WalkPeripherals([&](IPeripheral* in_pNode) -> bool
             {
                 GetManager()->ProcessMessage<MsgSetGamepadUser>(ID, in_pNode->GetID());
                 return true;

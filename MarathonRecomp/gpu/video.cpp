@@ -1982,10 +1982,10 @@ static void DrawImGui()
 
     const auto pHidManager = HID::GetManager();
 
-    if (const auto pKeyboard = pHidManager->Find(HID::Keyboard::ID))
+    if (const auto pKeyboard = pHidManager->FindPeripheral(HID::Keyboard::ID))
         pKeyboard->SetActive(!io.WantCaptureKeyboard);
 
-    if (const auto pMouse = pHidManager->Find(HID::Mouse::ID))
+    if (const auto pMouse = pHidManager->FindPeripheral(HID::Mouse::ID))
         pMouse->SetActive(!io.WantCaptureMouse);
 
     ImGui::NewFrame();

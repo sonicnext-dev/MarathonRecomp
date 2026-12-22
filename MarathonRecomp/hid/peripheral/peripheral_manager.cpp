@@ -38,7 +38,7 @@ namespace HID
         if (!in_spPeripheral)
             return result;
 
-        const auto keyboardUsers = FindUsers(Find(Keyboard::ID));
+        const auto keyboardUsers = FindUsers(FindPeripheral(Keyboard::ID));
 
         // Unregister keyboard, we'll set it back up later.
         ProcessMessage<MsgUnregisterKeyboard>();
@@ -80,7 +80,7 @@ namespace HID
         return true;
     }
 
-    bool PeripheralManager::Detach()
+    bool PeripheralManager::DetachAll()
     {
         return false;
     }
@@ -90,7 +90,7 @@ namespace HID
         IPeripheral* result{};
         bool found{};
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (in_pNode->IsMutator())
             {
@@ -113,7 +113,7 @@ namespace HID
         return m_LastMutator;
     }
 
-    IPeripheral* PeripheralManager::Find(const uint32_t in_id)
+    IPeripheral* PeripheralManager::FindPeripheral(const uint32_t in_id)
     {
         for (const auto& spPeripheral : g_Peripherals)
         {
@@ -124,7 +124,7 @@ namespace HID
         return nullptr;
     }
 
-    bool PeripheralManager::Walk(const IPeripheralManager::PeripheralWalker& in_rVisitor)
+    bool PeripheralManager::WalkPeripherals(const IPeripheralManager::PeripheralWalker& in_rVisitor)
     {
         for (const auto& spPeripheral : g_Peripherals)
         {
@@ -238,7 +238,7 @@ namespace HID
                 currentIds.clear();
 
                 // Gather all gamepad IDs for current user.
-                rUser.Walk([&](IPeripheral* in_pNode) -> bool
+                rUser.WalkPeripherals([&](IPeripheral* in_pNode) -> bool
                 {
                     if (in_pNode->GetType() != PeripheralType::Gamepad)
                         return true;
@@ -250,7 +250,7 @@ namespace HID
 
                 // Detach all gamepads from current user.
                 for (const auto& rId : currentIds)
-                    rUser.Detach(rUser.Find(rId));
+                    rUser.Detach(rUser.FindPeripheral(rId));
 
                 if (nextIds.empty())
                     continue;
@@ -267,8 +267,8 @@ namespace HID
         }
         else if (io_rMessage.Is<MsgUnregisterKeyboard>())
         {
-            Detach(Find(Keyboard::ID));
-            Detach(Find(Mouse::ID));
+            Detach(FindPeripheral(Keyboard::ID));
+            Detach(FindPeripheral(Mouse::ID));
         }
 
         return true;
@@ -297,7 +297,7 @@ namespace HID
 
         for (auto& rUser : g_Users)
         {
-            rUser.Walk([&](IPeripheral* in_pNode) -> bool
+            rUser.WalkPeripherals([&](IPeripheral* in_pNode) -> bool
             {
                 if (in_pNode->GetID() == in_pPeripheral->GetID())
                 {
