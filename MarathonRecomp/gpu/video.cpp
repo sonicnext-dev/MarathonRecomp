@@ -1939,6 +1939,9 @@ static std::vector<std::function<void()>> g_imguiDrawQueue{};
 
 void Video::EnqueueImGuiDraw(const std::function<void()>& in_rEvent)
 {
+    if (HostThread::GetCurrentID() != g_mainThreadId)
+        return;
+
     g_imguiDrawQueue.push_back(in_rEvent);
 }
 
@@ -2003,10 +2006,13 @@ static void DrawImGui()
     BlackBar::Draw();
     CsdModifierManager::DrawDebug();
 
-    for (const auto& rEvent : g_imguiDrawQueue)
-        rEvent();
+    if (HostThread::GetCurrentID() == g_mainThreadId)
+    {
+        for (const auto& rEvent : g_imguiDrawQueue)
+            rEvent();
 
-    g_imguiDrawQueue.clear();
+        g_imguiDrawQueue.clear();
+    }
 
     assert(ImGui::GetBackgroundDrawList()->_ClipRectStack.Size == 1 && "Some clip rects were not removed from the stack!");
 
