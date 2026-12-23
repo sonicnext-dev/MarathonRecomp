@@ -158,8 +158,6 @@ PPC_FUNC(sub_8262A568)
 
     g_pApp = pApp;
 
-    pApp->m_IsReturningToTitle = pApp->ms_BootDirectlyToTitle || Config::BootDirectlyToTitle;
-
     ImFontAtlasSnapshot::Init();
     InitPatches();
 }
