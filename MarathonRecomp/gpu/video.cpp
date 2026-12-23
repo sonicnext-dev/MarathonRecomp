@@ -1939,6 +1939,9 @@ static std::vector<std::function<void()>> g_imguiDrawQueue{};
 
 void Video::EnqueueImGuiDraw(const std::function<void()>& in_rEvent)
 {
+    if (HostThread::GetCurrentID() != g_mainThreadId)
+        return;
+
     g_imguiDrawQueue.push_back(in_rEvent);
 }
 
