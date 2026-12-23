@@ -1,10 +1,12 @@
 #include <cpu/guest_thread.h>
 #include <kernel/function.h>
+#include <kernel/io/disc_timing.h>
 #include <kernel/io/file_system.h>
 #include <kernel/xam.h>
 #include <kernel/xdm.h>
 #include <mod/mod_loader.h>
 #include <os/logger.h>
+#include <user/config.h>
 #include <user/paths.h>
 #include <stdafx.h>
 
@@ -12,6 +14,7 @@ struct FileHandle : KernelObject
 {
     std::fstream stream;
     std::filesystem::path path;
+    uint32_t discSector = UINT32_MAX;
 };
 
 struct FindHandle : KernelObject
@@ -140,6 +143,8 @@ FileHandle* XCreateFileA
     FileHandle *fileHandle = CreateKernelObject<FileHandle>();
     fileHandle->stream = std::move(fileStream);
     fileHandle->path = std::move(filePath);
+    fileHandle->discSector = DiscTiming::FindStartSector(lpFileName);
+
     return fileHandle;
 }
 
@@ -198,12 +203,22 @@ uint32_t XReadFile
         }
     }
 
-    uint32_t numberOfBytesRead;
-    hFile->stream.read((char *)(lpBuffer), nNumberOfBytesToRead);
+    const auto requestTime = std::chrono::steady_clock::now();
+    const std::streamoff readOffset = hFile->stream.tellg();
+
+    uint32_t numberOfBytesRead = 0;
+    hFile->stream.read(static_cast<char *>(lpBuffer), nNumberOfBytesToRead);
     if (!hFile->stream.bad())
     {
-        numberOfBytesRead = uint32_t(hFile->stream.gcount());
+        numberOfBytesRead = static_cast<uint32_t>(hFile->stream.gcount());
         result = TRUE;
+    }
+
+    if (result && Config::EmulateDiscTiming && hFile->discSector != UINT32_MAX && readOffset >= 0 && numberOfBytesRead != 0)
+    {
+        const auto firstSector = static_cast<uint32_t>(readOffset / 2048);
+        const auto lastSector = static_cast<uint32_t>((readOffset + numberOfBytesRead - 1) / 2048);
+        DiscTiming::Read(hFile->discSector + firstSector, lastSector - firstSector + 1, requestTime);
     }
 
     if (result)
@@ -257,40 +272,6 @@ uint32_t XSetFilePointer(FileHandle* hFile, int32_t lDistanceToMove, be<int32_t>
     return uint32_t(streamPos);
 }
 
-uint32_t XSetFilePointerEx(FileHandle* hFile, int32_t lDistanceToMove, LARGE_INTEGER* lpNewFilePointer, uint32_t dwMoveMethod)
-{
-    std::fstream::seekdir streamSeekDir = {};
-    switch (dwMoveMethod)
-    {
-    case FILE_BEGIN:
-        streamSeekDir = std::ios::beg;
-        break;
-    case FILE_CURRENT:
-        streamSeekDir = std::ios::cur;
-        break;
-    case FILE_END:
-        streamSeekDir = std::ios::end;
-        break;
-    default:
-        assert(false && "Unknown move method.");
-        break;
-    }
-
-    hFile->stream.clear();
-    hFile->stream.seekg(lDistanceToMove, streamSeekDir);
-    if (hFile->stream.bad())
-    {
-        return FALSE;
-    }
-
-    if (lpNewFilePointer != nullptr)
-    {
-        lpNewFilePointer->QuadPart = ByteSwap(int64_t(hFile->stream.tellg()));
-    }
-
-    return TRUE;
-}
-
 FindHandle* XFindFirstFileA(const char* lpFileName, WIN32_FIND_DATAA* lpFindFileData)
 {
     std::string_view path = lpFileName;
@@ -330,32 +311,6 @@ uint32_t XFindNextFileA(FindHandle* Handle, WIN32_FIND_DATAA* lpFindFileData)
         Handle->fillFindData(lpFindFileData);
         return TRUE;
     }
-}
-
-uint32_t XReadFileEx(FileHandle* hFile, void* lpBuffer, uint32_t nNumberOfBytesToRead, XOVERLAPPED* lpOverlapped, uint32_t lpCompletionRoutine)
-{
-    uint32_t result = FALSE;
-    uint32_t numberOfBytesRead;
-    std::streamoff streamOffset = lpOverlapped->Offset + (std::streamoff(lpOverlapped->OffsetHigh.get()) << 32U);
-    hFile->stream.clear();
-    hFile->stream.seekg(streamOffset, std::ios::beg);
-    if (hFile->stream.bad())
-        return FALSE;
-
-    hFile->stream.read((char *)(lpBuffer), nNumberOfBytesToRead);
-    if (!hFile->stream.bad())
-    {
-        numberOfBytesRead = uint32_t(hFile->stream.gcount());
-        result = TRUE;
-    }
-
-    if (result)
-    {
-        lpOverlapped->Internal = 0;
-        lpOverlapped->InternalHigh = numberOfBytesRead;
-    }
-
-    return result;
 }
 
 uint32_t XGetFileAttributesA(const char* lpFileName)

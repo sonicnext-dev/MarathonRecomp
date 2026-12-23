@@ -77,6 +77,8 @@ set(MARATHON_RECOMP_KERNEL_CXX_SOURCES
     "kernel/memory.cpp"
     "kernel/misc.cpp"
     "kernel/xam.cpp"
+    "kernel/io/disc_sectors.cpp"
+    "kernel/io/disc_timing.cpp"
     "kernel/io/file_system.cpp"
 )
 

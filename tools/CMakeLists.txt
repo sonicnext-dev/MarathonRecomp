@@ -9,6 +9,7 @@ if (MARATHON_RECOMP_OPTIMIZE_TOOLS)
 endif()
 
 add_subdirectory(${MARATHON_RECOMP_TOOLS_ROOT}/bc_diff)
+add_subdirectory(${MARATHON_RECOMP_TOOLS_ROOT}/discmapper)
 add_subdirectory(${MARATHON_RECOMP_TOOLS_ROOT}/file_to_c)
 add_subdirectory(${MARATHON_RECOMP_TOOLS_ROOT}/fshasher)
 add_subdirectory(${MARATHON_RECOMP_TOOLS_ROOT}/u8extract)

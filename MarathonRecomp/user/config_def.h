@@ -136,6 +136,7 @@ CONFIG_DEFINE_LOCALISED("Codes", bool, DisableTitleInputDelay, false, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, E3ChainJumpSpeed, false, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, E3CheckpointBehavior, false, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, E3RespawnTime, false, false);
+CONFIG_DEFINE_LOCALISED("Codes", bool, EmulateDiscTiming, false, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, EnableDebugMode, false, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, FixEnvironmentMaps, true, false);
 CONFIG_DEFINE_LOCALISED("Codes", bool, FixOmegaShotCollision, false, false);
