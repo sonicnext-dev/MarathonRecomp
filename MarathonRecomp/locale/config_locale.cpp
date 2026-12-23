@@ -1058,6 +1058,11 @@ CONFIG_DEFINE_LOCALE(E3RespawnTime)
     { ELanguage::English, { "E3 Respawn Time", "Decreases the respawn time to be more akin to the E3 demo." } }
 };
 
+CONFIG_DEFINE_LOCALE(EmulateDiscTiming)
+{
+    { ELanguage::English, { "Emulate Disc Timing", "Use approximate disc seek timing. This greatly increases loading times." } }
+};
+
 CONFIG_DEFINE_LOCALE(EnableDebugMode)
 {
     { ELanguage::English, { "Enable Debug Mode", "Enables debug mode to be toggled by pressing the ${picture(button_back)} button." } }

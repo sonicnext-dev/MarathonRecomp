@@ -1,10 +1,12 @@
 #include <cpu/guest_thread.h>
 #include <kernel/function.h>
+#include <kernel/io/disc_timing.h>
 #include <kernel/io/file_system.h>
 #include <kernel/xam.h>
 #include <kernel/xdm.h>
 #include <mod/mod_loader.h>
 #include <os/logger.h>
+#include <user/config.h>
 #include <user/paths.h>
 #include <stdafx.h>
 
@@ -12,6 +14,7 @@ struct FileHandle : KernelObject
 {
     std::fstream stream;
     std::filesystem::path path;
+    uint32_t discSector = UINT32_MAX;
 };
 
 struct FindHandle : KernelObject
@@ -140,6 +143,8 @@ FileHandle* XCreateFileA
     FileHandle *fileHandle = CreateKernelObject<FileHandle>();
     fileHandle->stream = std::move(fileStream);
     fileHandle->path = std::move(filePath);
+    fileHandle->discSector = DiscTiming::FindStartSector(lpFileName);
+
     return fileHandle;
 }
 
@@ -198,12 +203,22 @@ uint32_t XReadFile
         }
     }
 
-    uint32_t numberOfBytesRead;
-    hFile->stream.read((char *)(lpBuffer), nNumberOfBytesToRead);
+    const auto requestTime = std::chrono::steady_clock::now();
+    const std::streamoff readOffset = hFile->stream.tellg();
+
+    uint32_t numberOfBytesRead = 0;
+    hFile->stream.read(static_cast<char *>(lpBuffer), nNumberOfBytesToRead);
     if (!hFile->stream.bad())
     {
-        numberOfBytesRead = uint32_t(hFile->stream.gcount());
+        numberOfBytesRead = static_cast<uint32_t>(hFile->stream.gcount());
         result = TRUE;
+    }
+
+    if (result && Config::EmulateDiscTiming && hFile->discSector != UINT32_MAX && readOffset >= 0 && numberOfBytesRead != 0)
+    {
+        const auto firstSector = static_cast<uint32_t>(readOffset / 2048);
+        const auto lastSector = static_cast<uint32_t>((readOffset + numberOfBytesRead - 1) / 2048);
+        DiscTiming::Read(hFile->discSector + firstSector, lastSector - firstSector + 1, requestTime);
     }
 
     if (result)
