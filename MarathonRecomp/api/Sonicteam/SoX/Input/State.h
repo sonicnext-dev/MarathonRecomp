@@ -35,6 +35,13 @@ namespace Sonicteam::SoX::Input
         {
             return (ReleasedButtons & in_buttons) == in_buttons;
         }
+
+        bool IsActive() const
+        {
+            return Buttons != 0 ||
+                   LeftStickX != 0.0f || LeftStickY != 0.0f ||
+                   RightStickX != 0.0f || RightStickY != 0.0f;
+        }
     };
 
     MARATHON_ASSERT_OFFSETOF(State, Buttons, 0x00);

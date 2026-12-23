@@ -1,4 +1,5 @@
 #include <api/Marathon.h>
+#include <hid/message/messages.h>
 #include <hid/hid.h>
 #include <os/locale.h>
 #include <patches/aspect_ratio_patches.h>
@@ -51,6 +52,30 @@ PPC_FUNC(sub_8289CB70)
     {
         ImGui::GetBackgroundDrawList()->AddText(g_pFntArialUni, Scale(12), position, color, text.c_str());
     });
+}
+
+// StateDevTitle::Update
+PPC_FUNC_IMPL(__imp__sub_82162298);
+PPC_FUNC(sub_82162298)
+{
+    const auto pApp = AppMarathonRecomp::GetInstance();
+    const auto pHidManager = HID::GetManager();
+
+    const auto& rInputManagers = pApp->m_pDoc->m_InputManagers;
+
+    // Update primary user to the last peripheral that was used.
+    for (int i = 1; i < rInputManagers.size(); i++)
+    {
+        const auto pInputManager = rInputManagers[i].get();
+
+        if (!pInputManager)
+            continue;
+
+        if (pInputManager->m_State.IsActive())
+            pHidManager->ProcessMessage<HID::MsgChangeUser>(i, 0);
+    }
+
+    __imp__sub_82162298(ctx, base);
 }
 
 void StageSelectMode_SetMultiplayerGameMode(PPCRegister& r3)
