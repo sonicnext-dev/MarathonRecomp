@@ -1,4 +1,5 @@
 #include <api/Marathon.h>
+#include <hid/message/messages.h>
 #include <hid/hid.h>
 #include <os/locale.h>
 #include <patches/aspect_ratio_patches.h>
@@ -51,6 +52,30 @@ PPC_FUNC(sub_8289CB70)
     {
         ImGui::GetBackgroundDrawList()->AddText(g_pFntArialUni, Scale(12), position, color, text.c_str());
     });
+}
+
+// StateDevTitle::Update
+PPC_FUNC_IMPL(__imp__sub_82162298);
+PPC_FUNC(sub_82162298)
+{
+    const auto pApp = AppMarathonRecomp::GetInstance();
+    const auto pHidManager = HID::GetManager();
+
+    const auto& rInputManagers = pApp->m_pDoc->m_InputManagers;
+
+    // Update primary user to the last peripheral that was used.
+    for (int i = 1; i < rInputManagers.size(); i++)
+    {
+        const auto pInputManager = rInputManagers[i].get();
+
+        if (!pInputManager)
+            continue;
+
+        if (pInputManager->m_State.IsActive())
+            pHidManager->ProcessMessage<HID::MsgChangeUser>(i, 0);
+    }
+
+    __imp__sub_82162298(ctx, base);
 }
 
 void StageSelectMode_SetMultiplayerGameMode(PPCRegister& r3)
@@ -168,7 +193,7 @@ PPC_FUNC(sub_82195500)
                 case 1:
                 {
                     // Toggle debug posture on Select press.
-                    if (pPlayer->m_SetupModuleIndexPrefix == 1 && pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_Back))
+                    if (pPlayer->m_SetupModuleIndexPrefix == 1 && pInputManager->m_State.IsPressed(Sonicteam::SoX::Input::Button_Select))
                     {
                         pPlayer->m_SetupModuleIndexPostfix = 2;
                         LOGN("Debug Mode: Enabled");
@@ -180,7 +205,7 @@ PPC_FUNC(sub_82195500)
                 case 2:
                 {
                     // Toggle camera volume collision on B press.
-                    if (pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+                    if (pInputManager->m_State.IsPressed(Sonicteam::SoX::Input::Button_East))
                     {
                         const auto pGame = AppMarathonRecomp::GetInstance()->GetGame();
                         const auto pZock = pPlayer->FindPlugIn<Sonicteam::Player::Zock>("zock");
@@ -198,14 +223,14 @@ PPC_FUNC(sub_82195500)
         }
 
         // Toggle demo camera on right stick press.
-        if (Config::RestoreDemoCameraMode && pInputManager->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_RightStick))
+        if (Config::RestoreDemoCameraMode && pInputManager->m_State.IsPressed(Sonicteam::SoX::Input::Button_RightStick))
         {
             const auto pCameraman = pPlayer->GetCameraman();
 
             if (const auto pCameraMode = pCameraman->m_spCameraModeManager->m_spCameraMode.get())
             {
                 guest_stack_var<Sonicteam::Message::Camera::Cameraman::MsgSetDemoCameraMode> msgSetDemoCameraMode;
-                msgSetDemoCameraMode->PadID = pInputManager->ID;
+                msgSetDemoCameraMode->PeripheralID = pInputManager->m_ID;
                 msgSetDemoCameraMode->TargetActorID = pPlayer->m_ActorID;
                 msgSetDemoCameraMode->Enabled = pCameraMode->m_pVftable.ptr != 0x82002004;
 
@@ -245,9 +270,9 @@ void PlayerDebugMode_RegisterLuaSetup(PPCRegister& str, PPCRegister& index)
 
 bool PlayerDebugMode_RemapDebugExitButton(PPCRegister& r30)
 {
-    const auto pPadState = reinterpret_cast<Sonicteam::SoX::Input::PadState*>(g_memory.Translate(r30.u32));
+    const auto pPadState = reinterpret_cast<Sonicteam::SoX::Input::State*>(g_memory.Translate(r30.u32));
 
-    if (pPadState->IsPressed(Sonicteam::SoX::Input::PadButton_Back))
+    if (pPadState->IsPressed(Sonicteam::SoX::Input::Button_Select))
     {
         LOGN("Debug Mode: Disabled");
         return true;

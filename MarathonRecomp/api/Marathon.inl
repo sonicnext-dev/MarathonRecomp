@@ -70,6 +70,14 @@ public:
     }
 };
 
+template <typename T>
+inline constexpr int GetBitIndex(T in_value)
+{
+    const auto value = static_cast<std::underlying_type_t<T>>(in_value);
+
+    return value != 0 ? std::countr_zero(value) : -1;
+}
+
 inline size_t strlenU16(const char16_t* str)
 {
     size_t result = 0;

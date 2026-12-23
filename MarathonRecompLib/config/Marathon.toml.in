@@ -121,6 +121,15 @@ name = "App_Run_PostUpdate"
 address = 0x825B19D8
 registers = ["r31"]
 
+# The menu input listeners set the repeat delay to 1.0 every frame when the game is unfocused,
+# presumably to wait for the Xbox Guide outro animation to finish. This results in there being
+# a full second of inputs being dropped when the game is focused again. Not ideal for a PC port.
+# This does an early return if the game is unfocused instead, which removes the delay.
+[[midasm_hook]]
+name = "NOP"
+address = 0x821942D4
+jump_address = 0x821943E8
+
 [[midasm_hook]]
 name = "TitleTask_SetDefaultOption"
 address = 0x82512B10

@@ -4,6 +4,10 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to the peripheral manager to register the keyboard
+    /// and mouse to the specified user.
+    /// 
     class MsgRegisterKeyboard : public Message<MsgRegisterKeyboard>
     {
     public:

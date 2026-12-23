@@ -4,6 +4,10 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to the peripheral manager to set the specified peripheral
+    /// to use the specified user ID.
+    /// 
     class MsgSetGamepadUser : public Message<MsgSetGamepadUser>
     {
     public:

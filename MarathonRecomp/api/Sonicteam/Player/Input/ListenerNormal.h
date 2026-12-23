@@ -2,7 +2,7 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/Camera/Cameraman.h>
-#include <Sonicteam/Player/Input/AccumulativeAction.h>
+#include <Sonicteam/Player/Input/CumulativeAction.h>
 #include <Sonicteam/Player/Input/IListener.h>
 #include <Sonicteam/Player/Input/TimedAction.h>
 #include <Sonicteam/Player/IPlugIn.h>
@@ -51,7 +51,7 @@ namespace Sonicteam::Player::Input
         stdx::deque<SoX::Math::Vector2> m_LeftStickHistory;
         be<float> m_Field74;
         TimedAction m_SouthTimedAction;
-        AccumulativeAction m_WestAccumulativeAction;
+        CumulativeAction m_WestCumulativeAction;
         be<uint32_t> m_SouthAction;
         be<uint32_t> m_WestAction;
         be<uint32_t> m_NorthAction;
@@ -68,7 +68,7 @@ namespace Sonicteam::Player::Input
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_LeftStickHistory, 0x60);
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_Field74, 0x74);
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_SouthTimedAction, 0x78);
-    MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_WestAccumulativeAction, 0x88);
+    MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_WestCumulativeAction, 0x88);
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_SouthAction, 0x9C);
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_WestAction, 0xA0);
     MARATHON_ASSERT_OFFSETOF(ListenerNormal, m_NorthAction, 0xA4);

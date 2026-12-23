@@ -185,7 +185,7 @@ static void ResetSelection()
 
     if (!AppMarathonRecomp::GetInstance())
     {
-        if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
+        if (const auto pMutator = HID::GetManager()->FindUser(0)->GetMutator())
         {
             // Always use -1 for mouse input to prevent the selection
             // cursor from erroneously appearing where it shouldn't.
@@ -216,7 +216,7 @@ void MessageWindow::Draw()
     auto drawList = ImGui::GetBackgroundDrawList();
     auto peripheralType = HID::PeripheralType::Gamepad;
 
-    if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
+    if (const auto pMutator = HID::GetManager()->FindUser(0)->GetMutator())
         peripheralType = pMutator->GetType();
 
     const auto pApp = AppMarathonRecomp::GetInstance();
@@ -227,25 +227,25 @@ void MessageWindow::Draw()
         // Always assume keyboard to prevent mouse from blocking control in-game.
         peripheralType = HID::PeripheralType::Keyboard;
 
-        if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
+        if (const auto pInputManager = pApp->m_pDoc->GetUserInputManager())
         {
-            auto& rPadState = spInputManager->PadState;
+            const auto& rPadState = pInputManager->m_State;
 
             g_joypadAxis.y = -rPadState.LeftStickY;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadUp))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadUp))
                 g_joypadAxis.y = 1.0f;
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_DPadDown))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_DPadDown))
                 g_joypadAxis.y = -1.0f;
 
-            g_isAccepted = rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_South) ||
-                           rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_West);
+            g_isAccepted = rPadState.IsPressed(Sonicteam::SoX::Input::Button_South) ||
+                           rPadState.IsPressed(Sonicteam::SoX::Input::Button_West);
 
-            g_isDeclined = rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East);
+            g_isDeclined = rPadState.IsPressed(Sonicteam::SoX::Input::Button_East);
 
             if (peripheralType == HID::PeripheralType::Keyboard)
-                g_isAccepted = g_isAccepted || rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_Start);
+                g_isAccepted = g_isAccepted || rPadState.IsPressed(Sonicteam::SoX::Input::Button_Start);
         }
     }
 

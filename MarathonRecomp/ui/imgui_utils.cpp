@@ -1258,7 +1258,7 @@ ImGuiTextInterpData GetHidInterpTextData()
 
     if (!AppMarathonRecomp::GetInstance())
     {
-        if (const auto pMutator = HID::GetManager()->GetUser(0)->GetMutator())
+        if (const auto pMutator = HID::GetManager()->FindUser(0)->GetMutator())
         {
             const auto type = pMutator->GetType();
             const auto isKeyboard = type == HID::PeripheralType::Keyboard;

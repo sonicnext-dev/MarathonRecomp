@@ -4,6 +4,11 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to a peripheral to prohibit specific simulated gamepad inputs.
+    /// 
+    /// This message is currently not implemented (and preferrably shouldn't need to be).
+    /// 
     class MsgSetProhibitedInputs : public Message<MsgSetProhibitedInputs>
     {
     public:

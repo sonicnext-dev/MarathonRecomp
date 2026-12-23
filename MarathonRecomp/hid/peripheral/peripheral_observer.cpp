@@ -40,11 +40,11 @@ namespace HID
         });
     }
 
-    bool PeripheralObserver::Detach()
+    bool PeripheralObserver::DetachAll()
     {
         auto result = true;
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (!Detach(in_pNode))
                 result = false;
@@ -60,7 +60,7 @@ namespace HID
         IPeripheral* result{};
         bool found{};
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (in_pNode->IsMutator())
             {
@@ -83,11 +83,11 @@ namespace HID
         return m_LastMutator;
     }
 
-    IPeripheral* PeripheralObserver::Find(const uint32_t in_id)
+    IPeripheral* PeripheralObserver::FindPeripheral(const uint32_t in_id)
     {
         IPeripheral* result{};
 
-        Walk([&](IPeripheral* in_pNode) -> bool
+        WalkPeripherals([&](IPeripheral* in_pNode) -> bool
         {
             if (in_pNode->GetID() == in_id)
             {
@@ -101,7 +101,7 @@ namespace HID
         return result;
     }
 
-    bool PeripheralObserver::Walk(const PeripheralWalker& in_rVisitor)
+    bool PeripheralObserver::WalkPeripherals(const PeripheralWalker& in_rVisitor)
     {
         const auto observees = m_Observees;
 

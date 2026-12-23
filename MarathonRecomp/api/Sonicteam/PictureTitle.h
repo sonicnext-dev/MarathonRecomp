@@ -12,14 +12,14 @@ namespace Sonicteam
     class PictureTitle : public PicBase, public SoX::Input::Listener
     {
     public:
-        enum PictureTitleFlags
+        enum PictureTitleFlags : uint32_t
         {
             PictureTitleFlags_Next = (1 << 0)
         };
 
         xpointer<SoX::Engine::Doc> m_pDoc;
         bool m_IsOutroFinished;
-        be<uint32_t> m_Flags;
+        be<PictureTitleFlags> m_Flags;
         xpointer<Chao::CSD::RCObject<Chao::CSD::CScene>> m_pBackAoitaScene;
         be<float> m_BackAoitaOutroSpeed;
         be<float> m_BackAoitaOutroEndFrame;
