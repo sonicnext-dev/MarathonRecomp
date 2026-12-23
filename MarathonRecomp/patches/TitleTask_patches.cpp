@@ -162,7 +162,7 @@ static void CheckDevTitleCombo()
     if (g_devTitleState != DevTitleState::Idle)
         return;
 
-    if (const auto pInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->GetInputManager())
+    if (const auto pInputManager = AppMarathonRecomp::GetInstance()->m_pDoc->GetUserInputManager())
     {
         const auto& rPadState = pInputManager->m_State;
 
@@ -183,7 +183,7 @@ PPC_FUNC(sub_825126A0)
     const auto pDoc = reinterpret_cast<Sonicteam::DocMarathonState*>(pTitleTask->m_pDoc.get());
     const auto deltaTime = ctx.f1.f64;
 
-    const auto pInputManager = pDoc->GetInputManager();
+    const auto pInputManager = pDoc->GetUserInputManager();
     const auto& rPadState = pInputManager->m_State;
 
     const auto isUpdateAvailable = UpdateChecker::check() == UpdateChecker::Result::UpdateAvailable;

@@ -205,7 +205,7 @@ PPC_FUNC(sub_82195500)
             if (const auto pCameraMode = pCameraman->m_spCameraModeManager->m_spCameraMode.get())
             {
                 guest_stack_var<Sonicteam::Message::Camera::Cameraman::MsgSetDemoCameraMode> msgSetDemoCameraMode;
-                msgSetDemoCameraMode->PadID = pInputManager->m_ID;
+                msgSetDemoCameraMode->PeripheralID = pInputManager->m_ID;
                 msgSetDemoCameraMode->TargetActorID = pPlayer->m_ActorID;
                 msgSetDemoCameraMode->Enabled = pCameraMode->m_pVftable.ptr != 0x82002004;
 

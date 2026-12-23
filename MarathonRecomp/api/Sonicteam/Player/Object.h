@@ -68,7 +68,7 @@ namespace Sonicteam::Player
         be<uint32_t> m_TargetCameraActorID; 
         xpointer<SoX::MessageReceiver> m_pCameramanMessageReceiver;
         be<uint32_t> m_Index;
-        be<uint32_t> m_PadID;
+        be<uint32_t> m_PeripheralID;
         SoX::Math::Quaternion m_DefaultRotation;
         SoX::Math::Vector m_DefaultPosition;
         be<uint32_t> m_DefaultRingCount;
@@ -212,10 +212,7 @@ namespace Sonicteam::Player
             if (playerIndex < 0)
                 return nullptr;
 
-            const auto pDoc = GetDoc<DocMarathonState>();
-            const auto& rPadID = pDoc->m_PadIDs[playerIndex];
-
-            return pDoc->m_InputManagers[rPadID].get();
+            return GetDoc<DocMarathonState>()->GetUserInputManager(playerIndex);
         }
     };
 
@@ -230,7 +227,7 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_TargetCameraActorID, 0x90);
     MARATHON_ASSERT_OFFSETOF(Object, m_pCameramanMessageReceiver, 0x94);
     MARATHON_ASSERT_OFFSETOF(Object, m_Index, 0x98);
-    MARATHON_ASSERT_OFFSETOF(Object, m_PadID, 0x9C);
+    MARATHON_ASSERT_OFFSETOF(Object, m_PeripheralID, 0x9C);
     MARATHON_ASSERT_OFFSETOF(Object, m_DefaultRotation, 0xA0);
     MARATHON_ASSERT_OFFSETOF(Object, m_DefaultPosition, 0xB0);
     MARATHON_ASSERT_OFFSETOF(Object, m_DefaultRingCount, 0xC0);

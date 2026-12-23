@@ -227,7 +227,7 @@ void MessageWindow::Draw()
         // Always assume keyboard to prevent mouse from blocking control in-game.
         peripheralType = HID::PeripheralType::Keyboard;
 
-        if (const auto pInputManager = pApp->m_pDoc->GetInputManager())
+        if (const auto pInputManager = pApp->m_pDoc->GetUserInputManager())
         {
             const auto& rPadState = pInputManager->m_State;
 

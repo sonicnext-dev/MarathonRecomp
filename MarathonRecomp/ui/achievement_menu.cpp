@@ -335,7 +335,7 @@ void AchievementMenu::Draw()
     s_commonMenu.Draw();
 
     const auto pApp = AppMarathonRecomp::GetInstance();
-    const auto pInputManager = pApp->m_pDoc->GetInputManager();
+    const auto pInputManager = pApp->m_pDoc->GetUserInputManager();
     const auto& rPadState = pInputManager->m_State;
 
     if (s_pMainMenuTask && s_pMainMenuTask->m_State == Sonicteam::MainMenuTask::MainMenuState_GoldMedalResults)

@@ -1042,7 +1042,7 @@ void OptionsMenu::Draw()
                 else
                 {
                     // Only accept inputs from the primary gamepad at the main menu.
-                    processInputs(pApp->m_pDoc->GetInputManager());
+                    processInputs(pApp->m_pDoc->GetUserInputManager());
                 }
             }
 

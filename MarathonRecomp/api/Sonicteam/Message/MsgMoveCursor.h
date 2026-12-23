@@ -2,23 +2,16 @@
 
 #include <Marathon.inl>
 #include <Sonicteam/SoX/Message.h>
+#include <Sonicteam/MenuCursorDirection.h>
 
 namespace Sonicteam::Message
 {
     struct MsgMoveCursor : SoX::Message<0x10001>
     {
-        enum CursorDirection
-        {
-            CursorDirection_Up,
-            CursorDirection_Right = 90,
-            CursorDirection_Down = 180,
-            CursorDirection_Left = 270
-        };
-
-        be<CursorDirection> Direction{};
+        be<MenuCursorDirection> Direction{};
         bool Field08{};
 
-        MsgMoveCursor(const CursorDirection in_direction = CursorDirection_Down)
+        MsgMoveCursor(const MenuCursorDirection in_direction = MenuCursorDirection_Down)
             : Direction(in_direction) {}
     };
 

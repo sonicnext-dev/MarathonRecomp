@@ -280,7 +280,7 @@ PPC_FUNC(sub_825B2400)
     {
         // Reassign user that pressed start as the primary user.
         HID::GetManager()->ProcessMessage<HID::MsgChangeUser>(rParam0, 0);
-        pApp->m_pDoc->SetPadID(0, 0);
+        pApp->m_pDoc->SetPeripheralID(0, 0);
         rParam0 = 0;
     }
 

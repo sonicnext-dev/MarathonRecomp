@@ -18,7 +18,7 @@ PPC_FUNC(sub_824FFCF8)
     const auto pHUDMainMenu = pMainMenuTask->m_spHUDMainMenu.Get();
     const auto pDoc = pMainMenuTask->GetDoc<Sonicteam::DocMarathonState>();
 
-    const auto pInputManager = pDoc->GetInputManager();
+    const auto pInputManager = pDoc->GetUserInputManager();
     const auto& rPadState = pInputManager->m_State;
 
 #ifdef MARATHON_RECOMP_OPTIONS_MENU
