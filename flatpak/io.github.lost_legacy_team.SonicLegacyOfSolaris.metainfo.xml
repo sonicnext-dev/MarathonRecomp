@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.lost_legacy_team.SonicLegacyOfSolaris</id>
+
+  <name>Sonic Legacy of Solaris</name>
+  <summary>Legacy of Solaris, a Sonic the Hedgehog (2006) mod, on Marathon Recompiled.</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0+</project_license>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+
+  <description>
+    <p>
+      Legacy of Solaris, a large Sonic the Hedgehog (2006) mod by the Lost Legacy Team, built on Marathon Recompiled (static recompilation of the game).
+
+      https://github.com/lost-legacy-team/LoS-Mod_Files_X
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.lost_legacy_team.SonicLegacyOfSolaris.desktop</launchable>
+</component>

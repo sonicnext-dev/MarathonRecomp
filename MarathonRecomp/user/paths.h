@@ -8,6 +8,23 @@
 #define GAME_INSTALL_DIRECTORY "."
 #endif
 
+// Directory under the user path that holds save data (the save file and the
+// achievement data). Set from CMake (MARATHON_RECOMP_SAVE_DIRECTORY) so a port
+// that recompiles a modified executable can keep its saves apart from the
+// unmodified game's.
+#ifndef SAVE_DIRECTORY
+#define SAVE_DIRECTORY "save"
+#endif
+
+// Directory, relative to $HOME, holding the game installation (game/,
+// decrypted/, dlc/) instead of the XDG data directory. Set from CMake
+// (MARATHON_RECOMP_GAME_DIRECTORY) by a port that should reuse another
+// installation's game files, e.g. a flatpak sharing MarathonRecomp's data
+// directory. Empty means the default.
+#ifndef GAME_DIRECTORY_RELATIVE_HOME
+#define GAME_DIRECTORY_RELATIVE_HOME ""
+#endif
+
 extern std::filesystem::path g_executableRoot;
 inline std::unordered_map<std::string, std::filesystem::path> g_pathCache;
 
@@ -41,6 +58,8 @@ inline std::filesystem::path GetGamePath()
         // Prefer to store in the .config directory if it exists. Use the home directory otherwise.
         homePath = homeDir;
     }
+    if constexpr (sizeof(GAME_DIRECTORY_RELATIVE_HOME) > 1)
+        return homePath / GAME_DIRECTORY_RELATIVE_HOME;
     const char* dataDir = getenv("XDG_DATA_HOME");
     std::filesystem::path dataPath = "";
     if (dataDir != nullptr)
@@ -62,7 +81,7 @@ inline std::filesystem::path GetSavePath(bool checkForMods)
     if (checkForMods && !ModLoader::s_saveFilePath.empty())
         return ModLoader::s_saveFilePath.parent_path();
     else
-        return GetUserPath() / "save";
+        return GetUserPath() / SAVE_DIRECTORY;
 }
 
 // Returned file name may not necessarily be

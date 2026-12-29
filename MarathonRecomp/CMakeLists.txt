@@ -384,6 +384,20 @@ else()
     endif()
 endif()
 
+# Directory under the user path for save data (the save file and the
+# achievements). This tree recompiles the Legacy of Solaris patched executable,
+# whose saves are not compatible with the unmodified game's, so it defaults to
+# its own directory; pass -DMARATHON_RECOMP_SAVE_DIRECTORY=save for vanilla.
+set(MARATHON_RECOMP_SAVE_DIRECTORY "save-los" CACHE STRING "Save data directory under the user path")
+target_compile_definitions(MarathonRecomp PRIVATE "SAVE_DIRECTORY=\"${MARATHON_RECOMP_SAVE_DIRECTORY}\"")
+
+# Directory (relative to $HOME) for the game installation (game/, decrypted/,
+# dlc/). Empty uses the XDG data directory. A flatpak port that reuses another
+# flatpak's game installation sets it, e.g.
+#   .var/app/io.github.sonicnext_dev.marathonrecomp/data/MarathonRecomp
+set(MARATHON_RECOMP_GAME_DIRECTORY "" CACHE STRING "Game installation directory relative to HOME (empty: XDG data directory)")
+target_compile_definitions(MarathonRecomp PRIVATE "GAME_DIRECTORY_RELATIVE_HOME=\"${MARATHON_RECOMP_GAME_DIRECTORY}\"")
+
 if (MARATHON_RECOMP_FLATPAK)
     target_compile_definitions(MarathonRecomp PRIVATE 
         "MARATHON_RECOMP_FLATPAK"

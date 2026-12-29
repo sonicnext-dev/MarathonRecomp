@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Sonic Legacy of Solaris
+Exec=/app/bin/MarathonRecomp
+Type=Application
+Icon=io.github.lost_legacy_team.SonicLegacyOfSolaris
+Categories=Game;
+Comment=Legacy of Solaris (Sonic the Hedgehog (2006) mod) on Marathon Recompiled
