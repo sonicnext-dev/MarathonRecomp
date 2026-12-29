@@ -1,0 +1,10 @@
+# docs
+
+User-facing documentation:
+
+- `BUILDING.md` — prerequisites and build steps for Windows (Visual Studio), Linux (CMake presets), and macOS (Xcode). Lists the three game files that must be copied to `MarathonRecompLib/private/`.
+- `DUMPING-en.md` — dumping game files from an Xbox 360 hard drive (transfer cable).
+- `DUMPING-USB-en.md` — dumping to/from USB storage.
+- `DUMPING-OMNIDRIVE-en.md` — dumping a retail disc with OmniDrive.
+
+These are end-user guides, not developer docs. Technical build facts live in the root `AGENTS.md` and `MarathonRecomp/AGENTS.md`. Keep asset-acquisition instructions legal and generic; never add copyrighted material.

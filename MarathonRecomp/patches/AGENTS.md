@@ -1,0 +1,26 @@
+# patches
+
+Host-side fixes, quality-of-life features and hooks into original game functions. Patches are either `PPC_FUNC` replacements (whole-function override), mid-asm hooks configured in `MarathonRecompLib/config/switch_table.toml`, or listener/event objects used by overridden tasks.
+
+## Files
+
+- `patches.h` — `InitPatches()`; currently calls `AspectRatioPatches::Init()` and `CameraPatches::Init()`.
+- `aspect_ratio_patches.{h,cpp}` — dynamic aspect ratio, widescreen offsets, CSD (UI) node stretching; loads `res/csd_modifiers.json` via `CsdModifierManager`; overrides many `sub_...` functions.
+- `csd_modifier.{h,cpp}`, `csd_modifier_manager.{h,cpp}` — JSON-described per-node UI modifiers (alignment, stretch, scale) for CSD elements; `DrawDebug` overlay.
+- `camera_patches.{h,cpp}` — camera behaviour fixes (FOV, mouse look, inversion, orbit, collision fallback), `SonicCameraEx` extension.
+- `audio_patches.{h,cpp}` — audio attenuation/volume updates, power-up jingle duration, language selection hooks.
+- `text_patches.{h,cpp}` — redirects/replaces game messages and text strings (including achievement descriptions).
+- `input_patches.cpp`, `player_patches.cpp`, `camera_patches.cpp` — player/control fixes.
+- `loading_patches.{h,cpp}`, `pause_patches.cpp`, `pause_listener.{h,cpp}` — loading-screen and pause hooks/events.
+- `MainMenuTask_patches.{h,cpp}`, `TitleTask_patches.cpp`, `SaveDataTask_patches.cpp` — menu/title/save task overrides.
+- `movie_patches.{h,cpp}`, `video_patches.cpp` — movie/cutscene and video settings.
+- `lua_patches.cpp` — Lua scripting hooks.
+- `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
+- `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
+
+## Conventions
+
+- Whole-function overrides declare `PPC_FUNC_IMPL(__imp__sub_XXXXXXXX);` and call it to run the original where needed.
+- Mid-asm hook function names must match `switch_table.toml` entries; parameters are `PPCRegister&` or plain values matching the configured registers.
+- Most behaviour is gated by `Config::...` options from `user/config.cpp`; add a config option instead of hardcoding when it is user-facing.
+- Keep patches small and isolated; prefer listener/hook-event classes over editing unrelated overrides.
