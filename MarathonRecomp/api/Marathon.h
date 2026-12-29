@@ -485,7 +485,7 @@
 #include "Sonicteam/SoX/AI/State.h"
 #include "Sonicteam/SoX/AI/StateMachine.h"
 #include "Sonicteam/SoX/ApplicationConfigXenon.h"
-#include "Sonicteam/SoX/ApplicationMessageXenon.h"
+#include "Sonicteam/SoX/ApplicationEventXenon.h"
 #include "Sonicteam/SoX/ApplicationXenon.h"
 #include "Sonicteam/SoX/ArcFile.h"
 #include "Sonicteam/SoX/ArcHandle.h"
