@@ -11,13 +11,13 @@ namespace Sonicteam::Player
         struct Vftable : IPlugIn::Vftable
         {
             MARATHON_INSERT_PADDING(0x10);
-            be<uint32_t> fpProcessMessage;
+            be<uint32_t> fpProcessEvent;
             MARATHON_INSERT_PADDING(0x04);
         };
 
-        void ProcessMessage(const uint32_t in_messageId)
+        void ProcessEvent(const uint32_t in_eventId, double in_param0 = 0.0)
         {
-            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpProcessMessage, this, in_messageId);
+            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpProcessEvent, this, in_eventId, in_param0);
         }
     };
 

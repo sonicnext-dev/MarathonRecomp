@@ -93,7 +93,8 @@ namespace Sonicteam::Player
         stdx::vector<boost::shared_ptr<IPlugIn>> m_PlugIns;
         MARATHON_INSERT_PADDING(0x58);
         be<float> m_DeltaTime;
-        MARATHON_INSERT_PADDING(0x48);
+        be<float> m_Scale;
+        MARATHON_INSERT_PADDING(0x44);
         stdx::vector<EquipFlags> m_EquipFlags;
         stdx::string m_Name;
         MARATHON_INSERT_PADDING(0x108);
@@ -258,6 +259,7 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_spGauge, 0x104);
     MARATHON_ASSERT_OFFSETOF(Object, m_PlugIns, 0x114);
     MARATHON_ASSERT_OFFSETOF(Object, m_DeltaTime, 0x17C);
+    MARATHON_ASSERT_OFFSETOF(Object, m_Scale, 0x180);
     MARATHON_ASSERT_OFFSETOF(Object, m_EquipFlags, 0x1C8);
     MARATHON_ASSERT_OFFSETOF(Object, m_Name, 0x1D8);
     MARATHON_ASSERT_OFFSETOF(Object, m_spAttackManager, 0x2FC);

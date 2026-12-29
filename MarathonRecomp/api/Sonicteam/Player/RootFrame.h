@@ -20,7 +20,7 @@ namespace Sonicteam::Player
         uint8_t m_Field120;
         SoX::Math::Vector m_Rotation;
         SoX::Math::Vector m_Field140;
-        be<uint64_t> m_ExternalFlag;
+        be<uint64_t> m_ExternalFlags;
     };
 
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field70, 0x70);
@@ -31,6 +31,6 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field120, 0x120);
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Rotation, 0x130);
     MARATHON_ASSERT_OFFSETOF(RootFrame, m_Field140, 0x140);
-    MARATHON_ASSERT_OFFSETOF(RootFrame, m_ExternalFlag, 0x150);
+    MARATHON_ASSERT_OFFSETOF(RootFrame, m_ExternalFlags, 0x150);
     MARATHON_ASSERT_SIZEOF(RootFrame, 0x160);
 }

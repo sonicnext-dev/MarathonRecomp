@@ -23,15 +23,15 @@ namespace Sonicteam::Player
     class ModelStandard : public IModel, public IVariable, public IStepable, public IFlagCommunicator, public IImportAnimation
     {
     public:
-        enum ModelStandardMessage : uint32_t
+        enum ModelStandardEvent : uint32_t
         {
-            ModelStandardMessage_ShowModel,
-            ModelStandardMessage_HideModel,
-            ModelStandardMessage_2,
-            ModelStandardMessage_3,
-            ModelStandardMessage_EnableAura,
-            ModelStandardMessage_DisableAura,
-            ModelStandardMessage_6
+            ModelStandardEvent_ShowModel,
+            ModelStandardEvent_HideModel,
+            ModelStandardEvent_2,
+            ModelStandardEvent_3,
+            ModelStandardEvent_EnableAura,
+            ModelStandardEvent_DisableAura,
+            ModelStandardEvent_SetModelScale
         };
 
         boost::shared_ptr<PackageModel::Object> m_spPackageModelObjectStandard;
