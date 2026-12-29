@@ -345,6 +345,7 @@
 #include "Sonicteam/Player/Sound/SuperShadow.h"
 #include "Sonicteam/Player/Sound/SuperSilver.h"
 #include "Sonicteam/Player/Sound/SuperSonic.h"
+#include "Sonicteam/Player/State/AmyContext.h"
 #include "Sonicteam/Player/State/CommonAmigo.h"
 #include "Sonicteam/Player/State/CommonContext.h"
 #include "Sonicteam/Player/State/CommonFall.h"

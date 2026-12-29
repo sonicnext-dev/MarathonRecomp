@@ -4,14 +4,6 @@ namespace Sonicteam::Player::State
 {
     enum CommonMiscFlagsSlot
     {
-        CommonMiscFlagsSlot_D8,
-        CommonMiscFlagsSlot_D9,
-        CommonMiscFlagsSlot_DA,
-        CommonMiscFlagsSlot_DB,
-        CommonMiscFlagsSlot_DC,
-        CommonMiscFlagsSlot_DD,
-        CommonMiscFlagsSlot_DE,
-        CommonMiscFlagsSlot_DF,
         CommonMiscFlagsSlot_E0,
         CommonMiscFlagsSlot_E1,
         CommonMiscFlagsSlot_E2,

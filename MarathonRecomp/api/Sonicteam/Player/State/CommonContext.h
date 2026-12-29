@@ -35,7 +35,9 @@ namespace Sonicteam::Player::State
         be<uint64_t> m_ExternalFlags;
         be<VehicleFlags> m_VehicleFlags;
         be<uint32_t> m_AmigoFlags;
-        SoX::Array<uint8_t, 80> m_MiscFlags;
+        be<uint32_t> m_FieldD8;
+        be<uint32_t> m_FieldDC;
+        SoX::Array<uint8_t, 72> m_MiscFlags;
         boost::shared_ptr<Score> m_spScore;
         boost::shared_ptr<Gravity> m_spGravity;
         boost::shared_ptr<Input::ListenerNormal> m_spInputListenerNormal;
@@ -69,7 +71,7 @@ namespace Sonicteam::Player::State
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_ExternalFlags, 0xC8);
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_VehicleFlags, 0xD0);
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_AmigoFlags, 0xD4);
-    MARATHON_ASSERT_OFFSETOF(CommonContext, m_MiscFlags, 0xD8);
+    MARATHON_ASSERT_OFFSETOF(CommonContext, m_MiscFlags, 0xE0);
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_spScore, 0x128);
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_spGravity, 0x130);
     MARATHON_ASSERT_OFFSETOF(CommonContext, m_spInputListenerNormal, 0x138);
