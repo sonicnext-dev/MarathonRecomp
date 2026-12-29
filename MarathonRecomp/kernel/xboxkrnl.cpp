@@ -500,6 +500,18 @@ void XexGetProcedureAddress()
     LOG_UTILITY("!!! STUB !!!");
 }
 
+// Legacy of Solaris' Khronos mod rewrites the DbgPrint import thunk at
+// 0x82AEA31C into an XexLoadImage thunk and calls it to load game:\Core.xex, a
+// PowerPC DLL that installs the mod's Lua API. A recompiled process cannot run a
+// second PowerPC image, so the load is stubbed out and fails; the game carries
+// on. The Khronos Lua API has to be implemented natively instead (see
+// LoS-Port/docs/PORTING_NOTES.md).
+uint32_t XexLoadImage(const char* ImageName, uint32_t ImageType, uint32_t Flags, be<uint32_t>* hModule)
+{
+    LOGF_WARNING("XexLoadImage(\"{}\", {}, {}) is not supported", ImageName ? ImageName : "<null>", ImageType, Flags);
+    return STATUS_NOT_IMPLEMENTED;
+}
+
 uint32_t KeRaiseIrqlToDpcLevel()
 {
     return STATUS_SUCCESS;
@@ -1307,6 +1319,7 @@ GUEST_FUNCTION_HOOK(__imp__NtQueryDirectoryFile, NtQueryDirectoryFile);
 GUEST_FUNCTION_HOOK(__imp__RtlUnicodeToMultiByteN, RtlUnicodeToMultiByteN);
 GUEST_FUNCTION_HOOK(__imp__KeDelayExecutionThread, KeDelayExecutionThread);
 GUEST_FUNCTION_HOOK(__imp__XexGetProcedureAddress, XexGetProcedureAddress);
+GUEST_FUNCTION_HOOK(__imp__XexLoadImage, XexLoadImage);
 GUEST_FUNCTION_HOOK(__imp__KeRaiseIrqlToDpcLevel, KeRaiseIrqlToDpcLevel);
 GUEST_FUNCTION_HOOK(__imp__VdGetSystemCommandBuffer, VdGetSystemCommandBuffer);
 GUEST_FUNCTION_HOOK(__imp__VdSwap, VdSwap);

@@ -6,7 +6,7 @@ Build-time generated library: recompiled PowerPC game code plus the precompiled 
 
 `CMakeLists.txt` defines custom commands that run the tools in `tools/`:
 
-- **XenonRecomp** reads `config/Marathon.toml` (configured from `config/Marathon.toml.in`), the game's `private/default.xex`, and `config/switch_table.toml`, and emits into `${CMAKE_CURRENT_BINARY_DIR}/generated/ppc/`:
+- **XenonRecomp** reads `config/Marathon.toml` (generated from `config/Marathon.toml.in` by `config/generate_recompiler_config.cmake`), the game's `private/default.xex`, and `config/switch_table.toml`, and emits into `${CMAKE_CURRENT_BINARY_DIR}/generated/ppc/`:
   - `ppc_config.h`, `ppc_context.h`, `ppc_func_mapping.cpp`, `ppc_recomp_shared.h` (precompiled header)
   - `ppc_recomp.0.cpp` … `ppc_recomp.145.cpp`
 - **u8extract** unpacks `private/shader.arc` and `private/shader_lt.arc`, **xexshaderextract** extracts shaders from `default.xex`, and **XenosRecomp** compiles them into `generated/shader/shader_cache.cpp`.
@@ -18,13 +18,21 @@ The generated files are consumed by `MarathonRecomp` (`ppc_recomp_shared.h` is f
 
 `private/` must contain `default.xex`, `shader.arc`, `shader_lt.arc` (see `docs/BUILDING.md`). It is gitignored and not shipped.
 
+A port that recompiles a *patched* executable also writes `private/midasm_hooks.txt`: one
+`<address hex> <hook name> <patched by>` per line, for the mid-asm hooks whose code the patches
+replace. The generated `Marathon.toml` drops those hooks, because the instructions they were written
+for are gone (and a hook's `jump_address_on_true`/`jump_address` target may no longer be a block of
+the function it lands in, which fails the generated C++ compile). Without the file the config is the
+template with its paths substituted, exactly as before.
+
 ## Directory map
 
-- `config/Marathon.toml.in` — XenonRecomp settings: input/output paths, register localisation options, special function addresses (`longjmp`, `setjmp`, rest/save GPR/FPR/VMX helpers), extra function list.
-- `config/switch_table.toml` — switch/jump-table descriptions and all `[[midasm_hook]]` entries (hook name, address, registers, optional jump targets). Hook names correspond to C++ functions in `MarathonRecomp/patches/` and `MarathonRecomp/`.
+- `config/Marathon.toml.in` — XenonRecomp settings: input/output paths, register localisation options, special function addresses (`longjmp`, `setjmp`, rest/save GPR/FPR/VMX helpers), extra function list, and all `[[midasm_hook]]` entries (hook name, address, registers, optional jump targets). Hook names correspond to C++ functions in `MarathonRecomp/patches/` and `MarathonRecomp/`.
+- `config/generate_recompiler_config.cmake` — turns `Marathon.toml.in` into `Marathon.toml` in the build directory (path substitution plus dropping the hooks listed in `private/midasm_hooks.txt`).
+- `config/switch_table.toml` — switch/jump-table descriptions.
 - `shader/shader_cache.h` — interface shared with generated `shader_cache.cpp`.
 
 ## Notes
 
 - Do not edit generated output; change the templates/config or the tools instead.
-- Adding a mid-asm hook means editing `switch_table.toml` and implementing the named function in the host app.
+- Adding a mid-asm hook means editing `config/Marathon.toml.in` and implementing the named function in the host app.

@@ -20,7 +20,7 @@ No game assets are stored here. Building or running requires the user's own game
 
 ## How it works
 
-- **XenonRecomp** (submodule `tools/XenonRecomp`) turns `MarathonRecompLib/private/default.xex` into `generated/ppc/ppc_recomp.*.cpp` plus `ppc_context.h` / `ppc_func_mapping.cpp`, using `MarathonRecompLib/config/Marathon.toml.in` and `switch_table.toml` (function allowlist, switch tables, mid-asm hooks). This is a *build-time* dependency; the generated files are not checked in.
+- **XenonRecomp** (submodule `tools/XenonRecomp`) turns `MarathonRecompLib/private/default.xex` into `generated/ppc/ppc_recomp.*.cpp` plus `ppc_context.h` / `ppc_func_mapping.cpp`, using `MarathonRecompLib/config/Marathon.toml.in` (function allowlist, mid-asm hooks) and `switch_table.toml`. `config/generate_recompiler_config.cmake` generates the `Marathon.toml` it reads and, when `private/midasm_hooks.txt` is present, drops the mid-asm hooks that a port's byte patches replace. This is a *build-time* dependency; the generated files are not checked in.
 - **XenosRecomp** (submodule `tools/XenosRecomp`) converts extracted Xenos shaders (`shader.arc`, `shader_lt.arc`, `default.xex`) into `generated/shader/shader_cache.cpp`.
 - The host app (`MarathonRecomp`) supplies replacements for Xbox 360 kernel/OS calls (`PPC_FUNC` overrides, `GUEST_FUNCTION_HOOK`), emulates the guest D3D9/Xenos device on top of `plume` (Vulkan/D3D12/Metal), and hooks original game functions with C++ patches.
 - Guest code runs on host threads; guest addresses are 32-bit offsets into a single mapped guest memory block (`g_memory`, `kernel/memory.h`). Guest/host calls cross through `CPU/` (`PPCContext`, `GuestToHostFunction`, `HostToGuestFunction`).
