@@ -9,10 +9,12 @@
 #include <Sonicteam/Player/IGauge.h>
 #include <Sonicteam/Player/IImpulseManager.h>
 #include <Sonicteam/Player/IPlugIn.h>
-#include <Sonicteam/Player/RootFrame.h>
+#include <Sonicteam/Player/IModel.h>
 #include <Sonicteam/Player/IPostureControl.h>
+#include <Sonicteam/Player/RootFrame.h>
 #include <Sonicteam/SoX/MessageReceiver.h>
 #include <Sonicteam/SoX/RefSharedPointer.h>
+#include <Sonicteam/PackageBinary.h>
 #include <stdx/vector.h>
 
 namespace Sonicteam::Player
@@ -78,8 +80,8 @@ namespace Sonicteam::Player
         bool m_IsAmigo;
         MARATHON_INSERT_PADDING(0x01);
         SoX::RefSharedPointer<RootFrame> m_spRootFrame;
-        SoX::RefSharedPointer<> m_spPackageBinary;
-        boost::shared_ptr<void> m_spModel;
+        SoX::RefSharedPointer<PackageBinary> m_spPackage;
+        boost::shared_ptr<IModel> m_spModel;
         boost::shared_ptr<IPostureControl> m_spPostureControl;
         boost::shared_ptr<State::IMachine> m_spStateMachine;
         boost::shared_ptr<Gravity> m_spGravity;
@@ -164,6 +166,12 @@ namespace Sonicteam::Player
             return static_cast<Camera::Cameraman*>(m_pCameramanMessageReceiver.get());
         }
 
+        template <typename T = IModel>
+        T* GetModel() const
+        {
+            return static_cast<T*>(m_spModel.get());
+        }
+
         template <typename T = State::IMachine>
         T* GetStateMachine() const
         {
@@ -239,7 +247,7 @@ namespace Sonicteam::Player
     MARATHON_ASSERT_OFFSETOF(Object, m_IsPosture, 0xC9);
     MARATHON_ASSERT_OFFSETOF(Object, m_IsAmigo, 0xCA);
     MARATHON_ASSERT_OFFSETOF(Object, m_spRootFrame, 0xCC);
-    MARATHON_ASSERT_OFFSETOF(Object, m_spPackageBinary, 0xD0);
+    MARATHON_ASSERT_OFFSETOF(Object, m_spPackage, 0xD0);
     MARATHON_ASSERT_OFFSETOF(Object, m_spModel, 0xD4);
     MARATHON_ASSERT_OFFSETOF(Object, m_spPostureControl, 0xDC);
     MARATHON_ASSERT_OFFSETOF(Object, m_spStateMachine, 0xE4);

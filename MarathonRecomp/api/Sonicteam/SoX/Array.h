@@ -27,6 +27,11 @@ namespace Sonicteam::SoX
             return Length;
         }
 
+        T* Data() const
+        {
+            return &m_Items;
+        }
+
         void Clear()
         {
             for (int i = 0; i < Length; i++)

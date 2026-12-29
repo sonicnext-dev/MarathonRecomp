@@ -33,6 +33,11 @@ namespace Sonicteam::SoX
             return m_Count;
         }
 
+        T* Data() const
+        {
+            return m_Items.get();
+        }
+
         ArrayIterator<T> begin()
         {
             return ArrayIterator<T>(&m_Items[0]);
