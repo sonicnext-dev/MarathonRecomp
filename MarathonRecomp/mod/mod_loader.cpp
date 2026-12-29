@@ -1,27 +1,74 @@
 #include "mod_loader.h"
 #include "ini_file.h"
 
+#include <kernel/memory.h>
 #include <user/config.h>
 #include <user/paths.h>
 #include <os/logger.h>
 #include <os/process.h>
 #include <xxHashMap.h>
 
+#include <algorithm>
+#include <charconv>
+#include <fstream>
+#include <sstream>
+
 enum class ModType
 {
     HMM,
-    UMM
+    UMM,
+    // A mod directory prepared for this port (Sonic '06 Mod Manager mod.ini at
+    // its root, files mirroring the game layout). Archives in such a mod have
+    // already been merged by the port tooling, so every file simply overrides
+    // the vanilla one.
+    Portable
 };
 
 struct Mod
 {
     ModType type{};
+    std::string title;
     std::vector<std::filesystem::path> includeDirs;
     bool merge = false;
     ankerl::unordered_dense::set<std::filesystem::path> readOnly;
 };
 
 static std::vector<Mod> g_mods;
+
+static std::string Trim(const std::string_view& value)
+{
+    size_t start = 0;
+    size_t end = value.size();
+
+    while (start < end && std::isspace(static_cast<unsigned char>(value[start])))
+        start++;
+
+    while (end > start && std::isspace(static_cast<unsigned char>(value[end - 1])))
+        end--;
+
+    return std::string(value.substr(start, end - start));
+}
+
+static std::vector<std::string> SplitList(const std::string_view& value)
+{
+    std::vector<std::string> result;
+
+    size_t start = 0;
+    while (start <= value.size())
+    {
+        size_t index = value.find(',', start);
+        if (index == std::string_view::npos)
+            index = value.size();
+
+        std::string item = Trim(value.substr(start, index - start));
+        if (!item.empty())
+            result.emplace_back(std::move(item));
+
+        start = index + 1;
+    }
+
+    return result;
+}
 
 std::filesystem::path ModLoader::ResolvePath(std::string_view path)
 {
@@ -66,12 +113,13 @@ std::filesystem::path ModLoader::ResolvePath(std::string_view path)
         path.find(".ar.") == (path.size() - 6) ||
         path.find(".ar") == (path.size() - 3);
 
-    for (auto& mod : g_mods)
+    // Mods later in the load order take priority over earlier ones.
+    for (auto mod = g_mods.rbegin(); mod != g_mods.rend(); ++mod)
     {
-        if (mod.type == ModType::UMM && mod.merge && canBeMerged && !mod.readOnly.contains(fsPath))
+        if (mod->type == ModType::UMM && mod->merge && canBeMerged && !mod->readOnly.contains(fsPath))
             continue;
 
-        for (auto& includeDir : mod.includeDirs)
+        for (auto& includeDir : mod->includeDirs)
         {
             std::filesystem::path modPath = includeDir / fsPath;
             if (std::filesystem::exists(modPath))
@@ -84,10 +132,19 @@ std::filesystem::path ModLoader::ResolvePath(std::string_view path)
 
 std::vector<std::filesystem::path>* ModLoader::GetIncludeDirectories(size_t modIndex)
 {
-    return modIndex < g_mods.size() ? &g_mods[modIndex].includeDirs : nullptr;
+    // Highest priority first, matching ResolvePath.
+    if (modIndex >= g_mods.size())
+        return nullptr;
+
+    return &g_mods[g_mods.size() - 1 - modIndex].includeDirs;
 }
 
-void ModLoader::Init()
+size_t ModLoader::GetModCount()
+{
+    return g_mods.size();
+}
+
+static void InitModsDb()
 {
     const std::filesystem::path& userPath = GetUserPath();
 
@@ -117,7 +174,7 @@ void ModLoader::Init()
     if (configIni.getString("CPKREDIR", "LogType", std::string()) == "console")
     {
         os::process::ShowConsole();
-        s_isLogTypeConsole = true;
+        ModLoader::s_isLogTypeConsole = true;
     }
 
     std::string modsDbIniFilePathU8 = configIni.getString("CPKREDIR", "ModsDbIni", "");
@@ -248,4 +305,192 @@ void ModLoader::Init()
             }
         }
     }
+}
+
+static void InitPortableMods()
+{
+    // Mods directory: <user>/mods, falling back to <game>/mods.
+    std::filesystem::path modsDirectory = GetUserPath() / "mods";
+
+    if (!std::filesystem::is_directory(modsDirectory))
+    {
+        std::filesystem::path gameMods = GetGamePath() / "mods";
+
+        if (!std::filesystem::is_directory(gameMods))
+            return;
+
+        modsDirectory = gameMods;
+    }
+
+    ModLoader::s_modsDirectory = modsDirectory;
+
+    // Load order: one directory name per line in mods.txt (later entries take
+    // priority). Without mods.txt, sort the directories alphabetically.
+    std::vector<std::string> order;
+    const auto orderFile = modsDirectory / "mods.txt";
+
+    if (std::filesystem::is_regular_file(orderFile))
+    {
+        std::ifstream stream(orderFile);
+        std::string line;
+
+        while (std::getline(stream, line))
+        {
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+
+            std::string name = Trim(line);
+
+            if (name.empty() || name[0] == '#' || name[0] == ';')
+                continue;
+
+            order.emplace_back(std::move(name));
+        }
+    }
+    else
+    {
+        std::error_code ec;
+        for (auto& entry : std::filesystem::directory_iterator(modsDirectory, ec))
+        {
+            if (entry.is_directory(ec))
+                order.emplace_back(entry.path().filename().string());
+        }
+
+        std::sort(order.begin(), order.end());
+    }
+
+    for (auto& name : order)
+    {
+        std::filesystem::path modDirectory = modsDirectory / name;
+        std::filesystem::path modIniPath = modDirectory / "mod.ini";
+
+        if (!std::filesystem::is_regular_file(modIniPath))
+        {
+            LOGF_WARNING("Skipping mod \"{}\": no mod.ini", name);
+            continue;
+        }
+
+        IniFile modIni;
+        if (!modIni.read(modIniPath))
+        {
+            LOGF_WARNING("Skipping mod \"{}\": cannot parse mod.ini", name);
+            continue;
+        }
+
+        Mod mod;
+        mod.type = ModType::Portable;
+        mod.title = modIni.getString("Details", "Title", name);
+        mod.merge = modIni.getBool("Filesystem", "Merge", false);
+        mod.includeDirs.emplace_back(modDirectory);
+
+        g_mods.emplace_back(std::move(mod));
+
+        LOGF_UTILITY("Loaded mod: \"{}\" ({})", g_mods.back().title, name);
+    }
+}
+
+void ModLoader::Init()
+{
+    InitModsDb();
+    InitPortableMods();
+
+    if (g_mods.empty())
+        LOG_UTILITY("No mods loaded");
+    else
+        LOGF_UTILITY("Loaded {} mod(s)", g_mods.size());
+}
+
+static int HexNibble(char value)
+{
+    if (value >= '0' && value <= '9')
+        return value - '0';
+
+    if (value >= 'a' && value <= 'f')
+        return value - 'a' + 10;
+
+    if (value >= 'A' && value <= 'F')
+        return value - 'A' + 10;
+
+    return -1;
+}
+
+void ModLoader::ApplyExecutablePatches(uint32_t imageBase)
+{
+    if (ModLoader::s_modsDirectory.empty())
+        return;
+
+    const auto patchFile = ModLoader::s_modsDirectory / "executable_patches.txt";
+
+    if (!std::filesystem::is_regular_file(patchFile))
+        return;
+
+    std::ifstream stream(patchFile);
+    std::string line;
+
+    size_t applied = 0;
+    size_t failed = 0;
+
+    while (std::getline(stream, line))
+    {
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+
+        if (line.empty() || line[0] == '#')
+            continue;
+
+        std::istringstream parts(line);
+        std::string offsetText;
+        std::string bytesText;
+
+        if (!(parts >> offsetText >> bytesText))
+            continue;
+
+        uint32_t offset = 0;
+        const auto offsetResult = std::from_chars(offsetText.data(), offsetText.data() + offsetText.size(), offset, 16);
+
+        if (offsetResult.ec != std::errc{})
+        {
+            failed++;
+            continue;
+        }
+
+        if (bytesText.size() % 2 != 0)
+        {
+            failed++;
+            continue;
+        }
+
+        std::vector<uint8_t> payload;
+        payload.reserve(bytesText.size() / 2);
+
+        bool valid = true;
+        for (size_t i = 0; i + 1 < bytesText.size(); i += 2)
+        {
+            const int high = HexNibble(bytesText[i]);
+            const int low = HexNibble(bytesText[i + 1]);
+
+            if (high < 0 || low < 0)
+            {
+                valid = false;
+                break;
+            }
+
+            payload.push_back(static_cast<uint8_t>((high << 4) | low));
+        }
+
+        if (!valid || payload.empty())
+        {
+            failed++;
+            continue;
+        }
+
+        const uint32_t address = imageBase + offset;
+        memcpy(g_memory.Translate(address), payload.data(), payload.size());
+        applied++;
+    }
+
+    if (failed == 0)
+        LOGF_UTILITY("Applied {} executable patch(es) from mods", applied);
+    else
+        LOGF_WARNING("Applied {} executable patch(es) from mods ({} invalid line(s))", applied, failed);
 }

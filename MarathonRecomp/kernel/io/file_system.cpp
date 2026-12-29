@@ -41,21 +41,19 @@ struct FindHandle : KernelObject
         if (pathNoPrefix.empty())
             searchResult.emplace(u8"work", std::make_pair(0, true));
 
-        // Look for only work folder in mod folders, AR files cause issues.
-        if (pathNoPrefix.starts_with("work"))
+        // Mod files take priority over the vanilla game directory: add mod
+        // folders first (highest priority first) so that emplace() keeps them.
+        std::string pathStr(pathNoPrefix);
+        std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
+
+        for (size_t i = 0; ; i++)
         {
-            std::string pathStr(pathNoPrefix);
-            std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
+            auto* includeDirs = ModLoader::GetIncludeDirectories(i);
+            if (includeDirs == nullptr)
+                break;
 
-            for (size_t i = 0; ; i++)
-            {
-                auto* includeDirs = ModLoader::GetIncludeDirectories(i);
-                if (includeDirs == nullptr)
-                    break;
-
-                for (auto& includeDir : *includeDirs)
-                    addDirectory(includeDir / pathStr);
-            }
+            for (auto& includeDir : *includeDirs)
+                addDirectory(includeDir / pathStr);
         }
 
         addDirectory(FileSystem::ResolvePath(path, false));

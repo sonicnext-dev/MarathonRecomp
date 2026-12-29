@@ -25,6 +25,14 @@ No game assets are stored here. Building or running requires the user's own game
 - The host app (`MarathonRecomp`) supplies replacements for Xbox 360 kernel/OS calls (`PPC_FUNC` overrides, `GUEST_FUNCTION_HOOK`), emulates the guest D3D9/Xenos device on top of `plume` (Vulkan/D3D12/Metal), and hooks original game functions with C++ patches.
 - Guest code runs on host threads; guest addresses are 32-bit offsets into a single mapped guest memory block (`g_memory`, `kernel/memory.h`). Guest/host calls cross through `CPU/` (`PPCContext`, `GuestToHostFunction`, `HostToGuestFunction`).
 
+## Mods
+
+`ModLoader` (`MarathonRecomp/mod/mod_loader.{h,cpp}`) is initialised in `main.cpp` before `KiSystemStartup()` and is consulted by `kernel/io/file_system.cpp` for every guest file open and directory listing.
+
+- Two sources: the legacy ModsDb (`cpkredir.ini` + `ModsDbIni`, UMM/HMM mods) and **portable mods** under `<user>/mods` (falling back to `<game>/mods`), ordered by `mods.txt` (later entries take priority). Each portable mod folder carries a `mod.ini` and the game layout (`xenon/archives/…`, `win32/archives/…`).
+- `<mods dir>/executable_patches.txt` holds image-relative byte patches (`<offset hex> <bytes hex> [source]`) that `ModLoader::ApplyExecutablePatches` copies into guest memory after the module is loaded. Code patches only take effect when the executable was recompiled from a patched image.
+- See `MarathonRecomp/mod/AGENTS.md` for details.
+
 ## Building
 
 Prerequisites: CMake ≥ 3.20, Ninja, Clang, `VCPKG_ROOT` set, submodules initialised (`git clone --recurse-submodules`; includes `MarathonRecompResources`, `thirdparty/*`, and the recompilers under `tools/`), and the three game files in `MarathonRecompLib/private/` (`default.xex`, `shader.arc`, `shader_lt.arc`). Full instructions are in `docs/BUILDING.md`.

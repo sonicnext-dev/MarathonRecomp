@@ -25,6 +25,7 @@
 #include <ui/installer_wizard.h>
 #include <preload_executable.h>
 #include <app.h>
+#include <mod/mod_loader.h>
 
 #ifdef _WIN32
 #include <timeapi.h>
@@ -118,6 +119,9 @@ void KiSystemStartup()
     XAudioInitializeSystem();
 }
 
+// Image-relative base of the loaded game module (0x82000000 for Sonic '06).
+static uint32_t g_moduleImageBase = 0;
+
 uint32_t LdrLoadModule(const std::filesystem::path &path)
 {
     const auto loadResult = LoadFile(path);
@@ -135,6 +139,7 @@ uint32_t LdrLoadModule(const std::filesystem::path &path)
                loadResult.size() - sizeof(DecryptedExecutableHeader));
         g_xdbfWrapper = XDBFWrapper(static_cast<uint8_t*>(g_memory.Translate(header.resource_offset)), header.resource_size);
 
+        g_moduleImageBase = static_cast<uint32_t>(header.base);
         return header.entry_point;
     } else {
         LOG_UTILITY("Loading XEX executable");
@@ -143,6 +148,7 @@ uint32_t LdrLoadModule(const std::filesystem::path &path)
         memcpy(g_memory.Translate(image.base), image.data.get(), image.size);
         g_xdbfWrapper = XDBFWrapper(static_cast<uint8_t*>(g_memory.Translate(image.resource_offset)), image.resource_size);
 
+        g_moduleImageBase = static_cast<uint32_t>(image.base);
         return image.entry_point;
     }
 }
@@ -277,11 +283,16 @@ int main(int argc, char *argv[])
             std::_Exit(0);
     }
 
-    // ModLoader::Init();
+    ModLoader::Init();
 
     KiSystemStartup();
 
     uint32_t entry = LdrLoadModule(modulePath);
+
+    // Byte patches from mod patch scripts (patch.mlua). Data patches apply to
+    // guest memory immediately; code patches require the executable to have
+    // been recompiled from a patched image.
+    ModLoader::ApplyExecutablePatches(g_moduleImageBase);
 
     if (!runInstallerWizard)
     {
