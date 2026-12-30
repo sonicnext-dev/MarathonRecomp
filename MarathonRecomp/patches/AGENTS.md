@@ -52,6 +52,7 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   `EnsureInitialized()` is lazy because the game creates its first Lua state before `InitPatches()`.
   Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
+  `SetLifeBarAnimation` (mid-asm at `0x824D804C`/`80A8`/`8F34`) handles `Config::RestoreContextualHUDColors` through the per-character HUD colour table `Globals::ms_pMainDisplayColors` (`0x82036BE4`, 9 floats indexed by `Character`, all 0 in retail). With the option off it restores a copy of the table taken on the first call. It used to write zeros, which erased mods that patch the table: LoS' `patch.mlua` sets the same values the option uses (Shadow/Omega/Rouge 1, Silver/Amy/Blaze 2) and adds the matching code patches at `0x824D8040`/`809C`/`8F28`/`0x824DEB34`. As a result, Omega's power/score/time/ring HUD stayed blue.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
 
 ## Conventions

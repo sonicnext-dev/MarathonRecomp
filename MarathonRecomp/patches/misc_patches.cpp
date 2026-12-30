@@ -33,6 +33,10 @@ void SetLifeBarAnimation(PPCRegister& r3, PPCRegister& r4, PPCRegister& r5, PPCR
         r4.u32 = g_memory.MapVirtual(lifeBarSceneName);
     }
 
+    // Taken before the first write so turning the option off restores the
+    // executable's table, which a mod may have patched (LoS sets it to these same values).
+    static const auto s_originalColors = *Sonicteam::Globals::ms_pMainDisplayColors;
+
     if (Config::RestoreContextualHUDColors)
     {
         (*Sonicteam::Globals::ms_pMainDisplayColors)[Sonicteam::Character_Shadow] = 1.0f;
@@ -67,8 +71,7 @@ void SetLifeBarAnimation(PPCRegister& r3, PPCRegister& r4, PPCRegister& r5, PPCR
     }
     else
     {
-        for (auto& rColor : *Sonicteam::Globals::ms_pMainDisplayColors)
-            rColor = 0.0f;
+        *Sonicteam::Globals::ms_pMainDisplayColors = s_originalColors;
     }
 
 }
