@@ -52,7 +52,6 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   `EnsureInitialized()` is lazy because the game creates its first Lua state before `InitPatches()`.
   Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
-- `point_light_patches.cpp` — the Legacy of Solaris "Point Light Fixes", as host overrides of the light class' activate (`sub_821A2E88`) and deactivate (`sub_821A2EF0`) vtable methods: on top of the vanilla bodies they raise/lower the object (`0xE5`) and terrain (`0xF0`) point light draw flags together with the active byte (`0x248`) on the light instance `[this+0xC]`, mirroring the sibling light class (`0x821A2930` / `0x821A29A0`). The mod's own `patch.mlua` cannot do this: it writes its replacement code into the light constructor `sub_824F2B10` where `r31` is 0 and clobbers that constructor's join path, so `LoS-Port` drops those three patches and this file replaces them. Both overrides fall through to the original implementation unless `ModLoader::IsModLoaded("Legacy of Solaris - Physics Compatible")`.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
 
 ## Conventions

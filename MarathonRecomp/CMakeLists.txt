@@ -170,7 +170,6 @@ set(MARATHON_RECOMP_PATCHES_CXX_SOURCES
     "patches/pause_listener.cpp"
     "patches/pause_patches.cpp"
     "patches/player_patches.cpp"
-    "patches/point_light_patches.cpp"
     "patches/SaveDataTask_patches.cpp"
     "patches/text_patches.cpp"
     "patches/TitleTask_patches.cpp"

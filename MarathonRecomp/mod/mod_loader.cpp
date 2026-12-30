@@ -138,17 +138,6 @@ size_t ModLoader::GetModCount()
     return g_mods.size();
 }
 
-bool ModLoader::IsModLoaded(std::string_view title)
-{
-    for (const auto& mod : g_mods)
-    {
-        if (std::string_view(mod.title) == title)
-            return true;
-    }
-
-    return false;
-}
-
 static void InitModsDb()
 {
     const std::filesystem::path& userPath = GetUserPath();
