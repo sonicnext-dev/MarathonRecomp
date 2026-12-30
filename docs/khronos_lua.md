@@ -36,7 +36,7 @@ The primitives form the `__khronos_native` table installed in every state:
 | `csdnode(scene, name)` | `CNode*` or 0. Calls `0x825CB970(holder, scene, name)` like the DLL's `CSceneMeta:GetCNode`, takes `[holder + 4]` and drops the extra `RCObject` reference again so nodes do not leak one per call. |
 | `csdsettext`, `csdsetpatternindex` | `CNode::SetText` / `CNode::SetPatternIndex`. |
 | `csdsetmotion(scene, name)`, `csdsetmotionindex(scene, index)` | `CScene::SetMotionByName` / `SetMotionIndex`. By name also sets the "motion requested" flag (0x90) first and resets the frame state and repeat modes afterwards, as the DLL does. |
-| `playerptr(id, is_amigo)` | Guest address of the game's `Sonicteam::Player::Object` (`AppMarathonRecomp::GetGame()->GetPlayer(id)`), or 0. |
+| `playerptr(id, is_amigo)` | Guest address of the game's `Sonicteam::Player::Object`, or 0. As Core.xex `sub_88091C98`: the actor ID is `m_PlayerData[id].ActorID` for a player and `m_PlayerActorIDs[id]` for an amigo (four slots each; `0xFFFFFFFF` = none), looked up in the actor manager. An earlier version ignored `is_amigo` and returned player `id` for amigo queries. |
 | `plugin(playerPtr, name)` | Guest address of the named `IPlugIn` (`Player::Object::FindPlugIn`), or 0. |
 | `playername(playerPtr)` | `Player::Object::m_Name` (guest `stdx::string`). |
 | `playerstate(playerPtr)` | `Machine2::m_StateID` (0x50), what the DLL's `GetStateID` gets from the `IMachine` virtual `+0x20`. |
@@ -45,7 +45,7 @@ The primitives form the `__khronos_native` table installed in every state:
 | `playerinput(id)` | The player's input listener state flags, as the DLL's `GetPlayerInput` (0x88079420) gets them: the first of the player's plug-ins (`Object::m_PlugIns`, 0x114) that `__RTDynamicCast`s (the game's, `0x826DF418`, with its type descriptors `IPlugIn@Player` 0x82B175E0 -> `IListener@Input@Player` 0x82B17524) to an `Input::IListener`, then that listener's virtual `+0x14`. On foot that is `ListenerNormal` (vtable 0x8200BD5C, `+0x14` = `m_State` at 0x48; checked equal to the old `CommonContext::m_spInputListenerNormal` read); on vehicles it is that vehicle's listener. Bit layout matches `input_detection.lub`'s `button_to_id`: 1 = a down, 2 = a hold, 4 = a released, 32 = a double press, 256 = x down, 512 = x hold, 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released, 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left. 0 when there is no player or listener (the DLL pushes 0.0 then). |
 | `playerrawinput(id, field)` | The player's pad state (`Sonicteam::SoX::Input::Manager::PadState`) as a number: field 0 is `Buttons` (`PadButton`: 2 = b, 16 = y, 64/128/256/512 = dpad up/down/left/right, 1024 = start, 2048 = select, 4096/8192 = lb/rb, 16384 = lt, 32768 = rt, 65536/131072 = l3/r3), fields 1–4 are the `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY` floats (-1..1; the scripts compare against 0.1/0.3). Khronos' `GetPlayerRawInput` reads the same fields from the doc virtuals (`mgr + 0x10` Buttons, `+0x20`/`+0x24`/`+0x2C`/`+0x30` the sticks). |
 | `callfunc(address, ...)` | Calls the recompiled guest function at `address` with up to 8 integer arguments (`r3`–`r10`, a fresh `PPCContext` keeping `r1/r13/fpscr`), returns its `r3`. |
-| `message(id, ...)` | Packs the arguments into a 0x200-byte guest buffer: numbers as 32-bit big-endian words, tables (`Vector`) as four floats at +0,+4,+8,+12, in order; returns the buffer address. |
+| `buffer(VectorMeta, args)` | Core.xex `Buffer` (0x8807E960) packing over `args[1..args.n]`: a value `lua_isnumber` accepts (numeric strings too) is one big-endian word truncated like `fctiwz`; a table whose metatable is `VectorMeta` adds its numeric components 1–4 as floats; a userdata adds its address; anything else is skipped. The block is exactly as large as what was written (`Guest_New`; one word for an empty call, where Xbox traps) and its address is returned. |
 | `directoryarc(path, ext)` | Lists a U8 archive directory: resolves `scripts.arc` for the path's root through `FileSystem::ResolvePath` (the mod overlay means the highest-priority mod's archive is listed), parses the U8 tree, and returns a Lua table of file basenames whose full path starts with the directory prefix and ends with the extension. |
 | `strformat(fmt, ...)` | `string.format` as Lua 5.0's `str_format`: flags/width/precision passed to `snprintf`, `%c %d %i %o %u %x %X %e %E %f %g %G %s %%`; an unknown option is kept as text instead of raising. |
 | `strfind(s, pattern [, init [, plain]])` | `string.find` as Lua 5.0's `str_find_aux`: plain search when `plain` is true or the pattern has no specials, otherwise the Lua 5.0 pattern matcher (`^ $ . %classes [...] * + - ?`, captures incl. position captures, `%1`-`%9` backrefs, `%b`); returns start, end and the captures, or `nil`. |
@@ -139,21 +139,30 @@ only accepted after a named parameter. It defines:
 - `CsdObject(p)` / `GetCProject` / `GetCScene` / `GetCNode` — Memory objects with Csd metatables,
   never nil (the DLL wraps them with `Memory(ptr)`); the natives ignore pointers below 0x20000.
 - `Vector(x, y, z, w)` — table `{x, y, z, w}` with `__add`/`__sub`/`__tostring`.
-- `Player(id, is_amigo)` — `Memory(playerptr(id, is_amigo))`.
+- `Player(id, is_amigo)` — as Core.xex: a Memory object with `PlayerMeta` (defaults `ID = 0`,
+  `ActorPTR = 0`, `AI = false`, falling back to the Memory methods) holding `ID`, `Flags = 0` and
+  `AI`. `Player:Reload()` re-resolves `ptr` from `ID`/`AI` and returns self; `super_manager.lub`
+  calls it before the Super transformation.
 - `player` — the input helper table Khronos' DLL installed (not defined by any `.lub`):
   `GetPlayerInput(id)` (the listener state flags, `N.playerinput`), `GetPlayerRawInput(id)`
   (`{Buttons, LStickX, LStickY, RStickX, RStickY}` from `N.playerrawinput`; numbers, never nil, so
   `khronos.input`'s `bit.AND` works with no player present) and `print(text)` (`N.log`), which
   `flag_manager.lub` / `player_utilites.lub` call.
-- `Buffer(...)` — one argument: a owned-by-others wrapper around that pointer; more arguments: a
-  packed `message(...)` buffer with `Free()`, `GetSize()` (at +4), `GetErrorCode()` (0).
+- `Buffer(...)` — as Core.xex: always packs its arguments with `buffer` (even one: `Buffer(ptr)` is
+  a block holding `ptr`) and returns `Memory(block)` with `BufferMeta` (`count` = `arg.n`, `Free()`
+  frees `ptr`; other keys fall back to the Memory methods). An earlier version had no `Free` on its
+  packed objects, so `khronos.camera.ReleaseFixCamera` (`camera_utilities.lub:82`,
+  `message_set:Free()`) killed the calling coroutine. In `SwapToSuper` that skipped the closing
+  `SetCutsceneEnabled(false)`, which left pause disabled (`ControlPause`) and `IsCutsceneOn()` true
+  for the rest of the session, so later Super transformations played the animation without
+  swapping.
 - `DebugLabel(text, x, y)` — text holder with `SetText`/`GetText`.
 - `GetDirectoryARC(path, extension)` — calls the primitive.
 - `bit` — `AND`/`OR`/`XOR`/`NOT` over the primitives (Khronos' DLL provided this table; its
   scripts use `bit.AND`/`bit.OR` on the mission flags, which go up to 2^32).
 - `GetTemporaryFlag(mission_ptr, handle)` / `SetTemporaryFlag(mission_ptr, handle, value)` —
   Khronos' DLL helpers over the mission VM's flag array
-  (`Sonicteam::Mission::VirtualMachine::m_TemporaryFlags`, 64 big-endian ints at +0x1C4);
+  (`Sonicteam::Mission::VirtualMachine::m_TemporaryFlags`, 32 big-endian ints at +0x1C4);
   `flag_manager.lub` reserves handles 21 and 22.
 - `GetGlobalFlag(mission_ptr, flagId)` / `SetGlobalFlag(mission_ptr, flagId, value)` — the global
   flag counterparts, for the states that never get the game's mission API (the mission VM

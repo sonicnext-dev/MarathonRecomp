@@ -513,24 +513,32 @@ namespace
         LOGF("KhronosLua: {}", message);
     }
 
-    // playerptr(id, is_amigo) -> guest address of the Sonicteam::Player::Object
+    // playerptr(id, is_amigo) -> guest address of the Sonicteam::Player::Object.
+    // As Core.xex sub_88091C98: players from m_PlayerData[i].ActorID, amigos from
+    // m_PlayerActorIDs[i], four slots each.
     int NativePlayerPointer(lua_State* in_pState)
     {
         const auto index = static_cast<uint32_t>(ToNumber(in_pState, 1));
         const auto isAmigo = ToBoolean(in_pState, 2);
 
         uint32_t result = 0;
+        const auto pApp = AppMarathonRecomp::GetInstance();
 
-        if (const auto pGame = AppMarathonRecomp::GetInstance()->GetGame())
+        // No app yet while the boot-time self-test runs.
+        if (const auto pGame = pApp != nullptr ? pApp->GetGame() : nullptr)
         {
-            if (pGame->m_spActorManager.get() != nullptr)
+            if (pGame->m_spActorManager.get() != nullptr && index < 4)
             {
-                if (const auto pPlayer = pGame->GetPlayer(index))
-                    result = g_memory.MapVirtual(pPlayer);
+                const uint32_t actorId = isAmigo ? pGame->m_PlayerActorIDs[index] : pGame->m_PlayerData[index].ActorID;
+
+                if (actorId != 0xFFFFFFFF)
+                {
+                    if (const auto pPlayer = pGame->m_spActorManager->Find<Sonicteam::Player::Object>(actorId))
+                        result = g_memory.MapVirtual(pPlayer);
+                }
             }
         }
 
-        (void)isAmigo;
         lua50::lua_pushnumber(in_pState, static_cast<double>(result));
         return 1;
     }
@@ -1003,59 +1011,76 @@ namespace
         return 1;
     }
 
-    // message(id, ...) -> guest address of a packed game message buffer.
-    // Numbers are written as 32-bit words, Vectors as four floats, one after
-    // another starting at offset 0 (matches how the scripts patch the buffer
-    // with Move()/SetBYTE() afterwards).
-    int NativeMessage(lua_State* in_pState)
+    // fctiwz: truncate toward zero, saturating; NaN gives 0x80000000.
+    uint32_t TruncateToInt32(double in_value)
     {
-        const auto argCount = lua50::lua_gettop(in_pState);
-        constexpr size_t kBufferSize = 0x200;
+        if (std::isnan(in_value) || in_value <= -2147483648.0)
+            return 0x80000000;
 
-        std::vector<uint8_t> buffer(kBufferSize, 0);
-        size_t cursor = 0;
+        if (in_value >= 2147483647.0)
+            return 0x7FFFFFFF;
 
-        auto writeWord = [&](uint32_t in_value)
+        return static_cast<uint32_t>(static_cast<int32_t>(in_value));
+    }
+
+    // buffer(VectorMeta, {n = count, ...}) -> guest address of the packed words.
+    // Core.xex Buffer (0x8807E960): one 4-byte word per argument that the guest
+    // lua_isnumber accepts (truncated to int32), four floats for a table whose
+    // metatable is VectorMeta (only components that are numbers), the address
+    // of a userdata; anything else is skipped. The block is exactly as large as
+    // what was written, allocated with the game's operator new.
+    int NativeBuffer(lua_State* in_pState)
+    {
+        std::vector<uint32_t> words;
+
+        lua50::lua_pushstring(in_pState, "n");
+        lua50::lua_rawget(in_pState, 2);
+        const auto count = static_cast<int>(lua50::lua_tonumber(in_pState, -1));
+        lua50::lua_settop(in_pState, 2);
+
+        for (int i = 1; i <= count; i++)
         {
-            if (cursor + 4 > buffer.size())
-                return;
+            lua50::lua_rawgeti(in_pState, 2, i);
+            const int value = lua50::lua_gettop(in_pState);
 
-            buffer[cursor + 0] = static_cast<uint8_t>(in_value >> 24);
-            buffer[cursor + 1] = static_cast<uint8_t>(in_value >> 16);
-            buffer[cursor + 2] = static_cast<uint8_t>(in_value >> 8);
-            buffer[cursor + 3] = static_cast<uint8_t>(in_value);
-            cursor += 4;
-        };
-
-        auto writeFloat = [&](float in_value)
-        {
-            uint32_t bits{};
-            memcpy(&bits, &in_value, sizeof(bits));
-            writeWord(bits);
-        };
-
-        for (int i = 1; i <= argCount; i++)
-        {
-            if (lua50::lua_type(in_pState, i) == lua50::LUA_TTABLE)
+            if (lua50::lua_isnumber(in_pState, value))
             {
-                const auto top = lua50::lua_gettop(in_pState);
-
-                for (int component = 1; component <= 4; component++)
+                words.push_back(TruncateToInt32(lua50::lua_tonumber(in_pState, value)));
+            }
+            else if (lua50::lua_type(in_pState, value) == lua50::LUA_TTABLE)
+            {
+                if (lua50::lua_getmetatable(in_pState, value) && lua50::lua_rawequal(in_pState, -1, 1))
                 {
-                    lua50::lua_pushnumber(in_pState, static_cast<double>(component));
-                    lua50::lua_gettable(in_pState, i);
-                    writeFloat(static_cast<float>(lua50::lua_tonumber(in_pState, -1)));
-                    lua50::lua_settop(in_pState, top);
+                    for (int component = 1; component <= 4; component++)
+                    {
+                        lua50::lua_rawgeti(in_pState, value, component);
+
+                        if (lua50::lua_isnumber(in_pState, -1))
+                        {
+                            const auto single = static_cast<float>(lua50::lua_tonumber(in_pState, -1));
+                            uint32_t bits{};
+                            memcpy(&bits, &single, sizeof(bits));
+                            words.push_back(bits);
+                        }
+
+                        lua50::lua_settop(in_pState, value + 1);
+                    }
                 }
             }
-            else
+            else if (lua50::lua_isuserdata(in_pState, value))
             {
-                writeWord(static_cast<uint32_t>(static_cast<int64_t>(ToNumber(in_pState, i))));
+                // Raw guest address; lua_touserdata's host wrapper translates it.
+                words.push_back(GuestToHostFunction<uint32_t>(sub_825D5768, in_pState, value));
             }
+
+            lua50::lua_settop(in_pState, 2);
         }
 
-        const auto pMemory = Guest_New(buffer.size());
-        memcpy(pMemory, buffer.data(), buffer.size());
+        // Xbox traps on an empty Buffer(); allocate a word instead.
+        auto* pMemory = static_cast<be<uint32_t>*>(Guest_New(std::max<size_t>(words.size(), 1) * 4));
+
+        for (size_t i = 0; i < words.size(); i++)
+            pMemory[i] = words[i];
 
         lua50::lua_pushnumber(in_pState, static_cast<double>(g_memory.MapVirtual(pMemory)));
         return 1;
@@ -2461,12 +2486,6 @@ function MemoryMT:SetPosition(x, y, z, w)
     end
 end
 
--- Player --------------------------------------------------------------------
-
-function Player(id, is_amigo)
-    return Memory(N.playerptr(toNumber(id or 0), is_amigo == true))
-end
-
 -- player table ----------------------------------------------------------------
 -- Khronos' DLL installed a global `player` table of input helpers that none of the
 -- scripts define: input_detection.lub calls player.GetPlayerInput(id) and
@@ -2543,6 +2562,29 @@ local CsdObjectMT = deriveMemoryMeta({}, "CsdObject")
 local CProjectMT = deriveMemoryMeta({}, "CProject")
 local CSceneMT = deriveMemoryMeta({}, "CScene")
 local CNodeMT = deriveMemoryMeta({}, "CNode")
+
+-- Player --------------------------------------------------------------------
+-- Core.xex: Player(id, ai) is Memory(ptr) with its metatable swapped to
+-- PlayerMeta (defaults ID = 0, ActorPTR = 0, AI = false; falls back to
+-- MemoryMeta), and stores ID, Flags = 0 and AI on the object.
+
+local PlayerMT = deriveMemoryMeta({ ID = 0, ActorPTR = 0, AI = false }, "Player")
+
+function Player(id, is_amigo)
+    local index = toNumber(id or 0)
+    local amigo = is_amigo == true
+    local player = N.setmeta({ ptr = N.playerptr(index, amigo), move = 0 }, PlayerMT)
+    player.ID = index
+    player.Flags = 0
+    player.AI = amigo
+    return player
+end
+
+-- Re-resolves ptr from ID/AI (the actor may have been swapped) and returns self.
+function PlayerMT:Reload()
+    self.ptr = N.playerptr(self.ID, self.AI)
+    return self
+end
 
 -- The DLL builds these with Memory(ptr) and swaps the metatable, so a missing
 -- object is a null one, not nil (the natives ignore null pointers).
@@ -2667,28 +2709,36 @@ end
 
 -- Buffer --------------------------------------------------------------------
 
-local BufferMT = {}
-BufferMT.__index = MemoryMT
+-- Core.xex: BufferMeta = { count = 0, __index = BufferMeta, Free } whose own
+-- metatable is { __index = MemoryMeta }; no __eq. Buffer(...) always packs its
+-- arguments, even one (Buffer(ptr) is a block holding ptr), and returns
+-- Memory(block) with BufferMeta and count = number of arguments. Free frees
+-- ptr unconditionally.
 
-local function newBuffer(pointer, owned)
-    return N.setmeta({ ptr = pointer, owned = owned }, BufferMT)
-end
+local BufferMT = { count = 0 }
+BufferMT.__index = BufferMT
+N.setmeta(BufferMT, {
+    __index = function(_, key)
+        local value = rawget(MemoryMT, key)
+
+        if value == nil then
+            reportMissing("Buffer", key)
+        end
+
+        return value
+    end
+})
 
 function Buffer(...)
-    if arg.n <= 1 then
-        return newBuffer(toNumber(arg[1]), false)
-    end
-
-    return newBuffer(callArgs(N.message, arg), true)
+    local object = Memory(N.buffer(VectorMT, arg))
+    N.setmeta(object, BufferMT)
+    object.count = arg.n
+    return object
 end
 
 function BufferMT:Free()
-    if self.owned then N.free(self.ptr) end
-    self.owned = false
+    N.free(self.ptr)
 end
-
-function BufferMT:GetSize() return N.read32(self.ptr + 4) end
-function BufferMT:GetErrorCode() return 0 end
 
 -- DebugLabel ----------------------------------------------------------------
 
@@ -2959,6 +3009,10 @@ base:SetDWORD(12, 77)
 check("memory setter offset", __khronos_native.read32(cell + 12) == 77)
 check("memory valid", base:IsValidPTR() and not Memory(0):IsValidPTR())
 check("memory null chain", Memory(0):GetPointer("0x180"):Move("0x8"):GetPointer() == Memory(0))
+local amigo = Player(9, true)
+check("player fields", amigo.ID == 9 and amigo.AI == true and amigo.Flags == 0 and amigo.ActorPTR == 0)
+check("player reload", amigo:Reload() == amigo and amigo.ptr == 0 and amigo:GetPTR() == 0)
+check("player eq memory", Player(9) == Memory(0))
 __khronos_native.free(cell)
 
 -- Chao::CSD wrappers: like the DLL, a null object stays an object (never nil) all
@@ -2973,6 +3027,23 @@ check("csd null scene", nullScene ~= nil and nullScene:GetPTR() == 0)
 nullScene:SetMotion("Intro_Anim")
 check("csd null node", nullScene:GetCNode("num"):GetPTR() == 0)
 nullScene:GetCNode("num"):SetText("0")
+
+-- Buffer packs like the DLL: numbers (and numeric strings) as int32 words, Vectors as
+-- four floats, other values skipped; Free and the Memory methods resolve through it.
+local packed = Buffer(81930, -1, Vector(1, 2, 3, 4), "7", {}, nil)
+local packedAt = packed.ptr
+check("buffer words", __khronos_native.read32(packedAt) == 81930
+    and __khronos_native.read32(packedAt + 4) == 4294967295
+    and __khronos_native.readfloat(packedAt + 8) == 1
+    and __khronos_native.readfloat(packedAt + 20) == 4
+    and __khronos_native.read32(packedAt + 24) == 7)
+check("buffer count", packed.count == 6)
+check("buffer methods", type(packed.Free) == "function" and type(packed.GetPTR) == "function")
+check("buffer getptr", packed:GetPTR() == packedAt)
+packed:Free()
+local single = Buffer(1234)
+check("buffer single packs", __khronos_native.read32(single.ptr) == 1234 and single.count == 1)
+single:Free()
 
 return problems
 )KHRONOS";
@@ -3261,7 +3332,7 @@ return problems
         { "csdsetmotion", &NativeCsdSetMotion, 0 },
         { "csdsetmotionindex", &NativeCsdSetMotionIndex, 0 },
         { "callfunc", &NativeCallFunction, 0 },
-        { "message", &NativeMessage, 0 },
+        { "buffer", &NativeBuffer, 0 },
         { "directoryarc", &NativeDirectoryARC, 0 },
         { "strformat", &NativeStringFormat, 0 },
         { "strfind", &NativeStringFind, 0 },
