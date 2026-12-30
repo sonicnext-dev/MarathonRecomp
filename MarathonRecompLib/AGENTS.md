@@ -10,6 +10,7 @@ Build-time generated library: recompiled PowerPC game code plus the precompiled 
   - `ppc_config.h`, `ppc_context.h`, `ppc_func_mapping.cpp`, `ppc_recomp_shared.h` (precompiled header)
   - `ppc_recomp.0.cpp` … `ppc_recomp.145.cpp`
 - **u8extract** unpacks `private/shader.arc` and `private/shader_lt.arc`, **xexshaderextract** extracts shaders from `default.xex`, and **XenosRecomp** compiles them into `generated/shader/shader_cache.cpp`.
+  The extraction step declares a stamp file (`${CMAKE_CURRENT_BINARY_DIR}/shader/extracted.stamp`) as its OUTPUT, not the `shader/` directory: a directory's mtime does not change when the extraction overwrites the files already in it, so replacing `private/shader.arc` with a mod's copy left the cache describing the vanilla shaders and the game trapped in `GetOrCreateShader` on the first modded shader it built.
 - `shader/shader_cache.h` is copied next to the generated shader cache; it declares `ShaderCacheEntry` and the compressed DXIL/SPIR-V/AIR blobs and entry tables.
 
 The generated files are consumed by `MarathonRecomp` (`ppc_recomp_shared.h` is force-included via the PCH; `generated/` is on the include path).

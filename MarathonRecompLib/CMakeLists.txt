@@ -94,15 +94,26 @@ set(XENOS_RECOMP_OUT_FILE "${XENOS_RECOMP_OUT_DIR}/shader_cache.cpp")
 file(MAKE_DIRECTORY "${XENOS_RECOMP_IN_DIR}")
 file(MAKE_DIRECTORY "${XENOS_RECOMP_OUT_DIR}")
 
+# The extraction step writes a stamp file instead of declaring the output
+# directory as its OUTPUT: a directory's mtime does not change when the
+# extraction overwrites files that are already inside it, so Ninja kept the
+# shader cache built from the *previous* archives. Replacing private/shader.arc
+# with a mod's copy re-extracted the new .fxo files but left shader_cache.cpp
+# describing the vanilla shaders, and the game then trapped in
+# GetOrCreateShader on the first shader the mod had changed.
+set(XENOS_RECOMP_STAMP "${XENOS_RECOMP_IN_DIR}/extracted.stamp")
+
 add_custom_command(
     OUTPUT
-        "${XENOS_RECOMP_IN_DIR}"
+        "${XENOS_RECOMP_STAMP}"
     COMMAND
         $<TARGET_FILE:u8extract> "${CMAKE_CURRENT_SOURCE_DIR}/private/shader.arc" "${XENOS_RECOMP_IN_DIR}"
     COMMAND
         $<TARGET_FILE:u8extract> "${CMAKE_CURRENT_SOURCE_DIR}/private/shader_lt.arc" "${XENOS_RECOMP_IN_DIR}"
     COMMAND
         $<TARGET_FILE:xexshaderextract> "${XENON_RECOMP_IN_XEX}" "${XENOS_RECOMP_XEX_IN_DIR}"
+    COMMAND
+        ${CMAKE_COMMAND} -E touch "${XENOS_RECOMP_STAMP}"
     DEPENDS
         u8extract
         "${CMAKE_CURRENT_SOURCE_DIR}/private/shader.arc"
@@ -123,7 +134,7 @@ add_custom_command(
         $<TARGET_FILE:XenosRecomp> "${XENOS_RECOMP_IN_DIR}" "${XENOS_RECOMP_OUT_FILE}" "${XENOS_RECOMP_INCLUDE}"
     DEPENDS
         XenosRecomp
-        "${XENOS_RECOMP_IN_DIR}"
+        "${XENOS_RECOMP_STAMP}"
         ${XENOS_RECOMP_INCLUDE}
     USES_TERMINAL
 )
