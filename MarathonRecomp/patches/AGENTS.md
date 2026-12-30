@@ -4,7 +4,7 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 
 ## Files
 
-- `patches.h` — `InitPatches()`; currently calls `AspectRatioPatches::Init()` and `CameraPatches::Init()`.
+- `patches.h` — `InitPatches()`; calls `AspectRatioPatches::Init()`, `CameraPatches::Init()` and `KhronosLua::Init()`.
 - `aspect_ratio_patches.{h,cpp}` — dynamic aspect ratio, widescreen offsets, CSD (UI) node stretching; loads `res/csd_modifiers.json` via `CsdModifierManager`; overrides many `sub_...` functions.
 - `csd_modifier.{h,cpp}`, `csd_modifier_manager.{h,cpp}` — JSON-described per-node UI modifiers (alignment, stretch, scale) for CSD elements; `DrawDebug` overlay.
 - `camera_patches.{h,cpp}` — camera behaviour fixes (FOV, mouse look, inversion, orbit, collision fallback), `SonicCameraEx` extension.
@@ -14,7 +14,13 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 - `loading_patches.{h,cpp}`, `pause_patches.cpp`, `pause_listener.{h,cpp}` — loading-screen and pause hooks/events.
 - `MainMenuTask_patches.{h,cpp}`, `TitleTask_patches.cpp`, `SaveDataTask_patches.cpp` — menu/title/save task overrides.
 - `movie_patches.{h,cpp}`, `video_patches.cpp` — movie/cutscene and video settings.
-- `lua_patches.cpp` — Lua scripting hooks.
+- `lua_patches.cpp` — Lua scripting hooks (`luaG_errormsg` logging, `LuaSystem::Callback`).
+- `khronos_lua.{h,cpp}` — native implementation of the Khronos mod's Lua API (normally a PowerPC DLL
+  loaded with `XexLoadImage`): 23 host primitives registered once as guest function pointers at
+  `0x82B0A000` (trampolines through `g_memory.InsertFunction`), and a Lua-5.0 bootstrap chunk
+  (Memory/Vector/Player/CsdObject/Buffer/DebugLabel/GetDirectoryARC) loaded in every `lua_open`
+  override (`sub_825DAAA0`). `EnsureInitialized()` is lazy because the game creates its first Lua
+  state before `InitPatches()`. Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
 

@@ -1,0 +1,1104 @@
+#include <api/Marathon.h>
+#include <api/lua50/lua.h>
+#include <app.h>
+#include <kernel/io/file_system.h>
+#include <os/logger.h>
+#include <patches/khronos_lua.h>
+
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+// Khronos ships its Lua API as a guest executable (mods/*/Core.xex) that the game
+// loads with XexLoadImage. This file reimplements the parts of that API the
+// Legacy of Solaris scripts use:
+//
+//   * host primitives (registered as Lua C functions the guest Lua VM can call
+//     through the recompiler's indirect-call table),
+//   * the object model on top of them (Memory/Vector/Player/CsdObject/Buffer),
+//     written as a Lua chunk that is executed in every Lua state the game makes.
+//
+// See patches/AGENTS.md for the supported surface and docs/khronos_lua.md.
+
+PPC_FUNC_IMPL(__imp__sub_825DAAA0); // lua_open
+
+namespace
+{
+    using lua_State = lua50::lua_State;
+
+    // Host functions are published to the guest as ordinary function pointers
+    // at the end of the recompiled code range (the game's own code ends well
+    // below this; nothing calls these addresses except the Lua VM, indirectly).
+    constexpr uint32_t kHostFunctionBase = 0x82B0A000;
+    constexpr uint32_t kHostFunctionStride = 4;
+    constexpr uint32_t kMaxHostFunctions = 128;
+
+    struct HostFunction
+    {
+        void (*raw)(PPCContext&, uint8_t*) = nullptr; // Called with the raw PPC context.
+        int (*lua)(lua_State*) = nullptr;             // Lua C function (r3 = lua_State*).
+    };
+
+    std::array<HostFunction, kMaxHostFunctions> g_hostFunctions{};
+    uint32_t g_hostFunctionCount = 0;
+
+    template <size_t I>
+    PPC_FUNC(HostFunctionTrampoline)
+    {
+        const auto& rFunction = g_hostFunctions[I];
+
+        if (rFunction.raw != nullptr)
+        {
+            rFunction.raw(ctx, base);
+            return;
+        }
+
+        const auto pState = reinterpret_cast<lua_State*>(base + ctx.r3.u32);
+        ctx.r3.u64 = static_cast<uint32_t>(rFunction.lua(pState));
+    }
+
+    template <size_t... I>
+    std::array<PPCFunc*, sizeof...(I)> MakeTrampolines(std::index_sequence<I...>)
+    {
+        return { &HostFunctionTrampoline<I>... };
+    }
+
+    const std::array<PPCFunc*, kMaxHostFunctions> g_trampolines =
+        MakeTrampolines(std::make_index_sequence<kMaxHostFunctions>{});
+
+    uint32_t RegisterHostFunction(const HostFunction& in_function)
+    {
+        // The slots are handed out once at startup, so running out means the
+        // table was sized wrong; bail out instead of writing past the array
+        // (which would corrupt whatever static follows it).
+        if (g_hostFunctionCount >= kMaxHostFunctions)
+        {
+            LOGF_ERROR("KhronosLua: no free host function slots (max {})", kMaxHostFunctions);
+            return 0;
+        }
+
+        const auto index = g_hostFunctionCount++;
+        g_hostFunctions[index] = in_function;
+
+        const auto address = kHostFunctionBase + index * kHostFunctionStride;
+        g_memory.InsertFunction(address, g_trampolines[index]);
+        return address;
+    }
+
+    uint32_t RegisterLuaFunction(int (*in_pFunction)(lua_State*))
+    {
+        HostFunction function{};
+        function.lua = in_pFunction;
+        return RegisterHostFunction(function);
+    }
+
+    // ---------------------------------------------------------------------
+    // Guest memory helpers
+    // ---------------------------------------------------------------------
+
+    constexpr uint32_t kMinValidAddress = 0x20000;
+
+    bool IsValidGuestAddress(uint32_t in_address)
+    {
+        return in_address >= kMinValidAddress;
+    }
+
+    uint8_t ReadU8(uint32_t in_address)
+    {
+        return IsValidGuestAddress(in_address) ? *reinterpret_cast<volatile uint8_t*>(g_memory.base + in_address) : 0;
+    }
+
+    uint16_t ReadU16(uint32_t in_address)
+    {
+        if (!IsValidGuestAddress(in_address))
+            return 0;
+
+        return ByteSwap(*reinterpret_cast<volatile uint16_t*>(g_memory.base + in_address));
+    }
+
+    uint32_t ReadU32(uint32_t in_address)
+    {
+        if (!IsValidGuestAddress(in_address))
+            return 0;
+
+        return ByteSwap(*reinterpret_cast<volatile uint32_t*>(g_memory.base + in_address));
+    }
+
+    float ReadF32(uint32_t in_address)
+    {
+        const auto bits = ReadU32(in_address);
+        float value{};
+        memcpy(&value, &bits, sizeof(value));
+        return value;
+    }
+
+    void WriteU8(uint32_t in_address, uint8_t in_value)
+    {
+        if (IsValidGuestAddress(in_address))
+            *reinterpret_cast<volatile uint8_t*>(g_memory.base + in_address) = in_value;
+    }
+
+    void WriteU16(uint32_t in_address, uint16_t in_value)
+    {
+        if (IsValidGuestAddress(in_address))
+            *reinterpret_cast<volatile uint16_t*>(g_memory.base + in_address) = ByteSwap(in_value);
+    }
+
+    void WriteU32(uint32_t in_address, uint32_t in_value)
+    {
+        if (IsValidGuestAddress(in_address))
+            *reinterpret_cast<volatile uint32_t*>(g_memory.base + in_address) = ByteSwap(in_value);
+    }
+
+    void WriteF32(uint32_t in_address, float in_value)
+    {
+        uint32_t bits{};
+        memcpy(&bits, &in_value, sizeof(bits));
+        WriteU32(in_address, bits);
+    }
+
+    std::string ReadGuestString(uint32_t in_address, size_t in_maxLength = 256)
+    {
+        std::string result;
+
+        if (!IsValidGuestAddress(in_address))
+            return result;
+
+        const auto* pText = reinterpret_cast<const char*>(g_memory.base + in_address);
+
+        while (result.size() < in_maxLength && pText[result.size()] != '\0')
+            result.push_back(pText[result.size()]);
+
+        return result;
+    }
+
+    // Buffer for C strings handed to the guest Lua API (which expects pointers
+    // into guest memory). Lua copies the string when pushed, so one buffer can
+    // be reused.
+    constexpr uint32_t kStringScratchSize = 0x400;
+    uint32_t g_stringScratchAddress = 0;
+
+    char* GuestString(std::string_view in_text)
+    {
+        if (g_stringScratchAddress == 0)
+            g_stringScratchAddress = g_memory.MapVirtual(Guest_New(kStringScratchSize));
+
+        auto* pBuffer = reinterpret_cast<char*>(g_memory.base + g_stringScratchAddress);
+        const auto length = std::min(in_text.size(), static_cast<size_t>(kStringScratchSize - 1));
+        memcpy(pBuffer, in_text.data(), length);
+        pBuffer[length] = '\0';
+        return pBuffer;
+    }
+
+    // ---------------------------------------------------------------------
+    // Lua helpers
+    // ---------------------------------------------------------------------
+
+    void PushString(lua_State* in_pState, std::string_view in_text)
+    {
+        lua50::lua_pushstring(in_pState, GuestString(in_text));
+    }
+
+    void SetGlobal(lua_State* in_pState, std::string_view in_name, int in_valueIndex)
+    {
+        PushString(in_pState, in_name);
+        lua50::lua_pushvalue(in_pState, in_valueIndex);
+        lua50::lua_settable(in_pState, lua50::LUA_GLOBALSINDEX);
+    }
+
+    // Accepts numbers, "0x1C8"-style hex strings and decimal strings (the
+    // Khronos scripts pass offsets both ways, including negative hex).
+    double ParseNumber(const char* in_pText)
+    {
+        if (in_pText == nullptr)
+            return 0.0;
+
+        auto* pText = in_pText;
+
+        while (std::isspace(static_cast<unsigned char>(*pText)))
+            pText++;
+
+        bool negative = false;
+
+        if (*pText == '-')
+        {
+            negative = true;
+            pText++;
+        }
+        else if (*pText == '+')
+        {
+            pText++;
+        }
+
+        double value = 0.0;
+
+        if (pText[0] == '0' && (pText[1] == 'x' || pText[1] == 'X'))
+        {
+            uint64_t parsed = 0;
+            pText += 2;
+
+            while (std::isxdigit(static_cast<unsigned char>(*pText)))
+            {
+                const auto digit = std::isdigit(static_cast<unsigned char>(*pText))
+                    ? (*pText - '0')
+                    : (std::tolower(static_cast<unsigned char>(*pText)) - 'a' + 10);
+
+                parsed = parsed * 16 + static_cast<uint64_t>(digit);
+                pText++;
+            }
+
+            value = static_cast<double>(parsed);
+        }
+        else
+        {
+            value = strtod(pText, nullptr);
+        }
+
+        return negative ? -value : value;
+    }
+
+    double ToNumber(lua_State* in_pState, int in_index)
+    {
+        switch (lua50::lua_type(in_pState, in_index))
+        {
+            case lua50::LUA_TNUMBER:
+                return lua50::lua_tonumber(in_pState, in_index);
+
+            case lua50::LUA_TSTRING:
+                return ParseNumber(lua50::lua_tostring(in_pState, in_index));
+
+            default:
+                return 0.0;
+        }
+    }
+
+    uint32_t ToAddress(lua_State* in_pState, int in_index)
+    {
+        return static_cast<uint32_t>(static_cast<int64_t>(ToNumber(in_pState, in_index)));
+    }
+
+    std::string ToStdString(lua_State* in_pState, int in_index)
+    {
+        if (lua50::lua_type(in_pState, in_index) != lua50::LUA_TSTRING)
+            return {};
+
+        return lua50::lua_tostring(in_pState, in_index);
+    }
+
+    bool ToBoolean(lua_State* in_pState, int in_index)
+    {
+        return lua50::lua_toboolean(in_pState, in_index) != 0;
+    }
+
+    // ---------------------------------------------------------------------
+    // Native primitives exposed to the bootstrap chunk as __khronos_native
+    // ---------------------------------------------------------------------
+
+    int NativeRead8(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, ReadU8(ToAddress(in_pState, 1)));
+        return 1;
+    }
+
+    int NativeRead16(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, ReadU16(ToAddress(in_pState, 1)));
+        return 1;
+    }
+
+    int NativeRead32(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, ReadU32(ToAddress(in_pState, 1)));
+        return 1;
+    }
+
+    int NativeReadFloat(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, ReadF32(ToAddress(in_pState, 1)));
+        return 1;
+    }
+
+    int NativeWrite8(lua_State* in_pState)
+    {
+        WriteU8(ToAddress(in_pState, 1), static_cast<uint8_t>(ToNumber(in_pState, 2)));
+        return 0;
+    }
+
+    int NativeWrite16(lua_State* in_pState)
+    {
+        WriteU16(ToAddress(in_pState, 1), static_cast<uint16_t>(ToNumber(in_pState, 2)));
+        return 0;
+    }
+
+    int NativeWrite32(lua_State* in_pState)
+    {
+        WriteU32(ToAddress(in_pState, 1), static_cast<uint32_t>(static_cast<int64_t>(ToNumber(in_pState, 2))));
+        return 0;
+    }
+
+    int NativeWriteFloat(lua_State* in_pState)
+    {
+        WriteF32(ToAddress(in_pState, 1), static_cast<float>(ToNumber(in_pState, 2)));
+        return 0;
+    }
+
+    // setmeta(object, metatable) -> object
+    int NativeSetMeta(lua_State* in_pState)
+    {
+        lua50::lua_pushvalue(in_pState, 2);
+        lua50::lua_setmetatable(in_pState, 1);
+        lua50::lua_pushvalue(in_pState, 1);
+        return 1;
+    }
+
+    int NativeParse(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, ToNumber(in_pState, 1));
+        return 1;
+    }
+
+    int NativeReadString(lua_State* in_pState)
+    {
+        const auto text = ReadGuestString(ToAddress(in_pState, 1));
+        PushString(in_pState, text);
+        return 1;
+    }
+
+    // alloc(size) -> pointer
+    int NativeAlloc(lua_State* in_pState)
+    {
+        const auto size = static_cast<uint32_t>(ToNumber(in_pState, 1));
+        const auto pMemory = Guest_New(std::max<uint32_t>(size, 1));
+        lua50::lua_pushnumber(in_pState, static_cast<double>(g_memory.MapVirtual(pMemory)));
+        return 1;
+    }
+
+    int NativeFree(lua_State* in_pState)
+    {
+        const auto address = ToAddress(in_pState, 1);
+
+        if (IsValidGuestAddress(address))
+            Guest_Delete(g_memory.base + address);
+
+        return 0;
+    }
+
+    int NativeLog(lua_State* in_pState)
+    {
+        const auto message = ToStdString(in_pState, 1);
+        LOGF("KhronosLua: {}", message);
+        return 0;
+    }
+
+    // playerptr(id, is_amigo) -> guest address of the Sonicteam::Player::Object
+    int NativePlayerPointer(lua_State* in_pState)
+    {
+        const auto index = static_cast<uint32_t>(ToNumber(in_pState, 1));
+        const auto isAmigo = ToBoolean(in_pState, 2);
+
+        uint32_t result = 0;
+
+        if (const auto pGame = AppMarathonRecomp::GetInstance()->GetGame())
+        {
+            if (pGame->m_spActorManager.get() != nullptr)
+            {
+                if (const auto pPlayer = pGame->GetPlayer(index))
+                    result = g_memory.MapVirtual(pPlayer);
+            }
+        }
+
+        (void)isAmigo;
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    // plugin(pointer, name) -> guest address of the named IPlugIn, or 0
+    int NativePlayerPlugIn(lua_State* in_pState)
+    {
+        const auto playerAddress = ToAddress(in_pState, 1);
+        const auto name = ToStdString(in_pState, 2);
+
+        uint32_t result = 0;
+
+        if (IsValidGuestAddress(playerAddress))
+        {
+            auto* pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.base + playerAddress);
+
+            if (const auto pPlugIn = pPlayer->FindPlugIn(name.c_str()))
+                result = g_memory.MapVirtual(pPlugIn);
+        }
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    int NativePlayerName(lua_State* in_pState)
+    {
+        const auto playerAddress = ToAddress(in_pState, 1);
+
+        if (IsValidGuestAddress(playerAddress))
+        {
+            auto* pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.base + playerAddress);
+            PushString(in_pState, std::string_view(pPlayer->m_Name.c_str()));
+            return 1;
+        }
+
+        lua50::lua_pushnil(in_pState);
+        return 1;
+    }
+
+    int NativePlayerState(lua_State* in_pState)
+    {
+        const auto playerAddress = ToAddress(in_pState, 1);
+        uint32_t result = 0;
+
+        if (IsValidGuestAddress(playerAddress))
+        {
+            auto* pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.base + playerAddress);
+
+            if (const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>())
+                result = pStateMachine->m_StateID;
+        }
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    int NativeSetPlayerState(lua_State* in_pState)
+    {
+        const auto playerAddress = ToAddress(in_pState, 1);
+        const auto stateId = static_cast<uint32_t>(ToNumber(in_pState, 2));
+
+        if (IsValidGuestAddress(playerAddress))
+        {
+            auto* pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.base + playerAddress);
+
+            if (const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>())
+                pStateMachine->m_StateID = stateId;
+        }
+
+        return 0;
+    }
+
+    // callfunc(address, ...) -> r3 of the callee
+    int NativeCallFunction(lua_State* in_pState)
+    {
+        const auto address = ToAddress(in_pState, 1);
+        const auto argCount = lua50::lua_gettop(in_pState) - 1;
+
+        uint32_t result = 0;
+
+        if (auto* pFunction = g_memory.FindFunction(address); pFunction != nullptr)
+        {
+            auto& rCurrentCtx = *GetPPCContext();
+
+            PPCContext newCtx;
+            newCtx.r1 = rCurrentCtx.r1;
+            newCtx.r13 = rCurrentCtx.r13;
+            newCtx.fpscr = rCurrentCtx.fpscr;
+
+            for (int i = 0; i < argCount && i < 8; i++)
+            {
+                const auto value = static_cast<uint64_t>(static_cast<int64_t>(ToNumber(in_pState, i + 2)));
+
+                switch (i)
+                {
+                    case 0: newCtx.r3.u64 = value; break;
+                    case 1: newCtx.r4.u64 = value; break;
+                    case 2: newCtx.r5.u64 = value; break;
+                    case 3: newCtx.r6.u64 = value; break;
+                    case 4: newCtx.r7.u64 = value; break;
+                    case 5: newCtx.r8.u64 = value; break;
+                    case 6: newCtx.r9.u64 = value; break;
+                    case 7: newCtx.r10.u64 = value; break;
+                }
+            }
+
+            SetPPCContext(newCtx);
+            pFunction(newCtx, g_memory.base);
+            rCurrentCtx.fpscr = newCtx.fpscr;
+            SetPPCContext(rCurrentCtx);
+
+            result = newCtx.r3.u32;
+        }
+        else
+        {
+            LOGF("KhronosLua: CallFunc to unmapped address 0x{:08X}", address);
+        }
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    // message(id, ...) -> guest address of a packed game message buffer.
+    // Numbers are written as 32-bit words, Vectors as four floats, one after
+    // another starting at offset 0 (matches how the scripts patch the buffer
+    // with Move()/SetBYTE() afterwards).
+    int NativeMessage(lua_State* in_pState)
+    {
+        const auto argCount = lua50::lua_gettop(in_pState);
+        constexpr size_t kBufferSize = 0x200;
+
+        std::vector<uint8_t> buffer(kBufferSize, 0);
+        size_t cursor = 0;
+
+        auto writeWord = [&](uint32_t in_value)
+        {
+            if (cursor + 4 > buffer.size())
+                return;
+
+            buffer[cursor + 0] = static_cast<uint8_t>(in_value >> 24);
+            buffer[cursor + 1] = static_cast<uint8_t>(in_value >> 16);
+            buffer[cursor + 2] = static_cast<uint8_t>(in_value >> 8);
+            buffer[cursor + 3] = static_cast<uint8_t>(in_value);
+            cursor += 4;
+        };
+
+        auto writeFloat = [&](float in_value)
+        {
+            uint32_t bits{};
+            memcpy(&bits, &in_value, sizeof(bits));
+            writeWord(bits);
+        };
+
+        for (int i = 1; i <= argCount; i++)
+        {
+            if (lua50::lua_type(in_pState, i) == lua50::LUA_TTABLE)
+            {
+                const auto top = lua50::lua_gettop(in_pState);
+
+                for (int component = 1; component <= 4; component++)
+                {
+                    lua50::lua_pushnumber(in_pState, static_cast<double>(component));
+                    lua50::lua_gettable(in_pState, i);
+                    writeFloat(static_cast<float>(lua50::lua_tonumber(in_pState, -1)));
+                    lua50::lua_settop(in_pState, top);
+                }
+            }
+            else
+            {
+                writeWord(static_cast<uint32_t>(static_cast<int64_t>(ToNumber(in_pState, i))));
+            }
+        }
+
+        const auto pMemory = Guest_New(buffer.size());
+        memcpy(pMemory, buffer.data(), buffer.size());
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(g_memory.MapVirtual(pMemory)));
+        return 1;
+    }
+
+    // ---------------------------------------------------------------------
+    // U8 archive directory listing (Khronos GetDirectoryARC)
+    // ---------------------------------------------------------------------
+
+    constexpr uint32_t kU8Magic = 0x55AA382D;
+    constexpr uint32_t kU8HeaderSize = 0x20;
+    constexpr uint32_t kU8NodeSize = 16;
+
+    struct U8Node
+    {
+        uint32_t kind;
+        std::string name;
+        uint32_t offset;
+        uint32_t length;
+        uint32_t usize;
+    };
+
+    bool ParseU8(const std::vector<uint8_t>& in_rData, std::vector<U8Node>& out_nodes, uint32_t& out_nodeCount, uint32_t& out_stringOffset)
+    {
+        if (in_rData.size() < kU8HeaderSize)
+            return false;
+
+        auto readBigEndian = [&](size_t in_offset) -> uint32_t
+        {
+            return (uint32_t(in_rData[in_offset]) << 24) | (uint32_t(in_rData[in_offset + 1]) << 16)
+                | (uint32_t(in_rData[in_offset + 2]) << 8) | uint32_t(in_rData[in_offset + 3]);
+        };
+
+        if (readBigEndian(0) != kU8Magic)
+            return false;
+
+        const auto entriesOffset = readBigEndian(4);
+
+        if (entriesOffset + kU8NodeSize > in_rData.size())
+            return false;
+
+        out_nodeCount = readBigEndian(entriesOffset + 8);
+
+        if (out_nodeCount == 0 || entriesOffset + out_nodeCount * kU8NodeSize > in_rData.size())
+            return false;
+
+        out_stringOffset = entriesOffset + out_nodeCount * kU8NodeSize;
+        out_nodes.resize(out_nodeCount);
+
+        for (uint32_t i = 0; i < out_nodeCount; i++)
+        {
+            const auto offset = entriesOffset + i * kU8NodeSize;
+            const auto flags = readBigEndian(offset);
+            auto& rNode = out_nodes[i];
+
+            rNode.kind = flags >> 24;
+            rNode.offset = readBigEndian(offset + 4);
+            rNode.length = readBigEndian(offset + 8);
+            rNode.usize = readBigEndian(offset + 12);
+
+            const auto nameOffset = out_stringOffset + (flags & 0x00FFFFFF);
+            rNode.name.clear();
+
+            for (size_t c = nameOffset; c < in_rData.size() && in_rData[c] != 0; c++)
+                rNode.name.push_back(static_cast<char>(in_rData[c]));
+        }
+
+        return true;
+    }
+
+    void CollectU8Directory(const std::vector<U8Node>& in_rNodes, uint32_t in_index, std::string& io_path,
+        std::string_view in_prefix, std::string_view in_extension, std::vector<std::string>& out_names)
+    {
+        const auto& rNode = in_rNodes[in_index];
+
+        if (in_index != 0)
+        {
+            if (!io_path.empty())
+                io_path.push_back('/');
+
+            io_path += rNode.name;
+        }
+
+        if (rNode.kind == 1)
+        {
+            const auto end = std::min<uint32_t>(rNode.length, static_cast<uint32_t>(in_rNodes.size()));
+
+            for (auto child = in_index + 1; child < end; )
+            {
+                const auto childEnd = in_rNodes[child].kind == 1
+                    ? std::min<uint32_t>(in_rNodes[child].length, static_cast<uint32_t>(in_rNodes.size()))
+                    : child + 1;
+
+                CollectU8Directory(in_rNodes, child, io_path, in_prefix, in_extension, out_names);
+                child = childEnd;
+            }
+        }
+        else if (io_path.size() > in_prefix.size() && io_path.compare(0, in_prefix.size(), in_prefix) == 0
+            && io_path.size() > in_extension.size()
+            && io_path.compare(io_path.size() - in_extension.size(), in_extension.size(), in_extension) == 0)
+        {
+            // Scripts expect bare file names ("physics_loader.lub").
+            const auto slash = io_path.find_last_of('/');
+            out_names.push_back(slash == std::string::npos ? io_path : io_path.substr(slash + 1));
+        }
+
+        if (in_index != 0)
+        {
+            io_path.resize(io_path.size() - rNode.name.size());
+
+            if (!io_path.empty())
+                io_path.pop_back();
+        }
+    }
+
+    // GetDirectoryARC("game:\\xenon\\scripts\\...\\", "lub") -> { "name.lub", ... }
+    int NativeDirectoryARC(lua_State* in_pState)
+    {
+        const auto path = ToStdString(in_pState, 1);
+        auto extension = ToStdString(in_pState, 2);
+
+        std::vector<std::string> names;
+
+        std::string root = "game";
+
+        if (const auto separator = path.find(":\\"); separator != std::string::npos)
+            root = path.substr(0, separator);
+
+        // The path inside the archive (no "game:" root, forward slashes).
+        std::string prefix = path;
+
+        if (const auto separator = prefix.find(":\\"); separator != std::string::npos)
+            prefix.erase(0, separator + 2);
+
+        std::replace(prefix.begin(), prefix.end(), '\\', '/');
+
+        while (!prefix.empty() && prefix.back() == '/')
+            prefix.pop_back();
+
+        // Scripts of the game, mods and Khronos all live in scripts.arc.
+        const auto archivePath = FileSystem::ResolvePath(root + ":\\xenon\\archives\\scripts.arc", true);
+
+        std::ifstream stream(archivePath, std::ios::binary);
+
+        if (stream.is_open())
+        {
+            std::vector<uint8_t> data((std::istreambuf_iterator<char>(stream)), std::istreambuf_iterator<char>());
+
+            std::vector<U8Node> nodes;
+            uint32_t nodeCount = 0;
+            uint32_t stringOffset = 0;
+
+            if (ParseU8(data, nodes, nodeCount, stringOffset))
+            {
+                std::string currentPath;
+                CollectU8Directory(nodes, 0, currentPath, prefix, extension, names);
+            }
+            else
+            {
+                LOGF("KhronosLua: {} is not a U8 archive", archivePath.string());
+            }
+        }
+        else
+        {
+            LOGF("KhronosLua: could not open {}", archivePath.string());
+        }
+
+        LOGF("KhronosLua: GetDirectoryARC(\"{}\", \"{}\") -> {} file(s)", path, extension, names.size());
+
+        lua50::lua_newtable(in_pState);
+
+        for (size_t i = 0; i < names.size(); i++)
+        {
+            lua50::lua_pushnumber(in_pState, static_cast<double>(i + 1));
+            PushString(in_pState, names[i]);
+            lua50::lua_settable(in_pState, -3);
+        }
+
+        return 1;
+    }
+
+    // ---------------------------------------------------------------------
+    // Bootstrap chunk: the Lua side of the Khronos API
+    // ---------------------------------------------------------------------
+
+    // Keep in sync with the primitives registered in Init(). The chunk only
+    // uses Lua syntax and __khronos_native at load time, because the base
+    // library is not open yet when the game creates its Lua states.
+    constexpr const char* kBootstrapSource = R"KHRONOS(
+local N = __khronos_native
+
+local function toNumber(value)
+    if type(value) == "number" then return value end
+    if type(value) == "string" then return N.parse(value) end
+    return 0
+end
+
+-- Vector --------------------------------------------------------------------
+
+local VectorMT = {}
+
+local function newVector(x, y, z, w)
+    local vector = { x, y, z, w }
+    vector.x, vector.y, vector.z, vector.w = x, y, z, w
+    return N.setmeta(vector, VectorMT)
+end
+
+function Vector(x, y, z, w)
+    return newVector(x or 0, y or 0, z or 0, w or 1)
+end
+
+local function vectorComponent(vector, index, name)
+    if vector == nil then return 0 end
+    return vector[name] or vector[index] or 0
+end
+
+VectorMT.__add = function(a, b)
+    return newVector(vectorComponent(a, 1, "x") + vectorComponent(b, 1, "x"),
+        vectorComponent(a, 2, "y") + vectorComponent(b, 2, "y"),
+        vectorComponent(a, 3, "z") + vectorComponent(b, 3, "z"), 1)
+end
+
+VectorMT.__sub = function(a, b)
+    return newVector(vectorComponent(a, 1, "x") - vectorComponent(b, 1, "x"),
+        vectorComponent(a, 2, "y") - vectorComponent(b, 2, "y"),
+        vectorComponent(a, 3, "z") - vectorComponent(b, 3, "z"), 1)
+end
+
+VectorMT.__tostring = function(vector)
+    return string.format("Vector(%f, %f, %f, %f)", vector.x, vector.y, vector.z, vector.w)
+end
+
+-- Memory --------------------------------------------------------------------
+
+local MemoryMT = {}
+MemoryMT.__index = MemoryMT
+
+function Memory(pointer)
+    return N.setmeta({ ptr = toNumber(pointer) }, MemoryMT)
+end
+
+MemoryMT.__eq = function(a, b)
+    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    return a.ptr == b.ptr
+end
+
+MemoryMT.__tostring = function(memory)
+    return string.format("Memory(0x%08X)", memory.ptr)
+end
+
+function MemoryMT:GetPTR() return self.ptr end
+function MemoryMT:IsValidPTR() return self.ptr ~= 0 end
+function MemoryMT:Move(offset) return Memory(self.ptr + toNumber(offset)) end
+MemoryMT.FMove = MemoryMT.Move
+MemoryMT.ADD = MemoryMT.Move
+
+function MemoryMT:GetPointer() return Memory(N.read32(self.ptr)) end
+function MemoryMT:SetPointer(value) N.write32(self.ptr, toNumber(value)) return self end
+MemoryMT.SetPointerValue = MemoryMT.SetPointer
+
+function MemoryMT:GetBYTE() return N.read8(self.ptr) end
+function MemoryMT:GetDWORD() return N.read32(self.ptr) end
+function MemoryMT:GetFLOAT() return N.readfloat(self.ptr) end
+
+function MemoryMT:SetBYTE(value) N.write8(self.ptr, toNumber(value)) end
+function MemoryMT:SetDWORD(value) N.write32(self.ptr, toNumber(value)) end
+function MemoryMT:SetFLOAT(value) N.writefloat(self.ptr, toNumber(value)) end
+
+function MemoryMT:GetVector()
+    return newVector(N.readfloat(self.ptr), N.readfloat(self.ptr + 4),
+        N.readfloat(self.ptr + 8), N.readfloat(self.ptr + 12))
+end
+
+function MemoryMT:SetVector(vector)
+    N.writefloat(self.ptr, vectorComponent(vector, 1, "x"))
+    N.writefloat(self.ptr + 4, vectorComponent(vector, 2, "y"))
+    N.writefloat(self.ptr + 8, vectorComponent(vector, 3, "z"))
+    N.writefloat(self.ptr + 12, vectorComponent(vector, 4, "w"))
+end
+
+-- Lua 5.0: the extra arguments of a vararg function live in `arg`, and `...`
+-- is only accepted after a named parameter.
+function MemoryMT.CallFunc(self, ...)
+    return N.callfunc(self.ptr, unpack(arg))
+end
+
+function MemoryMT:GetActorID() return N.read32(self.ptr + 84) end
+
+function MemoryMT:GetIPluginByName(name)
+    return Memory(N.plugin(self.ptr, name))
+end
+
+function MemoryMT:GetName() return N.playername(self.ptr) end
+function MemoryMT:GetStateID() return N.playerstate(self.ptr) end
+function MemoryMT:SetStateID(state) N.setplayerstate(self.ptr, toNumber(state)) end
+
+-- Player --------------------------------------------------------------------
+
+function Player(id, is_amigo)
+    return Memory(N.playerptr(toNumber(id or 0), is_amigo == true))
+end
+
+-- CsdObject ----------------------------------------------------------------
+
+function CsdObject(pointer)
+    return Memory(pointer)
+end
+
+-- Buffer --------------------------------------------------------------------
+
+local BufferMT = {}
+BufferMT.__index = MemoryMT
+
+local function newBuffer(pointer, owned)
+    return N.setmeta({ ptr = pointer, owned = owned }, BufferMT)
+end
+
+function Buffer(...)
+    if arg.n <= 1 then
+        return newBuffer(toNumber(arg[1]), false)
+    end
+
+    return newBuffer(N.message(unpack(arg)), true)
+end
+
+function BufferMT:Free()
+    if self.owned then N.free(self.ptr) end
+    self.owned = false
+end
+
+function BufferMT:GetSize() return N.read32(self.ptr + 4) end
+function BufferMT:GetErrorCode() return 0 end
+
+-- DebugLabel ----------------------------------------------------------------
+
+local DebugLabelMT = {}
+DebugLabelMT.__index = DebugLabelMT
+
+function DebugLabel(text, x, y)
+    return N.setmeta({ text = text or "", x = x or 0, y = y or 0 }, DebugLabelMT)
+end
+
+function DebugLabelMT:SetText(text) self.text = text or "" end
+function DebugLabelMT:GetText() return self.text end
+
+-- Globals -------------------------------------------------------------------
+
+function GetDirectoryARC(path, extension) return N.directoryarc(path, extension) end
+
+-- Khronos' math aliases (khr_utilities.lua normally defines these, but the
+-- helpers they replace are used by scripts that run before it).
+)KHRONOS";
+
+    // ---------------------------------------------------------------------
+    // State installation
+    // ---------------------------------------------------------------------
+
+    size_t g_chunkOffset = 0;
+    size_t g_chunkLength = 0;
+    uint32_t g_bootstrapAddress = 0;
+
+    PPC_FUNC(ChunkReader)
+    {
+        if (g_chunkLength == 0)
+            g_chunkLength = strlen(kBootstrapSource);
+
+        if (g_chunkOffset >= g_chunkLength)
+        {
+            ctx.r3.u64 = 0;
+            return;
+        }
+
+        if (g_bootstrapAddress == 0)
+        {
+            g_bootstrapAddress = g_memory.MapVirtual(Guest_New(g_chunkLength));
+            memcpy(g_memory.base + g_bootstrapAddress, kBootstrapSource, g_chunkLength);
+        }
+
+        const auto remaining = static_cast<uint32_t>(g_chunkLength - g_chunkOffset);
+        *reinterpret_cast<be<uint32_t>*>(base + ctx.r5.u32) = remaining;
+        ctx.r3.u64 = g_bootstrapAddress + static_cast<uint32_t>(g_chunkOffset);
+        g_chunkOffset = g_chunkLength;
+    }
+
+    uint32_t g_chunkReaderAddress = 0;
+    bool g_initialized = false;
+
+    struct NativeEntry
+    {
+        const char* name;
+        int (*function)(lua_State*);
+        uint32_t address;
+    };
+
+    // Registered once: the guest addresses are shared by every Lua state the
+    // game creates (the trampoline dispatches on the state passed in r3).
+    NativeEntry g_nativeEntries[] =
+    {
+        { "read8", &NativeRead8, 0 },
+        { "read16", &NativeRead16, 0 },
+        { "read32", &NativeRead32, 0 },
+        { "readfloat", &NativeReadFloat, 0 },
+        { "write8", &NativeWrite8, 0 },
+        { "write16", &NativeWrite16, 0 },
+        { "write32", &NativeWrite32, 0 },
+        { "writefloat", &NativeWriteFloat, 0 },
+        { "setmeta", &NativeSetMeta, 0 },
+        { "parse", &NativeParse, 0 },
+        { "readstring", &NativeReadString, 0 },
+        { "alloc", &NativeAlloc, 0 },
+        { "free", &NativeFree, 0 },
+        { "log", &NativeLog, 0 },
+        { "playerptr", &NativePlayerPointer, 0 },
+        { "plugin", &NativePlayerPlugIn, 0 },
+        { "playername", &NativePlayerName, 0 },
+        { "playerstate", &NativePlayerState, 0 },
+        { "setplayerstate", &NativeSetPlayerState, 0 },
+        { "callfunc", &NativeCallFunction, 0 },
+        { "message", &NativeMessage, 0 },
+        { "directoryarc", &NativeDirectoryARC, 0 },
+    };
+
+    // Registers the host function slots. The game creates its first Lua state
+    // before InitPatches() runs, so this also happens on demand.
+    void EnsureInitialized()
+    {
+        if (g_initialized)
+            return;
+
+        g_initialized = true;
+        g_chunkReaderAddress = RegisterHostFunction(HostFunction{ &ChunkReader, nullptr });
+
+        for (auto& rEntry : g_nativeEntries)
+            rEntry.address = RegisterLuaFunction(rEntry.function);
+
+        LOGF("KhronosLua: registered {} host functions at 0x{:08X}", g_hostFunctionCount, kHostFunctionBase);
+    }
+
+    void InstallState(uint32_t in_stateAddress)
+    {
+        if (in_stateAddress == 0)
+            return;
+
+        EnsureInitialized();
+
+        auto* pState = reinterpret_cast<lua_State*>(g_memory.base + in_stateAddress);
+
+        // __khronos_native table.
+        lua50::lua_newtable(pState);
+
+        for (const auto& rEntry : g_nativeEntries)
+        {
+            PushString(pState, rEntry.name);
+
+            const lua50::lua_CFunction closure(rEntry.address);
+            lua50::lua_pushcclosure(pState, closure, 0);
+            lua50::lua_settable(pState, -3);
+        }
+
+        SetGlobal(pState, "__khronos_native", -1);
+        lua50::lua_settop(pState, 0);
+
+        // Run the bootstrap chunk.
+        g_chunkOffset = 0;
+
+        // lua_load's `data' argument is forwarded to the reader; it has to be a
+        // valid guest pointer (the reader ignores it).
+        const auto loadResult = lua50::lua_load(pState, lua50::lua_Chunkreader{ g_chunkReaderAddress },
+            static_cast<void*>(GuestString("")), GuestString("=khronos"));
+
+        if (loadResult != 0)
+        {
+            if (lua50::lua_isstring(pState, -1))
+                LOGF_ERROR("KhronosLua: failed to load the bootstrap chunk ({}) at state 0x{:08X}: {}",
+                    loadResult, in_stateAddress, lua50::lua_tostring(pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: failed to load the bootstrap chunk ({}) at state 0x{:08X}",
+                    loadResult, in_stateAddress);
+
+            lua50::lua_settop(pState, 0);
+            return;
+        }
+
+        const auto callResult = lua50::lua_pcall(pState, 0, 0, 0);
+
+        if (callResult != 0)
+        {
+            if (lua50::lua_isstring(pState, -1))
+                LOGF_ERROR("KhronosLua: bootstrap failed: {}", lua50::lua_tostring(pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: bootstrap failed ({})", callResult);
+        }
+        else
+        {
+            LOGF("KhronosLua: installed the Khronos Lua API into state 0x{:08X}", in_stateAddress);
+        }
+
+        lua50::lua_settop(pState, 0);
+
+    }
+}
+
+void KhronosLua::Init()
+{
+    EnsureInitialized();
+}
+
+PPC_FUNC(sub_825DAAA0)
+{
+    __imp__sub_825DAAA0(ctx, base);
+    InstallState(ctx.r3.u32);
+}

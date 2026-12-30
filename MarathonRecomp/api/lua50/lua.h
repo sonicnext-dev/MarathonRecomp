@@ -277,7 +277,7 @@ namespace lua50
 
     inline void lua_pushcclosure(lua_State* L, lua_CFunction fn, int n)
     {
-        return GuestToHostFunction<void>(sub_825D5A30, L, n);
+        return GuestToHostFunction<void>(sub_825D5A30, L, fn, n);
     }
 
     inline void lua_pushboolean(lua_State* L, int b)
