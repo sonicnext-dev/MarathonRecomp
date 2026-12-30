@@ -20,6 +20,9 @@ struct ModLoader
 
     static size_t GetModCount();
 
+    // True when a loaded mod has this exact [Details] Title.
+    static bool IsModLoaded(std::string_view title);
+
     static void Init();
 
     // Applies the byte patches recorded by mod patch scripts (patch.mlua) to the

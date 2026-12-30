@@ -9,6 +9,7 @@ Mod loading and path redirection. Active: `ModLoader::Init()` runs in `main.cpp`
 - `GetIncludeDirectories(modIndex)` — include directories of mods, highest priority first (`modIndex == 0` is the highest). Used by `kernel/io/file_system.cpp` for directory enumeration (`FindHandle`), which lets modded files show up in listings and take priority over vanilla.
 - `ApplyExecutablePatches(imageBase)` — consumes `<mods dir>/executable_patches.txt`, one patch per line: `<image offset, hex> <bytes, hex> [source]`. Offsets are image-relative (virtual address − image base, i.e. `0x82000000` for Sonic '06); each payload is `memcpy`'d to `g_memory.Translate(imageBase + offset)`. Called from `main.cpp` right after `LdrLoadModule`. Data patches take effect immediately; patches to code only take effect when the executable was recompiled from a patched image (`MarathonRecompLib/private/default.xex`, produced by `LoS-Port/tools/port.py`).
 - `ini_file.h` / `ini_file.inl` — small INI parser used for mod configuration.
+- `GetModCount()` / `IsModLoaded(title)` — the loaded mod list, queried by `[Details]` `Title`. Patches use it to enable a mod-specific fix only when the mod is present (`patches/point_light_patches.cpp`).
 
 Notes:
 
