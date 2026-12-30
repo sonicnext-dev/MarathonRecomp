@@ -1033,7 +1033,7 @@ namespace
     {
         std::vector<uint32_t> words;
 
-        lua50::lua_pushstring(in_pState, "n");
+        PushString(in_pState, "n");
         lua50::lua_rawget(in_pState, 2);
         const auto count = static_cast<int>(lua50::lua_tonumber(in_pState, -1));
         lua50::lua_settop(in_pState, 2);
