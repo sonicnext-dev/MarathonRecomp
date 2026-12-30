@@ -16,14 +16,19 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 - `movie_patches.{h,cpp}`, `video_patches.cpp` — movie/cutscene and video settings.
 - `lua_patches.cpp` — Lua scripting hooks (`luaG_errormsg` logging, `LuaSystem::Callback`).
 - `khronos_lua.{h,cpp}` — native implementation of the Khronos mod's Lua API (normally a PowerPC DLL
-  loaded with `XexLoadImage`): 23 host primitives registered once as guest function pointers at
+  loaded with `XexLoadImage`): 32 host primitives registered once as guest function pointers at
   `0x82B0A000` (trampolines through `g_memory.InsertFunction`), and a Lua-5.0 bootstrap chunk
-  (Memory/Vector/Player/CsdObject/Buffer/DebugLabel/GetDirectoryARC) loaded in every `lua_open`
-  override (`sub_825DAAA0`). `InstallState` also opens the game's standard libraries (base,
-  coroutine, table, math via `sub_825D9660`/`sub_825D7D18`/`sub_825DB498`) because the `LuaSystem`
-  states (`sub_825ED208`) that Khronos' scripts run in get none from the game; the game has no
-  string library. `EnsureInitialized()` is lazy because the game creates its first Lua
-  state before `InitPatches()`. Documented in `docs/khronos_lua.md`.
+  (Memory/Vector/Player/CsdObject/Buffer/DebugLabel/GetDirectoryARC/string) loaded in every
+  `lua_open` override (`sub_825DAAA0`). `InstallState` also opens the game's standard libraries
+  (base, coroutine, table, math via `sub_825D9660`/`sub_825D7D18`/`sub_825DB498`) because the
+  `LuaSystem` states (`sub_825ED208`) that Khronos' scripts run in get none from the game, and
+  supplies the **string library** the game does not have at all (`format`, `find` with Lua 5.0
+  patterns, `sub`, `len`, `rep`, `byte`, `char`, `lower`, `upper` as primitives; `gfind` as a
+  bootstrap closure over `find`). Host-built strings must be pushed through `PushHostString`:
+  `lua_pushlstring` takes a *guest* pointer, and passing a `std::string`'s host pointer silently
+  gives the script a wrong string (`string.format` returned garbage until the self-test caught
+  it). `EnsureInitialized()` is lazy because the game creates its first Lua state before
+  `InitPatches()`. Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
 

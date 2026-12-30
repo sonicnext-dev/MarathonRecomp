@@ -13,7 +13,7 @@ the subset of that API the mod's scripts call, in two layers.
 call table. Each slot is a `PPCFunc` trampoline that reads `ctx.r3` as a `lua_State*` and calls the
 `int(lua_State*)` host function, storing its return value in `r3`.
 
-There are 23 slots, registered **once** (`EnsureInitialized`, called lazily from `Init()` and from
+There are 32 slots, registered **once** (`EnsureInitialized`, called lazily from `Init()` and from
 `InstallState` because the game creates its first Lua state before `InitPatches()` runs) and shared
 by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
 (Release builds compile the `assert` out) overwrite the static data after it — `g_moviePlayers` and
@@ -37,6 +37,10 @@ The primitives form the `__khronos_native` table installed in every state:
 | `callfunc(address, ...)` | Calls the recompiled guest function at `address` with up to 8 integer arguments (`r3`–`r10`, a fresh `PPCContext` keeping `r1/r13/fpscr`), returns its `r3`. |
 | `message(id, ...)` | Packs the arguments into a 0x200-byte guest buffer: numbers as 32-bit big-endian words, tables (`Vector`) as four floats at +0,+4,+8,+12, in order; returns the buffer address. |
 | `directoryarc(path, ext)` | Lists a U8 archive directory: resolves `scripts.arc` for the path's root through `FileSystem::ResolvePath` (the mod overlay means the highest-priority mod's archive is listed), parses the U8 tree, and returns a Lua table of file basenames whose full path starts with the directory prefix and ends with the extension. |
+| `strformat(fmt, ...)` | `string.format` as Lua 5.0's `str_format`: flags/width/precision passed to `snprintf`, `%c %d %i %o %u %x %X %e %E %f %g %G %s %%`; an unknown option is kept as text instead of raising. |
+| `strfind(s, pattern [, init [, plain]])` | `string.find` as Lua 5.0's `str_find_aux`: plain search when `plain` is true or the pattern has no specials, otherwise the Lua 5.0 pattern matcher (`^ $ . %classes [...] * + - ?`, captures incl. position captures, `%1`-`%9` backrefs, `%b`); returns start, end and the captures, or `nil`. |
+| `strsub(s, i [, j])`, `strlen(s)`, `strrep(s, n)`, `strbyte(s [, i [, j]])`, `strchar(...)` | The rest of the Lua 5.0 string surface the scripts touch; negative indices count from the end. |
+| `strlower(s)`, `strupper(s)` | ASCII case conversion. |
 
 ## Installation and self-test
 
@@ -48,6 +52,29 @@ to an absolute one *before* pushing the name — pushing the name first shifts t
 then means the name string, so the global became `"__khronos_native"` (a string) instead of the
 table; the bootstrap still installed, but the first `Memory(...)` call at runtime failed with
 `attempt to index a string value`.
+
+### String library
+
+The game's Lua runtime has **no string library at all**: the image holds the base, coroutine, table
+and math `luaL_reg` tables and no format or pattern code (not even the `"invalid option ... to
+'format'"` / `"malformed pattern"` error strings). Khronos' `Core.xex` shipped a complete Lua 5.0,
+so its scripts call `string.format` (265 uses across the mods), `string.find` (23), `string.lower`
+(15), `string.upper` (10), `string.gfind` (8) and `string.sub` (6), e.g. `string.find(k, "^Get%u")`
+and `string.find(v, "^(.*)%.")`.
+
+`khronos_lua.cpp` therefore implements the string primitives (see the table above, ported from
+Lua 5.0's `lstrlib.c`) and the bootstrap adds them to the global `string` table (creating it if
+absent, so a state that someday does have one keeps it) plus `string.gfind`, a Lua 5.0 iterator
+over `string.find` that returns each capture (or the whole match). Without it the scripts died on
+`attempt to index global 'string' (a nil value)` in a `LuaSystem` state during the loading screen,
+which reached the game's panic/exit path and took the CSD manager down with it (`sub_825C8BE8`
+with a null node list).
+
+`lua_pushlstring` takes a pointer into **guest** memory (`GuestToHostFunction` passes it as a
+32-bit guest address); pushing `std::string::data()` handed the VM a host pointer and the script
+got a wrong string. `PushHostString` copies the bytes to `GuestString`'s guest scratch buffer (or
+a temporary `Guest_New` allocation for anything over 0x3FF bytes) first. The self-test caught
+this: `string.format`/`lower`/`upper`/`rep`/`char` failed while `find`/`sub`/`len`/`gfind` passed.
 
 ### Standard libraries
 
@@ -65,13 +92,16 @@ Khronos' `Core.xex` shipped a complete Lua runtime, so `OpenStandardLibraries` n
 own `sub_825D9660`, `sub_825D7D18` and `sub_825DB498` for every state from `InstallState` (before the
 bootstrap) and clears the library tables those leave on the stack. `luaI_openlib` (`sub_825D6700`)
 looks the library table up in the globals and reuses it, so the mission VM's own calls afterwards
-simply re-register the same functions. The game has **no string library**; the Khronos scripts use
-`string.format/lower/upper/find/gfind` (see "Still missing").
+simply re-register the same functions. The game has **no string library**; the bootstrap
+supplies one (see "String library" below).
 
 After a successful bootstrap `RunSelfTest` checks that the base library is present
 (`setmetatable` is a function), fetches `__khronos_native.read32` from the globals table and calls
 it through `lua_pcall` on a known guest word (exercising the guest closure -> indirect call -> host
-trampoline chain), then calls the bootstrap's `Memory(4660)` and checks `.ptr`. The bootstrap chunk
+trampoline chain), then calls the bootstrap's `Memory(4660)` and checks `.ptr`, and finally runs
+`kStringSelfTestSource`, a chunk that returns a string listing the string-library checks that
+failed (`format` variants, anchored `find` with a capture, `find` miss, `sub`/`len`/`lower`/
+`upper`/`rep`/`byte`/`char` and the `gfind` iterator); an empty string means all passed. The bootstrap chunk
 itself never relies on the base library (`N.parse`, explicit argument dispatch, no `unpack`/`type`),
 because the original game can run it in a state that has no libraries.
 
@@ -97,11 +127,10 @@ only accepted after a named parameter. It defines:
 
 ## Still missing
 
-- The **string library**: the game's Lua has no `string` table at all (only base, coroutine, table
-  and math `luaL_reg` tables exist in the image). Khronos' scripts call `string.format` (45),
-  `string.lower` (3), `string.upper` (2), `string.find` (3) and `string.gfind` (2, Lua patterns like
-  `"^Get%u"` and `"([^/]+)"`), so these have to be provided natively. `math.lerp`/`math.slerp` are
-  *not* missing: `scripts/stage/khronos/math_utilities.lub` defines them on top of the math library.
+- The string library is provided, but not `string.gsub`/`string.gmatch` (Lua 5.1 names) — no mod
+  script uses them — and there is no string metatable, so method syntax (`("x"):upper()`) is not
+  available either (also unused). `math.lerp`/`math.slerp` are *not* missing:
+  `scripts/stage/khronos/math_utilities.lub` defines them on top of the math library.
 - The gameplay-stage Csd API (`CsdObject:GetCProject`, `CProject:GetCScene`, `CScene:GetCNode`,
 `CNode:SetText`/`GetCString`, `OpenEffect`/`OpenPackage`/`OpenModel`) and the remaining `Player`
 helpers (`GetPosition`, `SetPosition`, `SWAP`, `GetActorPTR`, `SetActorPTR`) are not implemented

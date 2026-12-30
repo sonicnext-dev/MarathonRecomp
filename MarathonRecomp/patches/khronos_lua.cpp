@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -204,6 +205,28 @@ namespace
     void PushString(lua_State* in_pState, std::string_view in_text)
     {
         lua50::lua_pushstring(in_pState, GuestString(in_text));
+    }
+
+    // Pushes a string built on the host. The guest Lua API takes a pointer
+    // into guest memory (a host pointer is not a valid Lua address, so the
+    // string silently came back wrong), and Lua copies the bytes when it
+    // interns them, so the scratch buffer / temporary allocation is free to
+    // go as soon as lua_pushlstring returns.
+    void PushHostString(lua_State* in_pState, std::string_view in_text)
+    {
+        if (in_text.size() < kStringScratchSize)
+        {
+            lua50::lua_pushlstring(in_pState, GuestString(in_text), in_text.size());
+            return;
+        }
+
+        const auto address = g_memory.MapVirtual(Guest_New(in_text.size() + 1));
+        memcpy(g_memory.base + address, in_text.data(), in_text.size());
+        g_memory.base[address + in_text.size()] = '\0';
+
+        lua50::lua_pushlstring(in_pState, reinterpret_cast<const char*>(g_memory.base + address), in_text.size());
+
+        Guest_Delete(g_memory.base + address);
     }
 
     void SetGlobal(lua_State* in_pState, std::string_view in_name, int in_valueIndex)
@@ -777,6 +800,823 @@ namespace
     }
 
     // ---------------------------------------------------------------------
+    // Lua 5.0 string library
+    // ---------------------------------------------------------------------
+    // The game's Lua runtime has no string library at all: the image holds the
+    // base, coroutine, table and math tables and no format/pattern code (not
+    // even the "invalid option ... to 'format'" or "malformed pattern" error
+    // strings). Khronos' Core.xex shipped a complete Lua 5.0, so its scripts
+    // call string.format/find/gfind/sub/lower/upper. The primitives below
+    // follow Lua 5.0's lstrlib.c so the scripts see the same results.
+
+    constexpr size_t kMaxStringResult = 0x10000; // guard against absurd widths
+
+    struct LuaString
+    {
+        const char* pData = nullptr;
+        size_t length = 0;
+    };
+
+    // luaL_checklstring equivalent: accepts strings and numbers (numbers are
+    // converted in place, as Lua does); anything else is the empty string so a
+    // bad script argument can never take the game's Lua error path.
+    LuaString ToLuaString(lua_State* in_pState, int in_index)
+    {
+        const auto type = lua50::lua_type(in_pState, in_index);
+
+        if (type != lua50::LUA_TSTRING && type != lua50::LUA_TNUMBER)
+            return { "", 0 };
+
+        const auto pText = lua50::lua_tostring(in_pState, in_index);
+
+        if (pText == nullptr)
+            return { "", 0 };
+
+        return { pText, lua50::lua_strlen(in_pState, in_index) };
+    }
+
+    // luaL_optnumber equivalent: absent (or nil) arguments take the default.
+    double ToOptionalNumber(lua_State* in_pState, int in_index, double in_default)
+    {
+        const auto type = lua50::lua_type(in_pState, in_index);
+
+        if (type == lua50::LUA_TNONE || type == lua50::LUA_TNIL)
+            return in_default;
+
+        return ToNumber(in_pState, in_index);
+    }
+
+    // posrelat from lstrlib.c: negative positions count from the end.
+    long RelativePosition(double in_position, size_t in_length)
+    {
+        const auto position = static_cast<long>(in_position);
+
+        if (position >= 0)
+            return position;
+
+        if (static_cast<size_t>(-position) > in_length)
+            return 0;
+
+        return static_cast<long>(in_length) + position + 1;
+    }
+
+    template <typename T>
+    void AppendFormatted(std::string& io_output, const std::string& in_specifier, T in_value)
+    {
+        const int length = std::snprintf(nullptr, 0, in_specifier.c_str(), in_value);
+
+        if (length <= 0 || static_cast<size_t>(length) > kMaxStringResult)
+            return;
+
+        const size_t offset = io_output.size();
+        io_output.resize(offset + static_cast<size_t>(length) + 1);
+        std::snprintf(io_output.data() + offset, static_cast<size_t>(length) + 1, in_specifier.c_str(), in_value);
+        io_output.resize(offset + static_cast<size_t>(length));
+    }
+
+    // string.format(fmt, ...) as in Lua 5.0's str_format.
+    int NativeStringFormat(lua_State* in_pState)
+    {
+        const auto format = ToLuaString(in_pState, 1);
+
+        std::string output;
+        int argument = 1; // stack index of the format string; bumped per conversion
+        size_t position = 0;
+
+        while (position < format.length)
+        {
+            const char c = format.pData[position++];
+
+            if (c != '%')
+            {
+                output.push_back(c);
+                continue;
+            }
+
+            if (position >= format.length)
+            {
+                output.push_back('%');
+                break;
+            }
+
+            if (format.pData[position] == '%')
+            {
+                output.push_back('%');
+                position++;
+                continue;
+            }
+
+            // Flags, width and precision go straight to snprintf.
+            std::string specifier = "%";
+
+            while (position < format.length && std::strchr("-+ #0", format.pData[position]) != nullptr)
+                specifier.push_back(format.pData[position++]);
+
+            while (position < format.length && std::isdigit(static_cast<unsigned char>(format.pData[position])))
+                specifier.push_back(format.pData[position++]);
+
+            bool hasPrecision = false;
+            long precision = 0;
+
+            if (position < format.length && format.pData[position] == '.')
+            {
+                specifier.push_back(format.pData[position++]);
+                hasPrecision = true;
+
+                while (position < format.length && std::isdigit(static_cast<unsigned char>(format.pData[position])))
+                {
+                    precision = precision * 10 + (format.pData[position] - '0');
+                    specifier.push_back(format.pData[position++]);
+                }
+            }
+
+            if (position >= format.length)
+            {
+                output += specifier;
+                break;
+            }
+
+            const char option = format.pData[position++];
+            argument++;
+
+            switch (option)
+            {
+                case 'c':
+                {
+                    AppendFormatted(output, specifier + "c", static_cast<int>(ToNumber(in_pState, argument)));
+                    break;
+                }
+                case 'd':
+                case 'i':
+                {
+                    AppendFormatted(output, specifier + "ld", static_cast<long>(ToNumber(in_pState, argument)));
+                    break;
+                }
+                case 'o':
+                case 'u':
+                case 'x':
+                case 'X':
+                {
+                    const auto value = static_cast<unsigned long>(static_cast<long long>(ToNumber(in_pState, argument)));
+                    AppendFormatted(output, specifier + "l" + option, value);
+                    break;
+                }
+                case 'e':
+                case 'E':
+                case 'f':
+                case 'g':
+                case 'G':
+                {
+                    AppendFormatted(output, specifier + option, ToNumber(in_pState, argument));
+                    break;
+                }
+                case 's':
+                {
+                    const auto text = ToLuaString(in_pState, argument);
+                    size_t length = text.length;
+
+                    if (hasPrecision && precision >= 0 && static_cast<size_t>(precision) < length)
+                        length = static_cast<size_t>(precision);
+
+                    // snprintf stops at the first NUL, as Lua 5.0's sprintf did.
+                    const std::string value(text.pData, length);
+
+                    if (hasPrecision)
+                        specifier.erase(specifier.find('.'));
+
+                    AppendFormatted(output, specifier + "s", value.c_str());
+                    break;
+                }
+                default:
+                {
+                    // Lua 5.0 raises an error for an unknown option; keep the
+                    // text instead so a bad format cannot reach the panic path.
+                    output += specifier;
+                    output.push_back(option);
+                    break;
+                }
+            }
+        }
+
+        PushHostString(in_pState, output);
+        return 1;
+    }
+
+    // Lua 5.0 pattern matching, ported from lstrlib.c. The mod scripts use
+    // anchored patterns with captures and character classes, e.g.
+    // string.find(k, "^Get%u") and string.find(v, "^(.*)%.") .
+    namespace Pattern
+    {
+        constexpr char kEscape = '%';
+        constexpr int kMaxCaptures = 32;
+        constexpr int kUnfinished = -1;
+        constexpr int kPosition = -2;
+        constexpr int kMaxDepth = 200;
+
+        struct MatchState
+        {
+            const char* pSrcInit = nullptr;
+            const char* pSrcEnd = nullptr;
+            const char* pPatternEnd = nullptr;
+            int level = 0;
+            int depth = 0;
+
+            struct Capture
+            {
+                const char* pInit = nullptr;
+                int length = 0;
+            } captures[kMaxCaptures];
+        };
+
+        struct DepthGuard
+        {
+            MatchState* pState;
+
+            explicit DepthGuard(MatchState* in_pState) : pState(in_pState)
+            {
+                pState->depth++;
+            }
+
+            ~DepthGuard()
+            {
+                pState->depth--;
+            }
+        };
+
+        const char* Match(MatchState* io_state, const char* in_s, const char* in_p);
+
+        // Index of the first character after the class starting at `in_p'.
+        // Returns nullptr for a malformed pattern (Lua raises an error there).
+        const char* ClassEnd(MatchState* io_state, const char* in_p)
+        {
+            switch (*in_p++)
+            {
+                case kEscape:
+                {
+                    if (in_p == io_state->pPatternEnd)
+                        return nullptr;
+
+                    return in_p + 1;
+                }
+                case '[':
+                {
+                    if (*in_p == '^')
+                        in_p++;
+
+                    do
+                    {
+                        if (in_p == io_state->pPatternEnd)
+                            return nullptr;
+
+                        if (*in_p++ == kEscape && in_p < io_state->pPatternEnd)
+                            in_p++;
+                    } while (*in_p != ']');
+
+                    return in_p + 1;
+                }
+                default:
+                    return in_p;
+            }
+        }
+
+        bool MatchClass(int in_c, int in_class)
+        {
+            bool result = false;
+
+            switch (std::tolower(static_cast<unsigned char>(in_class)))
+            {
+                case 'a': result = std::isalpha(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'c': result = std::iscntrl(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'd': result = std::isdigit(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'l': result = std::islower(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'p': result = std::ispunct(static_cast<unsigned char>(in_c)) != 0; break;
+                case 's': result = std::isspace(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'u': result = std::isupper(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'w': result = std::isalnum(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'x': result = std::isxdigit(static_cast<unsigned char>(in_c)) != 0; break;
+                case 'z': result = in_c == 0; break;
+                default: return in_class == in_c;
+            }
+
+            return std::islower(static_cast<unsigned char>(in_class)) ? result : !result;
+        }
+
+        bool MatchBracketClass(int in_c, const char* in_p, const char* in_classEnd)
+        {
+            bool positive = true;
+
+            if (*(in_p + 1) == '^')
+            {
+                positive = false;
+                in_p++;
+            }
+
+            while (++in_p < in_classEnd)
+            {
+                if (*in_p == kEscape)
+                {
+                    in_p++;
+
+                    if (MatchClass(in_c, static_cast<unsigned char>(*in_p)))
+                        return positive;
+                }
+                else if (*(in_p + 1) == '-' && in_p + 2 < in_classEnd)
+                {
+                    in_p += 2;
+
+                    if (static_cast<unsigned char>(*(in_p - 2)) <= in_c && in_c <= static_cast<unsigned char>(*in_p))
+                        return positive;
+                }
+                else if (static_cast<unsigned char>(*in_p) == in_c)
+                {
+                    return positive;
+                }
+            }
+
+            return !positive;
+        }
+
+        // True when the class starting at in_p (ending before in_classEnd)
+        // matches the character at in_s.
+        bool SingleMatch(MatchState* io_state, const char* in_s, const char* in_p, const char* in_classEnd)
+        {
+            if (in_s >= io_state->pSrcEnd)
+                return false;
+
+            const int c = static_cast<unsigned char>(*in_s);
+
+            switch (*in_p)
+            {
+                case '.': return true;
+                case kEscape: return MatchClass(c, static_cast<unsigned char>(*(in_p + 1)));
+                case '[': return MatchBracketClass(c, in_p, in_classEnd - 1);
+                default: return static_cast<unsigned char>(*in_p) == c;
+            }
+        }
+
+        const char* MatchBalance(MatchState* io_state, const char* in_s, const char* in_p)
+        {
+            if (in_p >= io_state->pPatternEnd - 1)
+                return nullptr;
+
+            if (in_s >= io_state->pSrcEnd || *in_s != *in_p)
+                return nullptr;
+
+            const int begin = static_cast<unsigned char>(*in_p);
+            const int end = static_cast<unsigned char>(*(in_p + 1));
+            int count = 1;
+
+            for (const char* s = in_s + 1; s < io_state->pSrcEnd; s++)
+            {
+                if (static_cast<unsigned char>(*s) == end)
+                {
+                    if (--count == 0)
+                        return s + 1;
+                }
+                else if (static_cast<unsigned char>(*s) == begin)
+                {
+                    count++;
+                }
+            }
+
+            return nullptr;
+        }
+
+        const char* MaxExpand(MatchState* io_state, const char* in_s, const char* in_p, const char* in_suffix)
+        {
+            int i = 0;
+
+            while (SingleMatch(io_state, in_s + i, in_p, in_suffix))
+                i++;
+
+            while (i >= 0)
+            {
+                const char* res = Match(io_state, in_s + i, in_suffix + 1);
+
+                if (res != nullptr)
+                    return res;
+
+                i--;
+            }
+
+            return nullptr;
+        }
+
+        const char* MinExpand(MatchState* io_state, const char* in_s, const char* in_p, const char* in_suffix)
+        {
+            for (;;)
+            {
+                const char* res = Match(io_state, in_s, in_suffix + 1);
+
+                if (res != nullptr)
+                    return res;
+
+                if (!SingleMatch(io_state, in_s, in_p, in_suffix))
+                    return nullptr;
+
+                in_s++;
+            }
+        }
+
+        const char* StartCapture(MatchState* io_state, const char* in_s, const char* in_p, int in_what)
+        {
+            const int level = io_state->level;
+
+            if (level >= kMaxCaptures)
+                return nullptr;
+
+            io_state->captures[level].length = in_what;
+            io_state->captures[level].pInit = in_s;
+            io_state->level = level + 1;
+
+            const char* res = Match(io_state, in_s, in_p);
+
+            if (res == nullptr)
+                io_state->level--;
+
+            return res;
+        }
+
+        const char* EndCapture(MatchState* io_state, const char* in_s, const char* in_p)
+        {
+            int level = io_state->level;
+
+            for (level--; level >= 0; level--)
+            {
+                if (io_state->captures[level].length == kUnfinished)
+                    break;
+            }
+
+            if (level < 0)
+                return nullptr;
+
+            io_state->captures[level].length = static_cast<int>(in_s - io_state->captures[level].pInit);
+
+            const char* res = Match(io_state, in_s, in_p);
+
+            if (res == nullptr)
+                io_state->captures[level].length = kUnfinished;
+
+            return res;
+        }
+
+        const char* MatchCapture(MatchState* io_state, const char* in_s, int in_level)
+        {
+            in_level -= '1';
+
+            if (in_level < 0 || in_level >= io_state->level || io_state->captures[in_level].length == kUnfinished)
+                return nullptr;
+
+            const int length = io_state->captures[in_level].length;
+
+            if (io_state->pSrcEnd - in_s < length)
+                return nullptr;
+
+            if (std::memcmp(io_state->captures[in_level].pInit, in_s, static_cast<size_t>(length)) != 0)
+                return nullptr;
+
+            return in_s + length;
+        }
+
+        const char* Match(MatchState* io_state, const char* in_s, const char* in_p)
+        {
+            if (io_state->depth >= kMaxDepth)
+                return nullptr;
+
+            const DepthGuard guard(io_state);
+
+            while (in_p != io_state->pPatternEnd)
+            {
+                if (*in_p == '(')
+                {
+                    if (*(in_p + 1) == ')')
+                        return StartCapture(io_state, in_s, in_p + 2, kPosition);
+
+                    return StartCapture(io_state, in_s, in_p + 1, kUnfinished);
+                }
+
+                if (*in_p == ')')
+                    return EndCapture(io_state, in_s, in_p + 1);
+
+                if (*in_p == '$' && in_p + 1 == io_state->pPatternEnd)
+                    return in_s == io_state->pSrcEnd ? in_s : nullptr;
+
+                if (*in_p == kEscape)
+                {
+                    const char next = *(in_p + 1);
+
+                    if (next == 'b')
+                    {
+                        in_s = MatchBalance(io_state, in_s, in_p + 2);
+
+                        if (in_s == nullptr)
+                            return nullptr;
+
+                        in_p += 4;
+                        continue;
+                    }
+
+                    if (next == 'f')
+                    {
+                        in_p += 2;
+
+                        if (in_p == io_state->pPatternEnd || *in_p != '[')
+                            return nullptr;
+
+                        const char* ep = ClassEnd(io_state, in_p);
+
+                        if (ep == nullptr)
+                            return nullptr;
+
+                        const int previous = in_s == io_state->pSrcInit ? '\0' : static_cast<unsigned char>(*(in_s - 1));
+                        const int current = in_s == io_state->pSrcEnd ? '\0' : static_cast<unsigned char>(*in_s);
+
+                        if (MatchBracketClass(previous, in_p, ep - 1) || !MatchBracketClass(current, in_p, ep - 1))
+                            return nullptr;
+
+                        in_p = ep;
+                        continue;
+                    }
+
+                    if (std::isdigit(static_cast<unsigned char>(next)))
+                    {
+                        in_s = MatchCapture(io_state, in_s, next);
+
+                        if (in_s == nullptr)
+                            return nullptr;
+
+                        in_p += 2;
+                        continue;
+                    }
+                }
+
+                // Default: a pattern class with an optional suffix.
+                const char* ep = ClassEnd(io_state, in_p);
+
+                if (ep == nullptr)
+                    return nullptr;
+
+                if (!SingleMatch(io_state, in_s, in_p, ep))
+                {
+                    if (*ep == '*' || *ep == '?' || *ep == '-')
+                    {
+                        in_p = ep + 1;
+                        continue;
+                    }
+
+                    return nullptr;
+                }
+
+                switch (*ep)
+                {
+                    case '?':
+                    {
+                        const char* res = Match(io_state, in_s + 1, ep + 1);
+
+                        if (res != nullptr)
+                            return res;
+
+                        in_p = ep + 1;
+                        continue;
+                    }
+                    case '+':
+                        return MaxExpand(io_state, in_s + 1, in_p, ep);
+                    case '*':
+                        return MaxExpand(io_state, in_s, in_p, ep);
+                    case '-':
+                        return MinExpand(io_state, in_s, in_p, ep);
+                    default:
+                        in_s++;
+                        in_p = ep;
+                        continue;
+                }
+            }
+
+            return in_s;
+        }
+    }
+
+    int PushOneCapture(lua_State* in_pState, Pattern::MatchState* io_state, int in_index,
+        const char* in_matchStart, const char* in_matchEnd)
+    {
+        if (in_index >= io_state->level)
+        {
+            if (in_index == 0 && in_matchStart != nullptr)
+                lua50::lua_pushlstring(in_pState, in_matchStart, static_cast<size_t>(in_matchEnd - in_matchStart));
+            else
+                PushHostString(in_pState, "");
+
+            return 1;
+        }
+
+        const int length = io_state->captures[in_index].length;
+
+        if (length == Pattern::kPosition)
+        {
+            lua50::lua_pushnumber(in_pState, static_cast<double>(io_state->captures[in_index].pInit - io_state->pSrcInit + 1));
+            return 1;
+        }
+
+        if (length < 0)
+            return 0; // unfinished capture: Lua raises an error here
+
+        lua50::lua_pushlstring(in_pState, io_state->captures[in_index].pInit, static_cast<size_t>(length));
+        return 1;
+    }
+
+    int PushCaptures(lua_State* in_pState, Pattern::MatchState* io_state, const char* in_matchStart, const char* in_matchEnd)
+    {
+        const int count = (io_state->level == 0 && in_matchStart != nullptr) ? 1 : io_state->level;
+
+        for (int i = 0; i < count; i++)
+            PushOneCapture(in_pState, io_state, i, in_matchStart, in_matchEnd);
+
+        return count;
+    }
+
+    // string.find(s, pattern [, init [, plain]]) as in Lua 5.0's str_find_aux.
+    // Returns start, end, then the captures, or nil when there is no match.
+    int NativeStringFind(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+        const auto pattern = ToLuaString(in_pState, 2);
+
+        const long initPosition = RelativePosition(ToOptionalNumber(in_pState, 3, 1.0), subject.length) - 1;
+
+        size_t offset = initPosition > 0 ? static_cast<size_t>(initPosition) : 0;
+
+        if (offset > subject.length)
+            offset = subject.length;
+
+        const bool plain = ToBoolean(in_pState, 4);
+        constexpr const char* kSpecials = "^$*+?.([%-";
+
+        if (plain || std::strpbrk(pattern.pData, kSpecials) == nullptr)
+        {
+            const auto begin = subject.pData + offset;
+            const auto end = subject.pData + subject.length;
+            const auto match = std::search(begin, end, pattern.pData, pattern.pData + pattern.length);
+
+            if (match != end || pattern.length == 0)
+            {
+                const double start = static_cast<double>(match - subject.pData + 1);
+                lua50::lua_pushnumber(in_pState, start);
+                lua50::lua_pushnumber(in_pState, start + static_cast<double>(pattern.length) - 1.0);
+                return 2;
+            }
+
+            lua50::lua_pushnil(in_pState);
+            return 1;
+        }
+
+        Pattern::MatchState state{};
+        state.pSrcInit = subject.pData;
+        state.pSrcEnd = subject.pData + subject.length;
+        state.pPatternEnd = pattern.pData + pattern.length;
+
+        const char* p = pattern.pData;
+        bool anchor = false;
+
+        if (*p == '^')
+        {
+            p++;
+            anchor = true;
+        }
+
+        const char* s = subject.pData + offset;
+
+        do
+        {
+            state.level = 0;
+            const char* res = Pattern::Match(&state, s, p);
+
+            if (res != nullptr)
+            {
+                lua50::lua_pushnumber(in_pState, static_cast<double>(s - subject.pData + 1));
+                lua50::lua_pushnumber(in_pState, static_cast<double>(res - subject.pData));
+                return PushCaptures(in_pState, &state, nullptr, nullptr) + 2;
+            }
+        } while (s++ < state.pSrcEnd && !anchor);
+
+        lua50::lua_pushnil(in_pState);
+        return 1;
+    }
+
+    // string.sub(s, i [, j]) as in Lua 5.0's str_sub.
+    int NativeStringSub(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+
+        long start = RelativePosition(ToNumber(in_pState, 2), subject.length);
+        long end = RelativePosition(ToOptionalNumber(in_pState, 3, -1.0), subject.length);
+
+        if (start < 1)
+            start = 1;
+
+        if (end > static_cast<long>(subject.length))
+            end = static_cast<long>(subject.length);
+
+        if (start <= end)
+            PushHostString(in_pState, std::string_view(subject.pData + start - 1, static_cast<size_t>(end - start + 1)));
+        else
+            PushHostString(in_pState, "");
+
+        return 1;
+    }
+
+    int NativeStringLen(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+        lua50::lua_pushnumber(in_pState, static_cast<double>(subject.length));
+        return 1;
+    }
+
+    int NativeStringRep(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+        const auto count = static_cast<long>(ToNumber(in_pState, 2));
+
+        std::string output;
+
+        if (count > 0 && subject.length > 0
+            && subject.length <= kMaxStringResult / static_cast<size_t>(count))
+        {
+            output.reserve(subject.length * static_cast<size_t>(count));
+
+            for (long i = 0; i < count; i++)
+                output.append(subject.pData, subject.length);
+        }
+
+        PushHostString(in_pState, output);
+        return 1;
+    }
+
+    int NativeStringByte(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+
+        long position = RelativePosition(ToOptionalNumber(in_pState, 2, 1.0), subject.length);
+
+        if (position < 1)
+            position = 1;
+
+        long end = RelativePosition(ToOptionalNumber(in_pState, 3, static_cast<double>(position)), subject.length);
+
+        if (end > static_cast<long>(subject.length))
+            end = static_cast<long>(subject.length);
+
+        if (position > end)
+            return 0;
+
+        const int count = static_cast<int>(end - position + 1);
+
+        for (int i = 0; i < count; i++)
+            lua50::lua_pushnumber(in_pState, static_cast<unsigned char>(subject.pData[position - 1 + i]));
+
+        return count;
+    }
+
+    int NativeStringChar(lua_State* in_pState)
+    {
+        const int count = lua50::lua_gettop(in_pState);
+
+        std::string output;
+
+        for (int i = 1; i <= count; i++)
+            output.push_back(static_cast<char>(static_cast<int>(ToNumber(in_pState, i))));
+
+        PushHostString(in_pState, output);
+        return 1;
+    }
+
+    template <bool tUpper>
+    int NativeStringCase(lua_State* in_pState)
+    {
+        const auto subject = ToLuaString(in_pState, 1);
+
+        std::string output(subject.pData, subject.length);
+
+        for (auto& rCharacter : output)
+        {
+            const auto c = static_cast<unsigned char>(rCharacter);
+            rCharacter = static_cast<char>(tUpper ? std::toupper(c) : std::tolower(c));
+        }
+
+        PushHostString(in_pState, output);
+        return 1;
+    }
+
+    int NativeStringLower(lua_State* in_pState)
+    {
+        return NativeStringCase<false>(in_pState);
+    }
+
+    int NativeStringUpper(lua_State* in_pState)
+    {
+        return NativeStringCase<true>(in_pState);
+    }
+
+    // ---------------------------------------------------------------------
     // Bootstrap chunk: the Lua side of the Khronos API
     // ---------------------------------------------------------------------
 
@@ -983,8 +1823,104 @@ function DebugLabelMT:GetText() return self.text end
 
 function GetDirectoryARC(path, extension) return N.directoryarc(path, extension) end
 
+-- String library -------------------------------------------------------------
+-- The game's Lua has no string library at all; Khronos' Core.xex shipped a
+-- complete Lua 5.0, so its scripts call string.format/find/gfind/sub/... .
+
+if string == nil then
+    string = {}
+end
+
+if string.format == nil then string.format = N.strformat end
+if string.find == nil then string.find = N.strfind end
+if string.sub == nil then string.sub = N.strsub end
+if string.len == nil then string.len = N.strlen end
+if string.rep == nil then string.rep = N.strrep end
+if string.byte == nil then string.byte = N.strbyte end
+if string.char == nil then string.char = N.strchar end
+if string.lower == nil then string.lower = N.strlower end
+if string.upper == nil then string.upper = N.strupper end
+
+-- Lua 5.0's gfind returns an iterator over the captures of each match, or
+-- over the whole match when the pattern has no captures.
+if string.gfind == nil then
+    string.gfind = function(subject, pattern)
+        local position = 1
+        local length = string.len(subject)
+
+        return function()
+            while position <= length do
+                local first, last, capture = string.find(subject, pattern, position)
+
+                if first == nil then
+                    return nil
+                end
+
+                if last >= first then
+                    position = last + 1
+
+                    if capture ~= nil then
+                        return capture
+                    end
+
+                    return string.sub(subject, first, last)
+                end
+
+                position = first + 1
+            end
+
+            return nil
+        end
+    end
+end
+
 -- Khronos' math aliases (khr_utilities.lua normally defines these, but the
 -- helpers they replace are used by scripts that run before it).
+)KHRONOS";
+
+    // Exercises the string library the bootstrap installs. Returns a string
+    // listing the checks that failed ("" when all of them passed).
+    constexpr const char* kStringSelfTestSource = R"KHRONOS(
+local problems = ""
+
+local function check(name, condition)
+    if not condition then
+        problems = problems .. name .. "; "
+    end
+end
+
+check("format int", string.format("%d", 42) == "42")
+check("format float", string.format("%.2f", 1.5) == "1.50")
+check("format string", string.format("%s!", "hi") == "hi!")
+check("format hex", string.format("%X", 255) == "FF")
+check("format zero pad", string.format("%08d", 7) == "00000007")
+check("format width", string.format("%20s", "x") == string.rep(" ", 19) .. "x")
+check("format percent", string.format("100%%") == "100%")
+
+local first, last = string.find("GetPlayer", "^Get%u")
+check("find anchor", first == 1 and last == 4)
+
+local captureStart, captureEnd, capture = string.find("scripts/stage/khronos/khronos.lub", "^(.*)%.")
+check("find capture", captureStart == 1 and capture == "scripts/stage/khronos/khronos")
+
+check("find miss", string.find("getPlayer", "^Get%u") == nil)
+
+check("sub", string.sub("abcdef", 2, 4) == "bcd")
+check("sub from end", string.sub("abcdef", -2) == "ef")
+check("len", string.len("abcd") == 4)
+check("lower", string.lower("AbC") == "abc")
+check("upper", string.upper("AbC") == "ABC")
+check("rep", string.rep("ab", 3) == "ababab")
+check("byte", string.byte("A") == 65)
+check("char", string.char(65, 66) == "AB")
+
+local parts = ""
+for part in string.gfind("a/b/c", "([^/]+)") do
+    parts = parts .. part
+end
+check("gfind", parts == "abc")
+
+return problems
 )KHRONOS";
 
     // ---------------------------------------------------------------------
@@ -1198,10 +2134,35 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
             && static_cast<uint32_t>(lua50::lua_tonumber(in_pState, -1)) == kMemoryPointer;
 
         if (!memoryOk)
+        {
             LOG_ERROR("KhronosLua: self-test: Memory returned the wrong pointer");
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
 
         lua50::lua_settop(in_pState, 0);
-        return memoryOk;
+
+        // The game has no string library, so the bootstrap installs one; check
+        // the shapes the mod scripts rely on (formats, anchored patterns with
+        // captures and the gfind iterator).
+        if (!RunChunk(in_pState, kStringSelfTestSource, "=stringtest", 1))
+            return false;
+
+        const char* pProblems = nullptr;
+        size_t problemCount = 1;
+
+        if (lua50::lua_isstring(in_pState, -1))
+        {
+            pProblems = lua50::lua_tostring(in_pState, -1);
+            problemCount = lua50::lua_strlen(in_pState, -1);
+        }
+
+        if (problemCount != 0)
+            LOGF_ERROR("KhronosLua: self-test: string library check failed: {}",
+                pProblems != nullptr ? pProblems : "(result is not a string)");
+
+        lua50::lua_settop(in_pState, 0);
+        return problemCount == 0;
     }
 
     struct NativeEntry
@@ -1237,6 +2198,15 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         { "callfunc", &NativeCallFunction, 0 },
         { "message", &NativeMessage, 0 },
         { "directoryarc", &NativeDirectoryARC, 0 },
+        { "strformat", &NativeStringFormat, 0 },
+        { "strfind", &NativeStringFind, 0 },
+        { "strsub", &NativeStringSub, 0 },
+        { "strlen", &NativeStringLen, 0 },
+        { "strrep", &NativeStringRep, 0 },
+        { "strbyte", &NativeStringByte, 0 },
+        { "strchar", &NativeStringChar, 0 },
+        { "strlower", &NativeStringLower, 0 },
+        { "strupper", &NativeStringUpper, 0 },
     };
 
     // Registers the host function slots. The game creates its first Lua state
