@@ -31,6 +31,7 @@
 // See patches/AGENTS.md for the supported surface and docs/khronos_lua.md.
 
 PPC_FUNC_IMPL(__imp__sub_825DAAA0); // lua_open
+PPC_FUNC_IMPL(__imp__sub_825D7D50); // luaB_print
 
 namespace
 {
@@ -425,6 +426,52 @@ namespace
         const auto message = ToStdString(in_pState, 1);
         LOGF("KhronosLua: {}", message);
         return 0;
+    }
+
+    // Mirrors a print() call into the host log. Arguments are read by type
+    // (numbers with Lua 5.0's "%.14g"), never with lua_tostring on a number,
+    // which would convert the stack slot in place before luaB_print sees it.
+    void LogPrintArguments(lua_State* in_pState)
+    {
+        const auto count = lua50::lua_gettop(in_pState);
+        std::string message;
+
+        for (int i = 1; i <= count; i++)
+        {
+            if (i > 1)
+                message.push_back('\t');
+
+            switch (lua50::lua_type(in_pState, i))
+            {
+                case lua50::LUA_TSTRING:
+                    message.append(lua50::lua_tostring(in_pState, i), lua50::lua_strlen(in_pState, i));
+                    break;
+
+                case lua50::LUA_TNUMBER:
+                {
+                    char buffer[64];
+                    std::snprintf(buffer, sizeof(buffer), "%.14g", lua50::lua_tonumber(in_pState, i));
+                    message += buffer;
+                    break;
+                }
+
+                case lua50::LUA_TBOOLEAN:
+                    message += lua50::lua_toboolean(in_pState, i) ? "true" : "false";
+                    break;
+
+                case lua50::LUA_TNIL:
+                    message += "nil";
+                    break;
+
+                default:
+                    message += "<";
+                    message += lua50::lua_typename(in_pState, lua50::lua_type(in_pState, i));
+                    message += ">";
+                    break;
+            }
+        }
+
+        LOGF("KhronosLua: {}", message);
     }
 
     // playerptr(id, is_amigo) -> guest address of the Sonicteam::Player::Object
@@ -2597,4 +2644,14 @@ PPC_FUNC(sub_825DAAA0)
 {
     __imp__sub_825DAAA0(ctx, base);
     InstallState(ctx.r3.u32, static_cast<uint32_t>(ctx.lr));
+}
+
+// luaB_print writes to the guest stdout, which the host never sees. Khronos
+// reports every error its per-manager pcalls catch through print(). A
+// bootstrap-level wrapper does not survive: the mission VM (sub_8249FB78)
+// calls luaL_openlibs after lua_open, which puts this function back.
+PPC_FUNC(sub_825D7D50)
+{
+    LogPrintArguments(reinterpret_cast<lua_State*>(base + ctx.r3.u32));
+    __imp__sub_825D7D50(ctx, base);
 }
