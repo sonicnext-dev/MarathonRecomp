@@ -208,8 +208,13 @@ namespace
 
     void SetGlobal(lua_State* in_pState, std::string_view in_name, int in_valueIndex)
     {
+        // Resolve a relative index to an absolute one first: pushing the name
+        // shifts the stack, so a negative index would refer to the name string.
+        const auto top = lua50::lua_gettop(in_pState);
+        const auto valueIndex = in_valueIndex < 0 ? top + in_valueIndex + 1 : in_valueIndex;
+
         PushString(in_pState, in_name);
-        lua50::lua_pushvalue(in_pState, in_valueIndex);
+        lua50::lua_pushvalue(in_pState, valueIndex);
         lua50::lua_settable(in_pState, lua50::LUA_GLOBALSINDEX);
     }
 
@@ -947,26 +952,32 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
     // State installation
     // ---------------------------------------------------------------------
 
+    const char* g_chunkSource = nullptr;
     size_t g_chunkOffset = 0;
     size_t g_chunkLength = 0;
     uint32_t g_bootstrapAddress = 0;
+    size_t g_bootstrapCapacity = 0;
 
     PPC_FUNC(ChunkReader)
     {
-        if (g_chunkLength == 0)
-            g_chunkLength = strlen(kBootstrapSource);
-
-        if (g_chunkOffset >= g_chunkLength)
+        if (g_chunkSource == nullptr || g_chunkOffset >= g_chunkLength)
         {
             ctx.r3.u64 = 0;
             return;
         }
 
-        if (g_bootstrapAddress == 0)
+        if (g_chunkLength > g_bootstrapCapacity)
         {
-            g_bootstrapAddress = g_memory.MapVirtual(Guest_New(g_chunkLength));
-            memcpy(g_memory.base + g_bootstrapAddress, kBootstrapSource, g_chunkLength);
+            const auto address = g_memory.MapVirtual(Guest_New(g_chunkLength));
+
+            if (g_bootstrapAddress != 0)
+                Guest_Delete(g_memory.base + g_bootstrapAddress);
+
+            g_bootstrapAddress = address;
+            g_bootstrapCapacity = g_chunkLength;
         }
+
+        memcpy(g_memory.base + g_bootstrapAddress, g_chunkSource, g_chunkLength);
 
         const auto remaining = static_cast<uint32_t>(g_chunkLength - g_chunkOffset);
         *reinterpret_cast<be<uint32_t>*>(base + ctx.r5.u32) = remaining;
@@ -976,6 +987,105 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
 
     uint32_t g_chunkReaderAddress = 0;
     bool g_initialized = false;
+
+    // Loads and runs a source string in the state through the guest lua_load.
+    // Errors are caught by lua_pcall and logged; on success the chunk's
+    // in_resultCount results stay on the stack.
+    bool RunChunk(lua_State* in_pState, const char* in_source, const char* in_name, int in_resultCount)
+    {
+        g_chunkSource = in_source;
+        g_chunkLength = strlen(in_source);
+        g_chunkOffset = 0;
+
+        // lua_load's `data' argument is forwarded to the reader; it has to be a
+        // valid guest pointer (the reader ignores it).
+        const auto loadResult = lua50::lua_load(in_pState, lua50::lua_Chunkreader{ g_chunkReaderAddress },
+            static_cast<void*>(GuestString("")), GuestString(in_name));
+
+        if (loadResult != 0)
+        {
+            if (lua50::lua_isstring(in_pState, -1))
+                LOGF_ERROR("KhronosLua: failed to load chunk {} ({}) : {}", in_name, loadResult, lua50::lua_tostring(in_pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: failed to load chunk {} ({})", in_name, loadResult);
+
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        const auto callResult = lua50::lua_pcall(in_pState, 0, in_resultCount, 0);
+
+        if (callResult != 0)
+        {
+            if (lua50::lua_isstring(in_pState, -1))
+                LOGF_ERROR("KhronosLua: chunk {} failed: {}", in_name, lua50::lua_tostring(in_pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: chunk {} failed ({})", in_name, callResult);
+
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Exercises a host primitive through its guest closure (the guest indirect
+    // call -> trampoline chain) and checks __khronos_native is the table the
+    // bootstrap expects. Runs at lua_open time, before the game opens the Lua
+    // base library, so it only uses the primitives themselves.
+    bool RunSelfTest(lua_State* in_pState)
+    {
+        PushString(in_pState, "__khronos_native");
+        lua50::lua_gettable(in_pState, lua50::LUA_GLOBALSINDEX);
+
+        if (lua50::lua_type(in_pState, -1) != lua50::LUA_TTABLE)
+        {
+            LOG_ERROR("KhronosLua: self-test: __khronos_native is not a table");
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        PushString(in_pState, "read32");
+        lua50::lua_gettable(in_pState, -2);
+
+        if (lua50::lua_type(in_pState, -1) != lua50::LUA_TFUNCTION)
+        {
+            LOG_ERROR("KhronosLua: self-test: __khronos_native.read32 is not a function");
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        constexpr uint32_t kProbeValue = 0x12345678;
+        auto* pProbe = static_cast<uint8_t*>(Guest_New(sizeof(uint32_t)));
+        const auto probeAddress = g_memory.MapVirtual(pProbe);
+        WriteU32(probeAddress, kProbeValue);
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(probeAddress));
+
+        const auto callResult = lua50::lua_pcall(in_pState, 1, 1, 0);
+        bool ok = false;
+
+        if (callResult != 0)
+        {
+            if (lua50::lua_isstring(in_pState, -1))
+                LOGF_ERROR("KhronosLua: self-test: read32 failed: {}", lua50::lua_tostring(in_pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: self-test: read32 failed ({})", callResult);
+        }
+        else if (lua50::lua_type(in_pState, -1) == lua50::LUA_TNUMBER
+            && static_cast<uint32_t>(lua50::lua_tonumber(in_pState, -1)) == kProbeValue)
+        {
+            ok = true;
+        }
+        else
+        {
+            LOG_ERROR("KhronosLua: self-test: read32 returned the wrong value");
+        }
+
+        Guest_Delete(pProbe);
+        lua50::lua_settop(in_pState, 0);
+        return ok;
+    }
 
     struct NativeEntry
     {
@@ -1053,38 +1163,12 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         lua50::lua_settop(pState, 0);
 
         // Run the bootstrap chunk.
-        g_chunkOffset = 0;
-
-        // lua_load's `data' argument is forwarded to the reader; it has to be a
-        // valid guest pointer (the reader ignores it).
-        const auto loadResult = lua50::lua_load(pState, lua50::lua_Chunkreader{ g_chunkReaderAddress },
-            static_cast<void*>(GuestString("")), GuestString("=khronos"));
-
-        if (loadResult != 0)
-        {
-            if (lua50::lua_isstring(pState, -1))
-                LOGF_ERROR("KhronosLua: failed to load the bootstrap chunk ({}) at state 0x{:08X}: {}",
-                    loadResult, in_stateAddress, lua50::lua_tostring(pState, -1));
-            else
-                LOGF_ERROR("KhronosLua: failed to load the bootstrap chunk ({}) at state 0x{:08X}",
-                    loadResult, in_stateAddress);
-
-            lua50::lua_settop(pState, 0);
-            return;
-        }
-
-        const auto callResult = lua50::lua_pcall(pState, 0, 0, 0);
-
-        if (callResult != 0)
-        {
-            if (lua50::lua_isstring(pState, -1))
-                LOGF_ERROR("KhronosLua: bootstrap failed: {}", lua50::lua_tostring(pState, -1));
-            else
-                LOGF_ERROR("KhronosLua: bootstrap failed ({})", callResult);
-        }
-        else
+        if (RunChunk(pState, kBootstrapSource, "=khronos", 0))
         {
             LOGF("KhronosLua: installed the Khronos Lua API into state 0x{:08X}", in_stateAddress);
+
+            if (RunSelfTest(pState))
+                LOGF("KhronosLua: self-test passed in state 0x{:08X}", in_stateAddress);
         }
 
         lua50::lua_settop(pState, 0);

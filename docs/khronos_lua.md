@@ -38,6 +38,22 @@ The primitives form the `__khronos_native` table installed in every state:
 | `message(id, ...)` | Packs the arguments into a 0x200-byte guest buffer: numbers as 32-bit big-endian words, tables (`Vector`) as four floats at +0,+4,+8,+12, in order; returns the buffer address. |
 | `directoryarc(path, ext)` | Lists a U8 archive directory: resolves `scripts.arc` for the path's root through `FileSystem::ResolvePath` (the mod overlay means the highest-priority mod's archive is listed), parses the U8 tree, and returns a Lua table of file basenames whose full path starts with the directory prefix and ends with the extension. |
 
+## Installation and self-test
+
+`InstallState` runs from the `lua_open` override: it builds `__khronos_native` (one closure per
+primitive) and then runs the bootstrap chunk through `lua_load` + `lua_pcall` (`RunChunk`). Errors
+are logged and swallowed here (the chunk is protected). `__khronos_native` is published with
+`SetGlobal`, which resolves a relative stack index to an absolute one *before* pushing the name —
+pushing the name first shifts the stack, and a `-1` then means the name string, so the global
+became `"__khronos_native"` (a string) instead of the table; the bootstrap still installed, but the
+first `Memory(...)` call at runtime failed with `attempt to index a string value`.
+
+After a successful bootstrap `RunSelfTest` fetches `__khronos_native.read32` from the globals table
+and calls it through `lua_pcall` on a known guest word, which exercises the guest closure -> indirect
+call -> host trampoline chain. It only uses the primitives because the game opens the Lua base
+library (and installs its own panic handlers) *after* `lua_open` returns, so `type`, `string`, … are
+not available to a chunk run at install time.
+
 ## Lua object model
 
 A bootstrap chunk (`kBootstrapSource` in `khronos_lua.cpp`) is loaded with `lua_load` + `lua_pcall`
