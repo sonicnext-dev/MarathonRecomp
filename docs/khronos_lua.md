@@ -41,6 +41,7 @@ The primitives form the `__khronos_native` table installed in every state:
 | `strfind(s, pattern [, init [, plain]])` | `string.find` as Lua 5.0's `str_find_aux`: plain search when `plain` is true or the pattern has no specials, otherwise the Lua 5.0 pattern matcher (`^ $ . %classes [...] * + - ?`, captures incl. position captures, `%1`-`%9` backrefs, `%b`); returns start, end and the captures, or `nil`. |
 | `strsub(s, i [, j])`, `strlen(s)`, `strrep(s, n)`, `strbyte(s [, i [, j]])`, `strchar(...)` | The rest of the Lua 5.0 string surface the scripts touch; negative indices count from the end. |
 | `strlower(s)`, `strupper(s)` | ASCII case conversion. |
+| `bitand`, `bitor`, `bitxor`, `bitnot` | The `bit` table Khronos' DLL installed (`bit.AND`/`bit.OR` on the mission's flag words); 32-bit unsigned ops on Lua numbers, results returned unsigned. |
 
 ## Installation and self-test
 
@@ -124,6 +125,23 @@ only accepted after a named parameter. It defines:
   packed `message(...)` buffer with `Free()`, `GetSize()` (at +4), `GetErrorCode()` (0).
 - `DebugLabel(text, x, y)` — text holder with `SetText`/`GetText`.
 - `GetDirectoryARC(path, extension)` — calls the primitive.
+- `bit` — `AND`/`OR`/`XOR`/`NOT` over the primitives (Khronos' DLL provided this table; its
+  scripts use `bit.AND`/`bit.OR` on the mission flags, which go up to 2^32).
+- `GetTemporaryFlag(mission_ptr, handle)` / `SetTemporaryFlag(mission_ptr, handle, value)` —
+  Khronos' DLL helpers over the mission VM's flag array
+  (`Sonicteam::Mission::VirtualMachine::m_TemporaryFlags`, 64 big-endian ints at +0x1C4);
+  `flag_manager.lub` reserves handles 21 and 22.
+
+## DLL-provided globals the scripts rely on
+
+The Khronos scripts are written against globals their `Core.xex` DLL installed; those are not
+defined by any `.lub` in `scripts.arc`, so each one is a crash when first reached (every one so
+far aborted `ActionStage.constructor` before it reached `Game.ExecScript("…/debug_suite.lua")`,
+which left `InitText` nil and made `ActionStage.Setup` hit the panic path):
+
+- `bit` (fixed — see above): without it `flag_manager.lub:75` failed on `bit.AND`.
+- `GetTemporaryFlag` / `SetTemporaryFlag` (fixed — see above): without them the same line failed
+  on `GetTemporaryFlag` right after `bit` was added.
 
 ## Still missing
 

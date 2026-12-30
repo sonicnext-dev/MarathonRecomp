@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -1617,6 +1618,72 @@ namespace
     }
 
     // ---------------------------------------------------------------------
+    // Lua `bit` library (Khronos' Core.xex extension)
+    // ---------------------------------------------------------------------
+    // Khronos' DLL installed a `bit` table with uppercase names; its scripts
+    // use bit.AND / bit.OR on the mission's temporary-flag words, whose flags
+    // go up to 2^32 (dll_helpers/flag_manager.lub). Values are Lua numbers
+    // holding unsigned 32-bit integers, and the results come back unsigned
+    // (`bit.AND(4294967295 - x, 4294967295)` is khr_utilities.lub's BitNOT).
+
+    uint32_t ToBitValue(lua_State* in_pState, int in_index)
+    {
+        const auto value = ToNumber(in_pState, in_index);
+
+        if (value != value) // NaN
+            return 0;
+
+        auto wrapped = std::fmod(std::floor(value), 4294967296.0);
+
+        if (wrapped < 0.0)
+            wrapped += 4294967296.0;
+
+        return static_cast<uint32_t>(wrapped);
+    }
+
+    int NativeBitAnd(lua_State* in_pState)
+    {
+        const int count = lua50::lua_gettop(in_pState);
+        uint32_t result = count > 0 ? ToBitValue(in_pState, 1) : 0;
+
+        for (int i = 2; i <= count; i++)
+            result &= ToBitValue(in_pState, i);
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    int NativeBitOr(lua_State* in_pState)
+    {
+        const int count = lua50::lua_gettop(in_pState);
+        uint32_t result = count > 0 ? ToBitValue(in_pState, 1) : 0;
+
+        for (int i = 2; i <= count; i++)
+            result |= ToBitValue(in_pState, i);
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    int NativeBitXor(lua_State* in_pState)
+    {
+        const int count = lua50::lua_gettop(in_pState);
+        uint32_t result = count > 0 ? ToBitValue(in_pState, 1) : 0;
+
+        for (int i = 2; i <= count; i++)
+            result ^= ToBitValue(in_pState, i);
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    int NativeBitNot(lua_State* in_pState)
+    {
+        lua50::lua_pushnumber(in_pState, static_cast<double>(~ToBitValue(in_pState, 1)));
+        return 1;
+    }
+
+    // ---------------------------------------------------------------------
     // Bootstrap chunk: the Lua side of the Khronos API
     // ---------------------------------------------------------------------
 
@@ -1874,6 +1941,42 @@ if string.gfind == nil then
     end
 end
 
+-- Bit library ----------------------------------------------------------------
+-- Khronos' DLL installed a `bit` table with uppercase names (bit.AND/bit.OR
+-- on the mission's temporary-flag words, flags up to 2^32).
+
+if bit == nil then
+    bit = {}
+end
+
+if bit.AND == nil then bit.AND = N.bitand end
+if bit.OR == nil then bit.OR = N.bitor end
+if bit.XOR == nil then bit.XOR = N.bitxor end
+if bit.NOT == nil then bit.NOT = N.bitnot end
+
+-- Mission temporary flags -----------------------------------------------------
+-- GetTemporaryFlag/SetTemporaryFlag are Khronos' DLL helpers over the mission
+-- VM's flag array (Sonicteam::Mission::VirtualMachine::m_TemporaryFlags, 64
+-- big-endian ints at +0x1C4). flag_manager.lub reserves handles 21 and 22.
+
+local MISSION_TEMPORARY_FLAGS = 452 -- 0x1C4
+
+function GetTemporaryFlag(mission_ptr, handle)
+    if mission_ptr == nil or mission_ptr == 0 or handle == nil then
+        return 0
+    end
+
+    return N.read32(mission_ptr + MISSION_TEMPORARY_FLAGS + handle * 4)
+end
+
+function SetTemporaryFlag(mission_ptr, handle, value)
+    if mission_ptr == nil or mission_ptr == 0 or handle == nil then
+        return
+    end
+
+    N.write32(mission_ptr + MISSION_TEMPORARY_FLAGS + handle * 4, value or 0)
+end
+
 -- Khronos' math aliases (khr_utilities.lua normally defines these, but the
 -- helpers they replace are used by scripts that run before it).
 )KHRONOS";
@@ -1919,6 +2022,23 @@ for part in string.gfind("a/b/c", "([^/]+)") do
     parts = parts .. part
 end
 check("gfind", parts == "abc")
+
+-- bit (61680 = 0xF0F0, 4080 = 0x0FF0; no hex literals in Lua 5.0)
+check("bit and", bit.AND(61680, 4080) == 240)
+check("bit or", bit.OR(61680, 4080) == 65520)
+check("bit xor", bit.XOR(61680, 4080) == 65280)
+check("bit not", bit.NOT(0) == 4294967295)
+check("bit flag bit 31", bit.AND(2147483648, 2147483648) == 2147483648)
+check("bit and miss", bit.AND(5, 2) == 0)
+
+-- Mission temporary flags: handle 21 lives at +452 + 21*4 = 536.
+local scratch = __khronos_native.alloc(1024)
+__khronos_native.write32(scratch + 536, 0)
+check("temporary flag reads zero", GetTemporaryFlag(scratch, 21) == 0)
+SetTemporaryFlag(scratch, 21, 1234)
+check("temporary flag round trip", GetTemporaryFlag(scratch, 21) == 1234)
+check("temporary flag address", __khronos_native.read32(scratch + 536) == 1234)
+__khronos_native.free(scratch)
 
 return problems
 )KHRONOS";
@@ -2207,6 +2327,10 @@ return problems
         { "strchar", &NativeStringChar, 0 },
         { "strlower", &NativeStringLower, 0 },
         { "strupper", &NativeStringUpper, 0 },
+        { "bitand", &NativeBitAnd, 0 },
+        { "bitor", &NativeBitOr, 0 },
+        { "bitxor", &NativeBitXor, 0 },
+        { "bitnot", &NativeBitNot, 0 },
     };
 
     // Registers the host function slots. The game creates its first Lua state

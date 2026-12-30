@@ -27,7 +27,11 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   bootstrap closure over `find`). Host-built strings must be pushed through `PushHostString`:
   `lua_pushlstring` takes a *guest* pointer, and passing a `std::string`'s host pointer silently
   gives the script a wrong string (`string.format` returned garbage until the self-test caught
-  it). `EnsureInitialized()` is lazy because the game creates its first Lua state before
+  it). The bootstrap also supplies the Khronos DLL globals the scripts assume: the `bit` table
+  (`AND`/`OR`/`XOR`/`NOT`, 32-bit unsigned) and `GetTemporaryFlag`/`SetTemporaryFlag` (the mission
+  VM's flag array, `VirtualMachine::m_TemporaryFlags` at +0x1C4). Each missing one aborted
+  `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and crashing the
+  stage load. `EnsureInitialized()` is lazy because the game creates its first Lua state before
   `InitPatches()`. Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.
