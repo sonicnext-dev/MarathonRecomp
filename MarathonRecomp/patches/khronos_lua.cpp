@@ -781,15 +781,47 @@ namespace
     // ---------------------------------------------------------------------
 
     // Keep in sync with the primitives registered in Init(). The chunk only
-    // uses Lua syntax and __khronos_native at load time, because the base
-    // library is not open yet when the game creates its Lua states.
+    // uses Lua syntax and __khronos_native at load time, and the functions it
+    // defines must not rely on the base library: the game opens it (and sets
+    // its own panic handler) after lua_open returns, and not every state it
+    // creates gets one at all - a script calling Memory() in such a state got
+    // "attempt to call global `type' (a nil value)" and took the game's
+    // panic/exit path.
     constexpr const char* kBootstrapSource = R"KHRONOS(
 local N = __khronos_native
 
+-- N.parse converts numbers and strings ("0x1C8", "-0x10", decimal) itself and
+-- yields 0 for anything else, so it replaces the base library's type/tonumber.
 local function toNumber(value)
-    if type(value) == "number" then return value end
-    if type(value) == "string" then return N.parse(value) end
-    return 0
+    return N.parse(value)
+end
+
+-- Calls fn(arg[1], ..., arg[n]) without the base library's unpack().
+local function callArgs(fn, arg)
+    local count = arg.n or 0
+    if count == 0 then return fn() end
+    if count == 1 then return fn(arg[1]) end
+    if count == 2 then return fn(arg[1], arg[2]) end
+    if count == 3 then return fn(arg[1], arg[2], arg[3]) end
+    if count == 4 then return fn(arg[1], arg[2], arg[3], arg[4]) end
+    if count == 5 then return fn(arg[1], arg[2], arg[3], arg[4], arg[5]) end
+    if count == 6 then return fn(arg[1], arg[2], arg[3], arg[4], arg[5], arg[6]) end
+    if count == 7 then return fn(arg[1], arg[2], arg[3], arg[4], arg[5], arg[6], arg[7]) end
+    return fn(arg[1], arg[2], arg[3], arg[4], arg[5], arg[6], arg[7], arg[8])
+end
+
+-- Calls fn(first, arg[1], ..., arg[n]).
+local function callArgsWithFirst(fn, first, arg)
+    local count = arg.n or 0
+    if count == 0 then return fn(first) end
+    if count == 1 then return fn(first, arg[1]) end
+    if count == 2 then return fn(first, arg[1], arg[2]) end
+    if count == 3 then return fn(first, arg[1], arg[2], arg[3]) end
+    if count == 4 then return fn(first, arg[1], arg[2], arg[3], arg[4]) end
+    if count == 5 then return fn(first, arg[1], arg[2], arg[3], arg[4], arg[5]) end
+    if count == 6 then return fn(first, arg[1], arg[2], arg[3], arg[4], arg[5], arg[6]) end
+    if count == 7 then return fn(first, arg[1], arg[2], arg[3], arg[4], arg[5], arg[6], arg[7]) end
+    return fn(first, arg[1], arg[2], arg[3], arg[4], arg[5], arg[6], arg[7], arg[8])
 end
 
 -- Vector --------------------------------------------------------------------
@@ -824,7 +856,10 @@ VectorMT.__sub = function(a, b)
 end
 
 VectorMT.__tostring = function(vector)
-    return string.format("Vector(%f, %f, %f, %f)", vector.x, vector.y, vector.z, vector.w)
+    if string ~= nil then
+        return string.format("Vector(%f, %f, %f, %f)", vector.x, vector.y, vector.z, vector.w)
+    end
+    return "Vector"
 end
 
 -- Memory --------------------------------------------------------------------
@@ -837,12 +872,16 @@ function Memory(pointer)
 end
 
 MemoryMT.__eq = function(a, b)
-    if type(a) ~= "table" or type(b) ~= "table" then return false end
+    if a == nil or b == nil then return false end
+    if a.ptr == nil or b.ptr == nil then return false end
     return a.ptr == b.ptr
 end
 
 MemoryMT.__tostring = function(memory)
-    return string.format("Memory(0x%08X)", memory.ptr)
+    if string ~= nil then
+        return string.format("Memory(0x%08X)", memory.ptr)
+    end
+    return "Memory"
 end
 
 function MemoryMT:GetPTR() return self.ptr end
@@ -878,7 +917,7 @@ end
 -- Lua 5.0: the extra arguments of a vararg function live in `arg`, and `...`
 -- is only accepted after a named parameter.
 function MemoryMT.CallFunc(self, ...)
-    return N.callfunc(self.ptr, unpack(arg))
+    return callArgsWithFirst(N.callfunc, self.ptr, arg)
 end
 
 function MemoryMT:GetActorID() return N.read32(self.ptr + 84) end
@@ -917,7 +956,7 @@ function Buffer(...)
         return newBuffer(toNumber(arg[1]), false)
     end
 
-    return newBuffer(N.message(unpack(arg)), true)
+    return newBuffer(callArgs(N.message, arg), true)
 end
 
 function BufferMT:Free()
@@ -1029,12 +1068,48 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         return true;
     }
 
+    // Opens the standard Lua libraries the game gives its script states.
+    //
+    // The mission VM state (sub_8249FB78) opens them itself: luaL_openlibs
+    // (sub_825D9660: base, coroutine and _LOADED), luaopen_table (sub_825D7D18)
+    // and luaopen_math (sub_825DB498). The LuaSystem state (sub_825ED208) that
+    // Khronos' scripts run in only calls lua_open/lua_atpanic/lua_settop, so
+    // its scripts had no setmetatable/type/unpack at all. Khronos' Core.xex
+    // shipped a complete Lua runtime, so its scripts assume these exist.
+    //
+    // All three are safe to call in every state: luaI_openlib (sub_825D6700)
+    // looks the library table up in the globals and reuses it when it is
+    // already there, so the mission VM's own calls just re-register the same
+    // functions. luaopen_table/luaopen_math leave the library table on the
+    // stack and return 1, hence the lua_settop(0) afterwards.
+    void OpenStandardLibraries(lua_State* in_pState)
+    {
+        GuestToHostFunction<void>(sub_825D9660, in_pState); // luaL_openlibs (base, coroutine)
+        GuestToHostFunction<void>(sub_825D7D18, in_pState); // luaopen_table
+        GuestToHostFunction<void>(sub_825DB498, in_pState); // luaopen_math
+        lua50::lua_settop(in_pState, 0);
+    }
+
     // Exercises a host primitive through its guest closure (the guest indirect
     // call -> trampoline chain) and checks __khronos_native is the table the
-    // bootstrap expects. Runs at lua_open time, before the game opens the Lua
-    // base library, so it only uses the primitives themselves.
+    // bootstrap expects. The bootstrap itself only uses the primitives (it runs
+    // in states without a base library on the original game), but here the
+    // standard libraries have been opened already and the Khronos scripts
+    // depend on them.
     bool RunSelfTest(lua_State* in_pState)
     {
+        PushString(in_pState, "setmetatable");
+        lua50::lua_gettable(in_pState, lua50::LUA_GLOBALSINDEX);
+
+        const bool hasBaseLibrary = lua50::lua_type(in_pState, -1) == lua50::LUA_TFUNCTION;
+        lua50::lua_settop(in_pState, 0);
+
+        if (!hasBaseLibrary)
+        {
+            LOG_ERROR("KhronosLua: self-test: the Lua base library is missing (setmetatable is not a function)");
+            return false;
+        }
+
         PushString(in_pState, "__khronos_native");
         lua50::lua_gettable(in_pState, lua50::LUA_GLOBALSINDEX);
 
@@ -1084,7 +1159,49 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
 
         Guest_Delete(pProbe);
         lua50::lua_settop(in_pState, 0);
-        return ok;
+
+        if (!ok)
+            return false;
+
+        // The bootstrap's Memory wrapper only goes through the primitives, so
+        // it must work even in a state that never opens the Lua base library.
+        PushString(in_pState, "Memory");
+        lua50::lua_gettable(in_pState, lua50::LUA_GLOBALSINDEX);
+
+        if (lua50::lua_type(in_pState, -1) != lua50::LUA_TFUNCTION)
+        {
+            LOG_ERROR("KhronosLua: self-test: global Memory is not a function");
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        constexpr uint32_t kMemoryPointer = 4660;
+        lua50::lua_pushnumber(in_pState, static_cast<double>(kMemoryPointer));
+
+        const auto memoryResult = lua50::lua_pcall(in_pState, 1, 1, 0);
+
+        if (memoryResult != 0)
+        {
+            if (lua50::lua_isstring(in_pState, -1))
+                LOGF_ERROR("KhronosLua: self-test: Memory failed: {}", lua50::lua_tostring(in_pState, -1));
+            else
+                LOGF_ERROR("KhronosLua: self-test: Memory failed ({})", memoryResult);
+
+            lua50::lua_settop(in_pState, 0);
+            return false;
+        }
+
+        PushString(in_pState, "ptr");
+        lua50::lua_gettable(in_pState, -2);
+
+        const bool memoryOk = lua50::lua_type(in_pState, -1) == lua50::LUA_TNUMBER
+            && static_cast<uint32_t>(lua50::lua_tonumber(in_pState, -1)) == kMemoryPointer;
+
+        if (!memoryOk)
+            LOG_ERROR("KhronosLua: self-test: Memory returned the wrong pointer");
+
+        lua50::lua_settop(in_pState, 0);
+        return memoryOk;
     }
 
     struct NativeEntry
@@ -1138,7 +1255,7 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         LOGF("KhronosLua: registered {} host functions at 0x{:08X}", g_hostFunctionCount, kHostFunctionBase);
     }
 
-    void InstallState(uint32_t in_stateAddress)
+    void InstallState(uint32_t in_stateAddress, uint32_t in_returnAddress)
     {
         if (in_stateAddress == 0)
             return;
@@ -1146,6 +1263,8 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         EnsureInitialized();
 
         auto* pState = reinterpret_cast<lua_State*>(g_memory.base + in_stateAddress);
+
+        OpenStandardLibraries(pState);
 
         // __khronos_native table.
         lua50::lua_newtable(pState);
@@ -1165,7 +1284,7 @@ function GetDirectoryARC(path, extension) return N.directoryarc(path, extension)
         // Run the bootstrap chunk.
         if (RunChunk(pState, kBootstrapSource, "=khronos", 0))
         {
-            LOGF("KhronosLua: installed the Khronos Lua API into state 0x{:08X}", in_stateAddress);
+            LOGF("KhronosLua: installed the Khronos Lua API into state 0x{:08X} (return 0x{:08X})", in_stateAddress, in_returnAddress);
 
             if (RunSelfTest(pState))
                 LOGF("KhronosLua: self-test passed in state 0x{:08X}", in_stateAddress);
@@ -1184,5 +1303,5 @@ void KhronosLua::Init()
 PPC_FUNC(sub_825DAAA0)
 {
     __imp__sub_825DAAA0(ctx, base);
-    InstallState(ctx.r3.u32);
+    InstallState(ctx.r3.u32, static_cast<uint32_t>(ctx.lr));
 }

@@ -9,7 +9,8 @@ PPC_FUNC(sub_825E0430)
     const auto L = reinterpret_cast<lua50::lua_State*>(base + ctx.r3.u32);
 
     if (lua50::lua_isstring(L, -1))
-        os::logger::Log(lua50::lua_tostring(L, -1), os::logger::ELogType::Error, "Lua");
+        os::logger::Log(fmt::format("{} (state 0x{:08X})", lua50::lua_tostring(L, -1), ctx.r3.u32),
+            os::logger::ELogType::Error, "Lua");
 
     __imp__sub_825E0430(ctx, base);
 }

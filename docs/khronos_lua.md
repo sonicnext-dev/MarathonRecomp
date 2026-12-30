@@ -40,19 +40,40 @@ The primitives form the `__khronos_native` table installed in every state:
 
 ## Installation and self-test
 
-`InstallState` runs from the `lua_open` override: it builds `__khronos_native` (one closure per
-primitive) and then runs the bootstrap chunk through `lua_load` + `lua_pcall` (`RunChunk`). Errors
-are logged and swallowed here (the chunk is protected). `__khronos_native` is published with
-`SetGlobal`, which resolves a relative stack index to an absolute one *before* pushing the name —
-pushing the name first shifts the stack, and a `-1` then means the name string, so the global
-became `"__khronos_native"` (a string) instead of the table; the bootstrap still installed, but the
-first `Memory(...)` call at runtime failed with `attempt to index a string value`.
+`InstallState` runs from the `lua_open` override (`sub_825DAAA0`). It opens the standard Lua
+libraries, builds `__khronos_native` (one closure per primitive) and then runs the bootstrap chunk
+through `lua_load` + `lua_pcall` (`RunChunk`). Errors are logged and swallowed here (the chunk is
+protected). `__khronos_native` is published with `SetGlobal`, which resolves a relative stack index
+to an absolute one *before* pushing the name — pushing the name first shifts the stack, and a `-1`
+then means the name string, so the global became `"__khronos_native"` (a string) instead of the
+table; the bootstrap still installed, but the first `Memory(...)` call at runtime failed with
+`attempt to index a string value`.
 
-After a successful bootstrap `RunSelfTest` fetches `__khronos_native.read32` from the globals table
-and calls it through `lua_pcall` on a known guest word, which exercises the guest closure -> indirect
-call -> host trampoline chain. It only uses the primitives because the game opens the Lua base
-library (and installs its own panic handlers) *after* `lua_open` returns, so `type`, `string`, … are
-not available to a chunk run at install time.
+### Standard libraries
+
+The game creates Lua states through `lua_open` in two places:
+
+- the mission VM (`sub_8249FB78`), which then opens the standard libraries itself — `luaL_openlibs`
+  (`sub_825D9660`: base + coroutine + `_LOADED`), `luaopen_table` (`sub_825D7D18`) and `luaopen_math`
+  (`sub_825DB498`) — before loading its libs;
+- `LuaSystem` (`sub_825ED208`), which only calls `lua_open`, `lua_atpanic` and `lua_settop` and opens
+  **no** library at all. Khronos' scripts run in those states (`state_enums.lub` failed with
+  `attempt to call global 'setmetatable' (a nil value)`; earlier the bootstrap itself failed with
+  `attempt to call global 'type'`).
+
+Khronos' `Core.xex` shipped a complete Lua runtime, so `OpenStandardLibraries` now calls the game's
+own `sub_825D9660`, `sub_825D7D18` and `sub_825DB498` for every state from `InstallState` (before the
+bootstrap) and clears the library tables those leave on the stack. `luaI_openlib` (`sub_825D6700`)
+looks the library table up in the globals and reuses it, so the mission VM's own calls afterwards
+simply re-register the same functions. The game has **no string library**; the Khronos scripts use
+`string.format/lower/upper/find/gfind` (see "Still missing").
+
+After a successful bootstrap `RunSelfTest` checks that the base library is present
+(`setmetatable` is a function), fetches `__khronos_native.read32` from the globals table and calls
+it through `lua_pcall` on a known guest word (exercising the guest closure -> indirect call -> host
+trampoline chain), then calls the bootstrap's `Memory(4660)` and checks `.ptr`. The bootstrap chunk
+itself never relies on the base library (`N.parse`, explicit argument dispatch, no `unpack`/`type`),
+because the original game can run it in a state that has no libraries.
 
 ## Lua object model
 
@@ -76,7 +97,12 @@ only accepted after a named parameter. It defines:
 
 ## Still missing
 
-The gameplay-stage Csd API (`CsdObject:GetCProject`, `CProject:GetCScene`, `CScene:GetCNode`,
+- The **string library**: the game's Lua has no `string` table at all (only base, coroutine, table
+  and math `luaL_reg` tables exist in the image). Khronos' scripts call `string.format` (45),
+  `string.lower` (3), `string.upper` (2), `string.find` (3) and `string.gfind` (2, Lua patterns like
+  `"^Get%u"` and `"([^/]+)"`), so these have to be provided natively. `math.lerp`/`math.slerp` are
+  *not* missing: `scripts/stage/khronos/math_utilities.lub` defines them on top of the math library.
+- The gameplay-stage Csd API (`CsdObject:GetCProject`, `CProject:GetCScene`, `CScene:GetCNode`,
 `CNode:SetText`/`GetCString`, `OpenEffect`/`OpenPackage`/`OpenModel`) and the remaining `Player`
 helpers (`GetPosition`, `SetPosition`, `SWAP`, `GetActorPTR`, `SetActorPTR`) are not implemented
 yet; scripts that reach for them fail with a Lua "attempt to call method" error, logged by
