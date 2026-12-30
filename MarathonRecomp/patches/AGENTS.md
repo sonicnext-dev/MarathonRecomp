@@ -10,7 +10,7 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 - `camera_patches.{h,cpp}` — camera behaviour fixes (FOV, mouse look, inversion, orbit, collision fallback), `SonicCameraEx` extension.
 - `audio_patches.{h,cpp}` — audio attenuation/volume updates, power-up jingle duration, language selection hooks.
 - `text_patches.{h,cpp}` — redirects/replaces game messages and text strings (including achievement descriptions).
-- `input_patches.cpp`, `player_patches.cpp`, `camera_patches.cpp` — player/control fixes.
+- `input_patches.cpp`, `player_patches.cpp`, `camera_patches.cpp` — player/control fixes. `player_patches.cpp` overrides the gem can-use check `sub_82217FC0` and the gem drain `sub_82218068` for `Config::RestoreSonicActionGauge`; with the option off each must fall through to its own `__imp__`. The drain used to call `__imp__sub_82217FC0` (the can-use check), so gems never drained (infinite gems under LoS). With the option on, the C++ drain replaces whatever a mod patched into the original.
 - `loading_patches.{h,cpp}`, `pause_patches.cpp`, `pause_listener.{h,cpp}` — loading-screen and pause hooks/events.
 - `MainMenuTask_patches.{h,cpp}`, `TitleTask_patches.cpp`, `SaveDataTask_patches.cpp` — menu/title/save task overrides.
 - `movie_patches.{h,cpp}`, `video_patches.cpp` — movie/cutscene and video settings.

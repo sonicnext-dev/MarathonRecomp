@@ -549,7 +549,7 @@ PPC_FUNC(sub_82218068)
 {
     if (!Config::RestoreSonicActionGauge)
     {
-        __imp__sub_82217FC0(ctx, base);
+        __imp__sub_82218068(ctx, base);
         return;
     }
 
