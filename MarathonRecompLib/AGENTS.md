@@ -32,10 +32,18 @@ cave). XenonRecomp only makes functions at branch targets and `.pdata` entries, 
 `PPC_CALL_INDIRECT_FUNC` resolves such a pointer to null. The entries are inserted at the top of the
 generated `functions` array.
 
+And `private/switch_tables.txt`: `<base hex> drop <patched by>` for a `config/switch_table.toml`
+entry whose dispatch or jump table the patches rewrote, and `<base hex> r<N> <label>,... <written by>`
+for a jump table the patches write. XenonRecomp then reads a generated `switch_table.toml` in the
+build directory instead of the template. A stale entry turns the patch's new code into a `switch`
+over the vanilla labels: the gem drain `sub_8223F138`, rewritten by the Physics mod's
+`RestoreSonicActionGauge.mlua`, always hit
+`__builtin_unreachable`, so the gauge never drained.
+
 ## Directory map
 
 - `config/Marathon.toml.in` — XenonRecomp settings: input/output paths, register localisation options, special function addresses (`longjmp`, `setjmp`, rest/save GPR/FPR/VMX helpers), extra function list, and all `[[midasm_hook]]` entries (hook name, address, registers, optional jump targets). Hook names correspond to C++ functions in `MarathonRecomp/patches/` and `MarathonRecomp/`.
-- `config/generate_recompiler_config.cmake` — turns `Marathon.toml.in` into `Marathon.toml` in the build directory (path substitution, dropping the hooks listed in `private/midasm_hooks.txt`, adding the functions listed in `private/extra_functions.txt`).
+- `config/generate_recompiler_config.cmake` — turns `Marathon.toml.in` into `Marathon.toml` in the build directory (path substitution, dropping the hooks listed in `private/midasm_hooks.txt`, adding the functions listed in `private/extra_functions.txt`) and writes the build-dir `switch_table.toml` (template with `private/switch_tables.txt` applied).
 - `config/switch_table.toml` — switch/jump-table descriptions.
 - `shader/shader_cache.h` — interface shared with generated `shader_cache.cpp`.
 
