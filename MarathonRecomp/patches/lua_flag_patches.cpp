@@ -54,6 +54,11 @@ namespace
         return in_address >= PPC_CODE_BASE && in_address + in_size <= PPC_CODE_BASE + PPC_CODE_SIZE;
     }
 
+    bool IsImageRange(uint64_t in_address, uint64_t in_size)
+    {
+        return in_address >= PPC_IMAGE_BASE && in_address + in_size <= PPC_IMAGE_BASE + PPC_IMAGE_SIZE;
+    }
+
     enum class FlagApiConvention
     {
         Game,   // the game's own userdata argument: let the original code run
@@ -106,13 +111,14 @@ namespace
         if (!IsGuestRange(receiver, sizeof(Sonicteam::SoX::MessageReceiver)))
             return nullptr;
 
-        // A real receiver has its vtable and its ProcessMessage slot inside the recompiled code.
-        // Khronos' scripts run `khronos.pointers.GetMissionPointer()` results through these
-        // functions unchecked, and that walk can produce garbage when a link of the chain is
-        // null; calling into it would fault, so reject it here instead.
+        // A real receiver has its vtable in the image (.rdata, below the code) and its
+        // ProcessMessage slot in the recompiled code. Khronos' scripts run
+        // `khronos.pointers.GetMissionPointer()` results through these functions unchecked, and
+        // that walk can produce garbage when a link of the chain is null; calling into it would
+        // fault, so reject it here instead.
         const uint32_t vtable = ReadGuest32(receiver);
 
-        if (!IsCodeRange(vtable, 8) || !IsCodeRange(ReadGuest32(vtable + 4), 4))
+        if (!IsImageRange(vtable, 8) || !IsCodeRange(ReadGuest32(vtable + 4), 4))
         {
             static int s_warned = 0;
 
