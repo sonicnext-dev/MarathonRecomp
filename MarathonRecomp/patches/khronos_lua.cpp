@@ -428,6 +428,45 @@ namespace
         return 0;
     }
 
+    // where() -> "short_src:line" of the innermost script frame outside the
+    // bootstrap chunk. The guest lua_Debug is read by offset (source +0x10,
+    // currentline +0x14, short_src +0x20, 0x60 bytes): the host struct's
+    // be<const char*> fields are not 4 bytes wide.
+    int NativeWhere(lua_State* in_pState)
+    {
+        constexpr uint32_t kDebugSize = 0x60;
+
+        auto* pBuffer = static_cast<uint8_t*>(Guest_New(kDebugSize + 4));
+        auto* pDebug = reinterpret_cast<lua50::lua_Debug*>(pBuffer);
+        auto* pWhat = reinterpret_cast<const char*>(pBuffer + kDebugSize);
+        const auto debugAddress = g_memory.MapVirtual(pBuffer);
+
+        memcpy(pBuffer + kDebugSize, "Sl", 3);
+
+        std::string result = "?";
+
+        for (int level = 1; level < 32; level++)
+        {
+            if (lua50::lua_getstack(in_pState, level, pDebug) == 0)
+                break;
+
+            lua50::lua_getinfo(in_pState, pWhat, pDebug);
+
+            const auto source = ReadGuestString(ReadU32(debugAddress + 0x10));
+
+            if (source == "=khronos" || source == "=[C]")
+                continue;
+
+            result = fmt::format("{}:{}", ReadGuestString(debugAddress + 0x20),
+                static_cast<int32_t>(ReadU32(debugAddress + 0x14)));
+            break;
+        }
+
+        Guest_Delete(pBuffer);
+        PushString(in_pState, result);
+        return 1;
+    }
+
     // Mirrors a print() call into the host log. Arguments are read by type
     // (numbers with Lua 5.0's "%.14g"), never with lua_tostring on a number,
     // which would convert the stack slot in place before luaB_print sees it.
@@ -2116,9 +2155,76 @@ local function callArgsWithFirst(fn, first, arg)
     return fn(first, arg[1], arg[2], arg[3], arg[4], arg[5], arg[6], arg[7], arg[8])
 end
 
+-- Unimplemented bindings ------------------------------------------------------
+-- Every name Core.xex registers with lua_pushstring + lua_pushcclosure. Looking
+-- one up where this port lacks it is logged once per state with the script
+-- location; the lookup still yields nil, so behaviour does not change.
+
+local DLL_BINDINGS = {
+    AND = true, AddState = true, ApplyToScene = true, AsFloat = true, AsInt = true,
+    AttachArc = true, Buffer = true, CNode = true, CProject = true, CScene = true, CallFunc = true,
+    CallFuncF = true, Clear = true, ClearDebugLog = true, CloseFile = true, Connect = true,
+    CsdObject = true, DetachArc = true, Disconnect = true, DynamicLink = true, FMove = true,
+    File = true, Free = true, GetActor = true, GetActorALL = true, GetActorID = true,
+    GetActorPTR = true, GetAmbientLight = true, GetAmbientLightNI = true, GetBYTE = true,
+    GetBias = true, GetCNode = true, GetCProject = true, GetCScene = true,
+    GetCurrentAmbientLight = true, GetCurrentDirectionalLight = true, GetDLLVersion = true,
+    GetDWORD = true, GetDirectionalLightMain = true, GetDirectionalLightNI = true,
+    GetDirectionalLightSub = true, GetDirectoryARC = true, GetErrorCode = true, GetFLOAT = true,
+    GetFixture = true, GetIMachine = true, GetIPluginByName = true, GetInstance = true,
+    GetInstanceClass = true, GetInstanceSetData = true, GetKeyFrame = true, GetKeyFrameEnd = true,
+    GetKeyFrameRate = true, GetKeyFrameStart = true, GetKhronoController = true, GetMachine2 = true,
+    GetMatrix = true, GetMotionIndex = true, GetMotionRepeatFlag = true, GetName = true,
+    GetPTR = true, GetPathARC = true, GetPatternIndex = true, GetPointer = true, GetPosition = true,
+    GetPropData = true, GetRTTI = true, GetSceneActor = true, GetSceneActorEx = true,
+    GetSceneParam = true, GetSceneParamManager = true, GetSize = true, GetStateContext = true,
+    GetStateID = true, GetString = true, GetStringPTR = true, GetText = true, GetTime = true,
+    GetTimePass = true, GetVector = true, HOOK = true, IDynamicLink = true, IEventerListener = true,
+    IVariable = true, Initialize = true, IsMotionEnd = true, IsValidPTR = true, LObject2 = true,
+    LoadArc = true, LoadResource = true, LuaCommonStateConnectRef = true, Memory = true,
+    Move = true, OR = true, OnStateConnect = true, OpenAutomaticDead = true, OpenBody = true,
+    OpenBodyList = true, OpenEffect = true, OpenEventer = true, OpenFrame = true,
+    OpenGameMaster = true, OpenGauge = true, OpenGravity = true, OpenImpulse = true,
+    OpenInput = true, OpenLightDash = true, OpenLockOn = true, OpenModel = true, OpenOther = true,
+    OpenOtherParameter = true, OpenPackage = true, OpenPath = true, OpenPerformance = true,
+    OpenPostureControl = true, OpenScore = true, OpenSound = true, OpenState = true,
+    OpenStateEx = true, OpenStateExConnect = true, OpenWeapons = true, OpenZock = true,
+    PathExistARC = true, Player = true, QueryProtect = true, ReadFile = true, Reload = true,
+    ReloadScene = true, RemovePlugin = true, RemoveStateByID = true, Render = true, SBL = true,
+    SBR = true, SWAP = true, Scaling = true, SendMessage = true, SetActorPTR = true, SetBYTE = true,
+    SetBias = true, SetDWORD = true, SetFLOAT = true, SetKeyFrame = true, SetKeyFrameEnd = true,
+    SetKeyFrameRate = true, SetKeyFrameStart = true, SetMatrix = true, SetMode = true,
+    SetMotion = true, SetMotionIndex = true, SetMotionRepeatMode = true, SetName = true,
+    SetPatternIndex = true, SetPointer = true, SetPosition = true, SetScale = true,
+    SetStateID = true, SetStateIDF = true, SetString = true, SetText = true, SetTime = true,
+    SetTimePass = true, SetVector = true, ShowDebugLog = true, StateIMachine = true,
+    StopMotion = true, Transformation = true, Uint64 = true, UnloadArc = true, Update = true,
+    UpdateMotionFlag = true, WriteFile = true, XMMATRIX = true, cgetmetatable = true, free = true,
+    malloc = true,
+}
+
+local reportedBindings = {}
+
+local function reportMissing(kind, key)
+    if not DLL_BINDINGS[key] then return end
+
+    local id = kind .. "." .. key
+
+    if reportedBindings[id] then return end
+
+    reportedBindings[id] = true
+    N.log("unimplemented Khronos binding " .. id .. " at " .. N.where())
+end
+
+-- Gives a method table a fallback that reports missing DLL names.
+local function trapMissing(methods, kind)
+    N.setmeta(methods, { __index = function(_, key) reportMissing(kind, key) end })
+end
+
 -- Vector --------------------------------------------------------------------
 
 local VectorMT = {}
+VectorMT.__index = function(_, key) reportMissing("Vector", key) end
 
 local function newVector(x, y, z, w)
     local vector = { x, y, z, w }
@@ -2165,6 +2271,7 @@ end
 
 local MemoryMT = {}
 MemoryMT.__index = MemoryMT
+trapMissing(MemoryMT, "Memory")
 
 local function newMemory(pointer, move)
     return N.setmeta({ ptr = pointer, move = move }, MemoryMT)
@@ -2375,12 +2482,16 @@ end
 -- A Memory-derived metatable: the wrapper's own methods win, everything else
 -- falls back to MemoryMT (the scripts also call Move/GetPTR/SetFLOAT on scenes,
 -- e.g. `scene:Move("0x80"):SetFLOAT(frame)`).
-local function deriveMemoryMeta(meta)
+local function deriveMemoryMeta(meta, kind)
     meta.__index = function(object, key)
         local value = meta[key]
 
         if value == nil then
             value = rawget(MemoryMT, key)
+        end
+
+        if value == nil then
+            reportMissing(kind, key)
         end
 
         return value
@@ -2391,10 +2502,10 @@ local function deriveMemoryMeta(meta)
     return meta
 end
 
-local CsdObjectMT = deriveMemoryMeta({})
-local CProjectMT = deriveMemoryMeta({})
-local CSceneMT = deriveMemoryMeta({})
-local CNodeMT = deriveMemoryMeta({})
+local CsdObjectMT = deriveMemoryMeta({}, "CsdObject")
+local CProjectMT = deriveMemoryMeta({}, "CProject")
+local CSceneMT = deriveMemoryMeta({}, "CScene")
+local CNodeMT = deriveMemoryMeta({}, "CNode")
 
 -- The DLL builds these with Memory(ptr) and swaps the metatable, so a missing
 -- object is a null one, not nil (the natives ignore null pointers).
@@ -2546,6 +2657,7 @@ function BufferMT:GetErrorCode() return 0 end
 
 local DebugLabelMT = {}
 DebugLabelMT.__index = DebugLabelMT
+trapMissing(DebugLabelMT, "DebugLabel")
 
 function DebugLabel(text, x, y)
     return N.setmeta({ text = text or "", x = x or 0, y = y or 0 }, DebugLabelMT)
@@ -2670,6 +2782,32 @@ end
 
 -- Khronos' math aliases (khr_utilities.lua normally defines these, but the
 -- helpers they replace are used by scripts that run before it).
+
+-- Missing DLL globals are reported like missing methods.
+if _G ~= nil then
+    local globalsMeta = getmetatable(_G) or {}
+    local previousIndex = globalsMeta.__index
+
+    globalsMeta.__index = function(globals, key)
+        if previousIndex ~= nil then
+            local value
+
+            if type(previousIndex) == "function" then
+                value = previousIndex(globals, key)
+            else
+                value = previousIndex[key]
+            end
+
+            if value ~= nil then
+                return value
+            end
+        end
+
+        reportMissing("global", key)
+    end
+
+    N.setmeta(_G, globalsMeta)
+end
 )KHRONOS";
 
     // Exercises the string library the bootstrap installs. Returns a string
@@ -2747,6 +2885,14 @@ check("player raw stick number", type(player.GetPlayerRawInput(0).LStickX) == "n
 check("player no input", player.GetPlayerInput(nil) == 0)
 check("player raw no buttons", bit.AND(player.GetPlayerRawInput(0).Buttons, 2) == 0)
 check("player print", type(player.print) == "function")
+
+-- Missing-binding reporting: names outside the DLL list read as nil, silently.
+check("missing global nil", KhronosSelfTestNoSuchGlobal == nil)
+check("missing method nil", Memory(0).KhronosSelfTestNoSuchMethod == nil)
+check("missing csd method nil", CsdObject(0):GetCProject().KhronosSelfTestNoSuchMethod == nil)
+check("missing vector field nil", Vector(1, 2, 3).KhronosSelfTestNoSuchField == nil)
+check("csd falls back to memory", CsdObject(0).GetPTR ~= nil)
+check("where string", type(__khronos_native.where()) == "string")
 
 -- Player position: Memory(0) has no posture control (+0xDC), so GetPosition returns
 -- a zero Vector instead of erroring and SetPosition is a no-op.
@@ -3059,6 +3205,7 @@ return problems
         { "alloc", &NativeAlloc, 0 },
         { "free", &NativeFree, 0 },
         { "log", &NativeLog, 0 },
+        { "where", &NativeWhere, 0 },
         { "playerptr", &NativePlayerPointer, 0 },
         { "plugin", &NativePlayerPlugIn, 0 },
         { "playername", &NativePlayerName, 0 },

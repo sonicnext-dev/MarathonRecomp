@@ -13,7 +13,7 @@ the subset of that API the mod's scripts call, in two layers.
 call table. Each slot is a `PPCFunc` trampoline that reads `ctx.r3` as a `lua_State*` and calls the
 `int(lua_State*)` host function, storing its return value in `r3`.
 
-There are 40 slots (39 `__khronos_native` primitives plus the chunk reader), registered **once**
+There are 48 slots (47 `__khronos_native` primitives plus the chunk reader), registered **once**
 (`EnsureInitialized`, called lazily from `Init()` and from `InstallState` because the game creates
 its first Lua state before `InitPatches()` runs) and shared by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
 (Release builds compile the `assert` out) overwrite the static data after it — `g_moviePlayers` and
@@ -30,10 +30,17 @@ The primitives form the `__khronos_native` table installed in every state:
 | `readstring(address)` | NUL-terminated guest string. |
 | `alloc(size)`, `free(address)` | Guest allocation (`Guest_New` / `Guest_Delete`). |
 | `log(text)` | Logs with the `KhronosLua:` prefix. |
+| `where()` | `"short_src:line"` of the innermost script frame outside the bootstrap (`=khronos`) and C frames, via the game's `lua_getstack`/`lua_getinfo`. The guest `lua_Debug` is read by offset (`source` +0x10, `currentline` +0x14, `short_src` +0x20, 0x60 bytes) because the host struct's `be<const char*>` fields are not 4 bytes wide. |
+| `csdproject(csdObject)` | `Chao::CSD::CProject*` at `[csdObject + 0x24]`. |
+| `csdscene(project, name)` | `Chao::CSD::CScene*`. Like the DLL's `CProjectMeta:GetCScene`, a scene missing from `m_Scenes` is created with `0x825CEB58(holder, project, name, "", 0)` instead of returning nil (HUD projects such as trickpoint start with no scenes; `ui_utilities.lub:144` used to fail on MedalCutIn). |
+| `csdnode(scene, name)` | `CNode*` or 0. Calls `0x825CB970(holder, scene, name)` like the DLL's `CSceneMeta:GetCNode`, takes `[holder + 4]` and drops the extra `RCObject` reference again so nodes do not leak one per call. |
+| `csdsettext`, `csdsetpatternindex` | `CNode::SetText` / `CNode::SetPatternIndex`. |
+| `csdsetmotion(scene, name)`, `csdsetmotionindex(scene, index)` | `CScene::SetMotionByName` / `SetMotionIndex`. By name also sets the "motion requested" flag (0x90) first and resets the frame state and repeat modes afterwards, as the DLL does. |
 | `playerptr(id, is_amigo)` | Guest address of the game's `Sonicteam::Player::Object` (`AppMarathonRecomp::GetGame()->GetPlayer(id)`), or 0. |
 | `plugin(playerPtr, name)` | Guest address of the named `IPlugIn` (`Player::Object::FindPlugIn`), or 0. |
 | `playername(playerPtr)` | `Player::Object::m_Name` (guest `stdx::string`). |
-| `playerstate(playerPtr)` / `setplayerstate(playerPtr, id)` | Reads/writes `Machine2::m_StateID` (0x50) of the player's state machine. |
+| `playerstate(playerPtr)` | `Machine2::m_StateID` (0x50), what the DLL's `GetStateID` gets from the `IMachine` virtual `+0x20`. |
+| `setplayerstate(playerPtr, id, mode)` | Like the DLL's `SetStateID` (0x88092748): calls the `IMachine` (`[player+0xE4]`) virtual for `mode` (0 -> `+0x0C`, 1 -> `+0x10`, 3 -> `+0x1C`, others nothing). For `Machine2`, `+0x0C` queues `id` as the pending state (+0x54) if a state object is registered for it, and the machine switches on its next step. `MemoryMT:SetStateID` passes a mode only when called with 3+ arguments (the DLL checks `lua_gettop >= 4`). An earlier version wrote `m_StateID` directly, which relabelled the running state without a transition. |
 | `playerinput(id)` | The player's input listener state flags: `Machine2::GetContext<CommonContext>()->m_spInputListenerNormal->m_State` (`ListenerNormal::m_State`, 0x48). Bit layout matches `input_detection.lub`'s `button_to_id`: 1 = a down, 2 = a hold, 4 = a released, 32 = a double press, 256 = x down, 512 = x hold, 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released, 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left. Khronos' `GetPlayerInput` walks `[app+0x180]->m_pDocMode->+0x6C` and the player's plug-ins for an `Input::IListener`; the on-foot listener is that state context's `ListenerNormal`. 0 when there is no player or context. |
 | `playerrawinput(id, field)` | The player's pad state (`Sonicteam::SoX::Input::Manager::PadState`) as a number: field 0 is `Buttons` (`PadButton`: 2 = b, 16 = y, 64/128/256/512 = dpad up/down/left/right, 1024 = start, 2048 = select, 4096/8192 = lb/rb, 16384 = lt, 32768 = rt, 65536/131072 = l3/r3), fields 1–4 are the `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY` floats (-1..1; the scripts compare against 0.1/0.3). Khronos' `GetPlayerRawInput` reads the same fields from the doc virtuals (`mgr + 0x10` Buttons, `+0x20`/`+0x24`/`+0x2C`/`+0x30` the sticks). |
 | `callfunc(address, ...)` | Calls the recompiled guest function at `address` with up to 8 integer arguments (`r3`–`r10`, a fresh `PPCContext` keeping `r1/r13/fpscr`), returns its `r3`. |
@@ -120,11 +127,16 @@ only accepted after a named parameter. It defines:
 - `Memory(pointer)` — pointer wrapper (`GetPTR`, `IsValidPTR`, `Move`/`FMove`/`ADD`,
   `GetPointer`/`SetPointer`/`SetPointerValue`, `GetBYTE`/`GetDWORD`/`GetFLOAT`/`SetBYTE`/`SetDWORD`/
   `SetFLOAT`, `GetVector`/`SetVector`, `CallFunc`, `GetActorID` at 0x54, `GetIPluginByName`,
-  `GetName`, `GetStateID`, `SetStateID`, `__eq`, `__tostring`). `GetPointer` returns **nil** for a
-  null word, not `Memory(0)`: the Khronos scripts guard their pointer chains with
-  `if not x then return end`, and with a zero object the chain carried `0` through `:Move()` /
-  `:GetPointer()` and produced a garbage mission pointer while no mission was loaded
-  (`khronos.pointers.GetMissionPointer()` handed 0x41308B70 to `GetGlobalFlag`, which faulted).
+  `GetName`, `GetStateID`, `SetStateID`, `__eq`, `__tostring`). Like the DLL's object (push helper
+  0x880858F8) it is a table `{ptr, move}`: `Move(n)` adds to `move` and keeps `ptr`, `FMove(n)`
+  returns `{ptr + move + n, 0}`, getters (optional offset) and setters (`(value)` or
+  `(offset, value)`) and `CallFunc` use `ptr + move`, `__eq` and `GetPTR` use `ptr`, `IsValidPTR` is
+  `ptr > 0x40000000` (0x88086C70; recomp keeps the console's small/large page split), and
+  `GetPointer` returns `Memory(value)` even when the word is 0. Scripts compare chains with
+  `== Memory(0)`, so returning nil (an earlier version did) made `khronos.collision.IsOnGuideSpline`
+  always true. Garbage mission pointers from a partly null chain are rejected by `MissionFlagAccess`.
+- `CsdObject(p)` / `GetCProject` / `GetCScene` / `GetCNode` — Memory objects with Csd metatables,
+  never nil (the DLL wraps them with `Memory(ptr)`); the natives ignore pointers below 0x20000.
 - `Vector(x, y, z, w)` — table `{x, y, z, w}` with `__add`/`__sub`/`__tostring`.
 - `Player(id, is_amigo)` — `Memory(playerptr(id, is_amigo))`.
 - `player` — the input helper table Khronos' DLL installed (not defined by any `.lub`):
@@ -132,7 +144,6 @@ only accepted after a named parameter. It defines:
   (`{Buttons, LStickX, LStickY, RStickX, RStickY}` from `N.playerrawinput`; numbers, never nil, so
   `khronos.input`'s `bit.AND` works with no player present) and `print(text)` (`N.log`), which
   `flag_manager.lub` / `player_utilites.lub` call.
-- `CsdObject(pointer)` — currently a `Memory` wrapper.
 - `Buffer(...)` — one argument: a owned-by-others wrapper around that pointer; more arguments: a
   packed `message(...)` buffer with `Free()`, `GetSize()` (at +4), `GetErrorCode()` (0).
 - `DebugLabel(text, x, y)` — text holder with `SetText`/`GetText`.
@@ -170,16 +181,31 @@ which left `InitText` nil and made `ActionStage.Setup` hit the panic path):
   call method 'GetPlayerRawInput' (a nil value)`. `player.print` is a global Khronos DLL function
   the scripts call unbound (`player.print("…")`); bootstrap maps it to `N.log`.
 
+## Missing-binding reporting
+
+`DLL_BINDINGS` in the bootstrap lists every name `Core.xex` registers (each
+`lua_pushstring` at 0x88103800 followed by `lua_pushcclosure` at 0x88103970; metamethods left out).
+When a script looks one up and the port does not have it, `reportMissing` logs
+`KhronosLua: unimplemented Khronos binding <kind>.<name> at <src:line>` once per state and the
+lookup still returns nil, so behaviour is unchanged. The hooks are:
+
+- `MemoryMT`, `DebugLabelMT`: an `__index` fallback on the method table (`trapMissing`).
+- `VectorMT.__index`: a vector's fields are raw, so any other key is reported.
+- The Csd metatables (`deriveMemoryMeta`): own methods, then `rawget(MemoryMT, key)` (Csd objects
+  are Memory objects in the DLL), then report.
+- `_G`: a metatable `__index` that wraps any earlier one and reports `global.<name>`.
+
+Names outside the list (game globals, script typos) are not reported. To find the gaps, play and
+`grep "unimplemented Khronos binding"` the log.
+
 ## Still missing
 
 - The string library is provided, but not `string.gsub`/`string.gmatch` (Lua 5.1 names) — no mod
   script uses them — and there is no string metatable, so method syntax (`("x"):upper()`) is not
   available either (also unused). `math.lerp`/`math.slerp` are *not* missing:
   `scripts/stage/khronos/math_utilities.lub` defines them on top of the math library.
-- The gameplay-stage Csd API (`CsdObject:GetCProject`, `CProject:GetCScene`, `CScene:GetCNode`,
-`CNode:SetText`/`GetCString`, `OpenEffect`/`OpenPackage`/`OpenModel`) and the remaining `Player`
-helpers (`GetPosition`, `SetPosition`, `SWAP`, `GetActorPTR`, `SetActorPTR`) are not implemented
-yet; scripts that reach for them fail with a Lua "attempt to call method" error, logged by
-`lua_patches.cpp`'s `luaG_errormsg` override. The engine layouts they need are in
-`MarathonRecomp/api/Sonicteam/CsdObject.h` (`m_pCsdProject` at 0x24) and
-`MarathonRecomp/api/Chao/CSD/Manager/csdm{Project,Scene,Node}.h`.
+- DLL bindings a static scan finds in the scripts but the port lacks: the scene lights
+  (`GetSceneParamManager`, `GetSceneParam`, `GetAmbientLight`, `GetDirectionalLightMain/Sub`,
+  `player_states.lub`), the Super transform helpers (`OpenPackage`, `RemovePlugin`, `OpenModel`,
+  `IDynamicLink`, `IVariable`, `OpenOther`, `player_utilites.lub`), `SWAP`, `GetActorPTR`,
+  `SetActorPTR`, `OpenEffect`, `ReloadScene`, `SetMode`. Reaching one is logged as above.

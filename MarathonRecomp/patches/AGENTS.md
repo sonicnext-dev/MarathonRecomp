@@ -39,9 +39,15 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   fields, `print` -> `N.log`; primitives `playerinput`/`playerrawinput`; read by
   `input_detection.lub` every frame). Each missing one
   aborted `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and
-  crashing the stage load. `MemoryMT:GetPointer()` returns **nil** for a null word, not
-  `Memory(0)`: `khronos.pointers` chains guard with `if not x then return end`, and with a zero
-  wrapper the mission pointer chain produced a garbage address while no mission was loaded.
+  crashing the stage load. `Memory` mirrors the DLL's `{ptr, move}` object (verified in
+  `Core.xex`): `Move` grows `move`, accessors use `ptr + move`, `__eq`/`GetPTR`/`IsValidPTR`
+  (`ptr > 0x40000000`) read `ptr` only, and `GetPointer` returns `Memory(0)` for a null word,
+  never nil. An earlier nil return broke every `== Memory(0)` test (`IsOnGuideSpline` was always
+  true, so rail data never initialised and grinds never ended). Garbage mission pointers are
+  rejected by `MissionFlagAccess` instead. Csd wrappers are never nil either.
+  Looking up a `Core.xex` binding name the port lacks (on `_G`, Memory, Csd, Vector, DebugLabel)
+  logs `unimplemented Khronos binding <kind>.<name> at <src:line>` once per state and still
+  yields nil; `grep` the log after playing to find the gaps.
   `EnsureInitialized()` is lazy because the game creates its first Lua state before `InitPatches()`.
   Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
