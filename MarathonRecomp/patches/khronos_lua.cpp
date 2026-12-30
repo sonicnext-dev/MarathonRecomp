@@ -670,6 +670,214 @@ namespace
         return 1;
     }
 
+    // ---------------------------------------------------------------------
+    // Chao::CSD (CsdObject/CProject/CScene/CNode) helpers
+    // ---------------------------------------------------------------------
+    //
+    // The Khronos DLL's CsdObject/CProject/CScene/CNode metatables are Memory
+    // wrappers around the game's Chao::CSD objects. Their layouts were read out of
+    // Core.xex's bindings and cross-checked against the game's own CNode/CScene
+    // methods:
+    //
+    //   Sonicteam::CsdObject + 0x24  m_pCsdProject
+    //   Chao::CSD::CProject  + 0x10  m_Scenes (stdx::map<scene name, RCObject<CScene>>,
+    //                                ordered with strcmp - not the pointer compare the
+    //                                api's std::less<xpointer<const char>> would do)
+    //   Chao::CSD::CScene    +0x70 m_pMotionPalette, +0x74 m_PrevMotionFrame,
+    //                        +0x78 m_MotionFrame, +0x7C m_MotionSpeed,
+    //                        +0x80 m_MotionStartFrame, +0x84 m_MotionEndFrame,
+    //                        +0x90 m_Field90, +0xA8/+0xAC m_MotionRepeat ends,
+    //                        +0xB0 m_MotionIndex
+    //   CNode                +0x2C m_pMotionPattern, +0x40 text holder
+    //
+    // The stdx::map node is {_Left 0x00, _Parent 0x04, _Right 0x08, key 0x0C,
+    // value 0x10, _Color 0x14, _Isnil 0x15} and the map itself is {proxy 0x00,
+    // head 0x04, size 0x08} with `find` starting at head->_Parent.
+    //
+    // Where the DLL calls the game's own code, so do we (GuestToHostFunction):
+    // the same functions Core.xex's bindings call. They are ordinary default.xex
+    // functions, not part of the DLL.
+
+    constexpr uint32_t kCsdProjectGetScene = 0x825CEB58; // (holder*, CProject*, name, motion, int) - creates if missing
+    constexpr uint32_t kCsdSceneGetNode = 0x825CB970;   // (holder*, CScene*, const char* name)
+    constexpr uint32_t kCsdRefCountRelease = 0x825C7328; // (RefCountObject*) - drops a reference
+    constexpr uint32_t kCsdNodeSetText = 0x825CF700;    // (CNode*, const char*)
+    constexpr uint32_t kCsdNodeSetPatternIndex = 0x825CED98; // (CNode*, int)
+    constexpr uint32_t kCsdSceneSetMotion = 0x825CA448; // (CScene*, const char* name)
+    constexpr uint32_t kCsdSceneSetMotionIndex = 0x825CA368; // (CScene*, int)
+
+    // The scene lookup walks the project's m_Scenes tree with the strcmp ordering
+    // the game uses. Returns the CScene* (RCObject<CScene>::m_pObject), or 0.
+    uint32_t FindCsdScene(uint32_t in_project, std::string_view in_name)
+    {
+        const auto head = ReadU32(in_project + 0x10 + 0x04);
+
+        if (head == 0)
+            return 0;
+
+        auto node = ReadU32(head + 0x04);
+
+        while (node != 0 && node != head)
+        {
+            const auto key = ReadGuestString(ReadU32(node + 0x0C));
+            const auto keyView = std::string_view(key);
+
+            if (in_name < keyView)
+                node = ReadU32(node + 0x00);
+            else if (keyView < in_name)
+                node = ReadU32(node + 0x08);
+            else
+                return ReadU32(ReadU32(node + 0x10) + 0x04);
+        }
+
+        return 0;
+    }
+
+    // csdproject(csdObject) -> Chao::CSD::CProject* (`[this + 0x24]`).
+    int NativeCsdProject(lua_State* in_pState)
+    {
+        const auto csdObject = ToAddress(in_pState, 1);
+        lua50::lua_pushnumber(in_pState, ReadU32(csdObject + 0x24));
+        return 1;
+    }
+
+    // csdscene(project, name) -> Chao::CSD::CScene*.
+    // Like the DLL's CProjectMeta:GetCScene, a scene missing from m_Scenes is
+    // created with 0x825CEB58(holder, project, name, "", 0) rather than
+    // reported as nil: HUD projects such as trickpoint start with no scenes.
+    int NativeCsdScene(lua_State* in_pState)
+    {
+        const auto project = ToAddress(in_pState, 1);
+        const auto* pName = lua50::lua_tostring(in_pState, 2);
+
+        if (!IsValidGuestAddress(project) || pName == nullptr)
+        {
+            lua50::lua_pushnumber(in_pState, 0);
+            return 1;
+        }
+
+        auto scene = FindCsdScene(project, pName);
+
+        if (scene == 0)
+        {
+            // [0] RCObject<CScene>* holder, [4] "" motion name.
+            auto* pHolder = Guest_New(8);
+            const auto holderAddress = g_memory.MapVirtual(pHolder);
+            WriteU32(holderAddress, 0);
+            WriteU32(holderAddress + 4, 0);
+
+            GuestToHostFunction<void>(kCsdProjectGetScene, holderAddress, project, pName,
+                holderAddress + 4, 0);
+
+            const auto refCounted = ReadU32(holderAddress);
+
+            if (refCounted != 0)
+            {
+                scene = ReadU32(refCounted + 0x04);
+                GuestToHostFunction<void>(kCsdRefCountRelease, refCounted);
+            }
+
+            Guest_Delete(pHolder);
+        }
+
+        lua50::lua_pushnumber(in_pState, scene);
+        return 1;
+    }
+
+    // csdnode(scene, name) -> CNode* or 0.
+    // The DLL's CSceneMeta:GetCNode calls 0x825CB970(holder, scene, name), which
+    // stores a reference-counted RCObject<CNode> in the holder; the node is
+    // [holder + 4]. The +1 reference it takes is dropped again with the game's
+    // reference-count release (the DLL calls its own copy, 0x8807f9d0) so nodes
+    // do not leak a reference per call.
+    int NativeCsdNode(lua_State* in_pState)
+    {
+        const auto scene = ToAddress(in_pState, 1);
+        const auto* pName = lua50::lua_tostring(in_pState, 2);
+
+        uint32_t node = 0;
+
+        if (IsValidGuestAddress(scene) && pName != nullptr)
+        {
+            auto* pHolder = Guest_New(4);
+            const auto holderAddress = g_memory.MapVirtual(pHolder);
+            WriteU32(holderAddress, 0);
+
+            GuestToHostFunction<void>(kCsdSceneGetNode, holderAddress, scene, pName);
+
+            const auto refCounted = ReadU32(holderAddress);
+
+            if (refCounted != 0)
+            {
+                node = ReadU32(refCounted + 0x04);
+                GuestToHostFunction<void>(kCsdRefCountRelease, refCounted);
+            }
+
+            Guest_Delete(pHolder);
+        }
+
+        lua50::lua_pushnumber(in_pState, node);
+        return 1;
+    }
+
+    // csdsettext(node, text) -> CNode::SetText.
+    int NativeCsdSetText(lua_State* in_pState)
+    {
+        const auto node = ToAddress(in_pState, 1);
+        const auto* pText = lua50::lua_tostring(in_pState, 2);
+
+        if (IsValidGuestAddress(node) && pText != nullptr)
+            GuestToHostFunction<void>(kCsdNodeSetText, node, pText);
+
+        return 0;
+    }
+
+    // csdsetpatternindex(node, index) -> CNode::SetPatternIndex.
+    int NativeCsdSetPatternIndex(lua_State* in_pState)
+    {
+        const auto node = ToAddress(in_pState, 1);
+        const auto index = static_cast<int32_t>(static_cast<int64_t>(ToNumber(in_pState, 2)));
+
+        if (IsValidGuestAddress(node))
+            GuestToHostFunction<void>(kCsdNodeSetPatternIndex, node, index);
+
+        return 0;
+    }
+
+    // csdsetmotion(scene, name) -> CScene::SetMotionByName. The DLL sets the
+    // "motion requested" flag (0x90) before the call and resets the frame state
+    // and the repeat modes once the new motion is in.
+    int NativeCsdSetMotion(lua_State* in_pState)
+    {
+        const auto scene = ToAddress(in_pState, 1);
+        const auto* pName = lua50::lua_tostring(in_pState, 2);
+
+        if (!IsValidGuestAddress(scene) || pName == nullptr)
+            return 0;
+
+        WriteU32(scene + 0x90, 1);
+        GuestToHostFunction<void>(kCsdSceneSetMotion, scene, pName);
+        WriteF32(scene + 0x74, 0.0f);
+        WriteU32(scene + 0x90, 0);
+        WriteF32(scene + 0x78, 0.0f);
+        WriteU32(scene + 0xA8, 0);
+        WriteU32(scene + 0xAC, 0);
+        WriteF32(scene + 0x7C, 1.0f);
+        return 0;
+    }
+
+    // csdsetmotionindex(scene, index) -> CScene::SetMotionIndex.
+    int NativeCsdSetMotionIndex(lua_State* in_pState)
+    {
+        const auto scene = ToAddress(in_pState, 1);
+        const auto index = static_cast<int32_t>(static_cast<int64_t>(ToNumber(in_pState, 2)));
+
+        if (IsValidGuestAddress(scene))
+            GuestToHostFunction<void>(kCsdSceneSetMotionIndex, scene, index);
+
+        return 0;
+    }
+
     // callfunc(address, ...) -> r3 of the callee
     int NativeCallFunction(lua_State* in_pState)
     {
@@ -2159,9 +2367,154 @@ if player.print == nil then
 end
 
 -- CsdObject ----------------------------------------------------------------
+-- Khronos' CsdObject/CProject/CScene/CNode wrappers are Memory objects with
+-- their own metatables over the game's Chao::CSD objects. The Csd chain and the
+-- guest calls it makes (CScene::SetMotionByName, CNode::SetText,
+-- CScene::GetNode...) are implemented in khronos_lua.cpp.
+
+-- A Memory-derived metatable: the wrapper's own methods win, everything else
+-- falls back to MemoryMT (the scripts also call Move/GetPTR/SetFLOAT on scenes,
+-- e.g. `scene:Move("0x80"):SetFLOAT(frame)`).
+local function deriveMemoryMeta(meta)
+    meta.__index = function(object, key)
+        local value = meta[key]
+
+        if value == nil then
+            value = rawget(MemoryMT, key)
+        end
+
+        return value
+    end
+
+    meta.__eq = MemoryMT.__eq
+    meta.__tostring = MemoryMT.__tostring
+    return meta
+end
+
+local CsdObjectMT = deriveMemoryMeta({})
+local CProjectMT = deriveMemoryMeta({})
+local CSceneMT = deriveMemoryMeta({})
+local CNodeMT = deriveMemoryMeta({})
+
+-- The DLL builds these with Memory(ptr) and swaps the metatable, so a missing
+-- object is a null one, not nil (the natives ignore null pointers).
+local function newCsdObject(pointer, meta)
+    return N.setmeta({ ptr = pointer or 0, move = 0 }, meta)
+end
 
 function CsdObject(pointer)
-    return Memory(pointer)
+    return newCsdObject(toNumber(pointer), CsdObjectMT)
+end
+
+-- Sonicteam::CsdObject + 0x24 -> Chao::CSD::CProject.
+function CsdObjectMT:GetCProject()
+    return newCsdObject(N.csdproject(self.ptr), CProjectMT)
+end
+
+-- Chao::CSD::CProject + 0x10 -> the m_Scenes map, looked up by scene name.
+function CProjectMT:GetCScene(name)
+    return newCsdObject(N.csdscene(self.ptr, tostring(name)), CSceneMT)
+end
+
+-- Chao::CSD::CScene -> CNode by name (the game's CScene::GetNode).
+function CSceneMT:GetCNode(name)
+    return newCsdObject(N.csdnode(self.ptr, tostring(name)), CNodeMT)
+end
+
+-- Chao::CSD::CScene state: offsets match api/Chao/CSD/Manager/csdmScene.h.
+
+function CSceneMT:SetKeyFrame(frame)
+    local value = toNumber(frame)
+    N.writefloat(self.ptr + 116, value) -- 0x74 m_PrevMotionFrame
+    N.writefloat(self.ptr + 120, value) -- 0x78 m_MotionFrame
+end
+
+function CSceneMT:GetKeyFrame() return N.readfloat(self.ptr + 120) end
+
+function CSceneMT:SetKeyFrameRate(rate) N.writefloat(self.ptr + 124, toNumber(rate)) end -- 0x7C m_MotionSpeed
+function CSceneMT:GetKeyFrameRate() return N.readfloat(self.ptr + 124) end
+
+function CSceneMT:SetKeyFrameStart(frame) N.writefloat(self.ptr + 128, toNumber(frame)) end -- 0x80
+function CSceneMT:GetKeyFrameStart() return N.readfloat(self.ptr + 128) end
+
+function CSceneMT:SetKeyFrameEnd(frame) N.writefloat(self.ptr + 132, toNumber(frame)) end -- 0x84
+function CSceneMT:GetKeyFrameEnd() return N.readfloat(self.ptr + 132) end
+
+function CSceneMT:SetMotion(name) N.csdsetmotion(self.ptr, tostring(name)) end
+function CSceneMT:SetMotionIndex(index) N.csdsetmotionindex(self.ptr, toNumber(index)) end
+
+function CSceneMT:GetMotionIndex() return N.read32(self.ptr + 176) end -- 0xB0
+
+function CSceneMT:SetMotionRepeatMode(mode) N.write32(self.ptr + 168, toNumber(mode)) end -- 0xA8 m_EndRepeatType
+function CSceneMT:GetMotionRepeatFlag() return N.read32(self.ptr + 168) end
+
+function CSceneMT:UpdateMotionFlag()
+    N.write32(self.ptr + 168, 0) -- 0xA8
+    N.write32(self.ptr + 172, 0) -- 0xAC
+end
+
+function CSceneMT:IsMotionEnd() return N.read32(self.ptr + 144) ~= 0 end -- 0x90 m_Field90
+
+-- Clears the palette resource flag at +0x38 (what the DLL's Reload writes).
+function CSceneMT:Reload()
+    local palette = N.read32(self.ptr + 112) -- 0x70 m_pMotionPalette
+
+    if palette ~= 0 then
+        local resource = N.read32(palette + 8)
+
+        if resource ~= 0 then
+            N.write32(resource + 56, 0) -- 0x38
+        end
+    end
+end
+
+-- Chao::CSD::CNode: m_pMotionPattern at 0x2C, text holder at 0x40.
+
+function CNodeMT:SetText(text) N.csdsettext(self.ptr, tostring(text)) end
+
+function CNodeMT:GetText()
+    local holder = N.read32(self.ptr + 64) -- 0x40
+
+    if holder == 0 then
+        return ""
+    end
+
+    local text = N.read32(holder + 4) -- stdx::string _Bx (buffer or pointer)
+
+    if text == 0 then
+        return ""
+    end
+
+    return N.readstring(text)
+end
+
+-- The Khronos DLL has no GetCString (its method is GetText), but
+-- ui_utilities.GetFontText calls it anyway.
+CNodeMT.GetCString = CNodeMT.GetText
+
+function CNodeMT:SetPatternIndex(index) N.csdsetpatternindex(self.ptr, toNumber(index)) end
+
+function CNodeMT:GetPatternIndex()
+    local motionPattern = N.read32(self.ptr + 44) -- 0x2C m_pMotionPattern
+
+    if motionPattern == 0 then
+        return 0
+    end
+
+    local resource = N.read32(motionPattern + 8)
+
+    if resource == 0 then
+        return 0
+    end
+
+    -- PatternIndexFlags is the float at +0x40; the index is it / 10000 (truncated).
+    local value = N.readfloat(resource + 64) * 0.0001
+
+    if value >= 0 then
+        return math.floor(value)
+    end
+
+    return math.ceil(value)
 end
 
 -- Buffer --------------------------------------------------------------------
@@ -2422,6 +2775,19 @@ check("memory setter offset", __khronos_native.read32(cell + 12) == 77)
 check("memory valid", base:IsValidPTR() and not Memory(0):IsValidPTR())
 check("memory null chain", Memory(0):GetPointer("0x180"):Move("0x8"):GetPointer() == Memory(0))
 __khronos_native.free(cell)
+
+-- Chao::CSD wrappers: like the DLL, a null object stays an object (never nil) all
+-- the way down CsdObject -> GetCProject -> GetCScene -> GetCNode, the natives ignore
+-- it, and the wrappers resolve the Memory methods through their derived metatables.
+local csd = CsdObject(0)
+check("csd object", csd ~= nil and csd:GetPTR() == 0)
+check("csd project method", type(csd.GetCProject) == "function")
+check("csd memory method", type(csd.Move) == "function" and type(csd.GetFLOAT) == "function")
+local nullScene = csd:GetCProject():GetCScene("score")
+check("csd null scene", nullScene ~= nil and nullScene:GetPTR() == 0)
+nullScene:SetMotion("Intro_Anim")
+check("csd null node", nullScene:GetCNode("num"):GetPTR() == 0)
+nullScene:GetCNode("num"):SetText("0")
 
 return problems
 )KHRONOS";
@@ -2700,6 +3066,13 @@ return problems
         { "setplayerstate", &NativeSetPlayerState, 0 },
         { "playerinput", &NativePlayerInput, 0 },
         { "playerrawinput", &NativePlayerRawInput, 0 },
+        { "csdproject", &NativeCsdProject, 0 },
+        { "csdscene", &NativeCsdScene, 0 },
+        { "csdnode", &NativeCsdNode, 0 },
+        { "csdsettext", &NativeCsdSetText, 0 },
+        { "csdsetpatternindex", &NativeCsdSetPatternIndex, 0 },
+        { "csdsetmotion", &NativeCsdSetMotion, 0 },
+        { "csdsetmotionindex", &NativeCsdSetMotionIndex, 0 },
         { "callfunc", &NativeCallFunction, 0 },
         { "message", &NativeMessage, 0 },
         { "directoryarc", &NativeDirectoryARC, 0 },
