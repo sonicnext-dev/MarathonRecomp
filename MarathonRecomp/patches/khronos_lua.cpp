@@ -1919,11 +1919,41 @@ end
 
 -- Memory --------------------------------------------------------------------
 
+-- As in the DLL, a Memory is `{ptr, move}`: Move() only grows `move`,
+-- accessors work on `ptr + move`, FMove() folds `move` into `ptr`, and
+-- __eq/GetPTR/IsValidPTR look at `ptr` alone. GetPointer() returns
+-- Memory(value) even for a null field, never nil: scripts test chains with
+-- `== Memory(0)` (khronos.collision.IsOnGuideSpline) or IsValidPTR(), and a
+-- nil there made every such test take the wrong branch.
+
 local MemoryMT = {}
 MemoryMT.__index = MemoryMT
 
+local function newMemory(pointer, move)
+    return N.setmeta({ ptr = pointer, move = move }, MemoryMT)
+end
+
 function Memory(pointer)
-    return N.setmeta({ ptr = toNumber(pointer) }, MemoryMT)
+    return newMemory(toNumber(pointer), 0)
+end
+
+local function memoryAddress(memory, offset)
+    local address = memory.ptr + (memory.move or 0)
+
+    if offset ~= nil then
+        address = address + toNumber(offset)
+    end
+
+    return address
+end
+
+-- Setters take `(value)` or `(offset, value)`.
+local function setterArgs(memory, a, b)
+    if b ~= nil then
+        return memoryAddress(memory, a), b
+    end
+
+    return memoryAddress(memory), a
 end
 
 MemoryMT.__eq = function(a, b)
@@ -1934,56 +1964,74 @@ end
 
 MemoryMT.__tostring = function(memory)
     if string ~= nil then
-        return string.format("Memory(0x%08X)", memory.ptr)
+        return string.format("Memory(0x%08X)", memoryAddress(memory))
     end
     return "Memory"
 end
 
 function MemoryMT:GetPTR() return self.ptr end
-function MemoryMT:IsValidPTR() return self.ptr ~= 0 end
-function MemoryMT:Move(offset) return Memory(self.ptr + toNumber(offset)) end
-MemoryMT.FMove = MemoryMT.Move
+-- Large-page (heap) and image addresses start at 0x40000000, in recomp as on the console.
+function MemoryMT:IsValidPTR() return self.ptr > 1073741824 end
+function MemoryMT:Move(offset) return newMemory(self.ptr, (self.move or 0) + toNumber(offset)) end
+function MemoryMT:FMove(offset) return newMemory(memoryAddress(self, offset or 0), 0) end
 MemoryMT.ADD = MemoryMT.Move
 
--- Dereferences a pointer field. Khronos returns nil (not Memory(0)) for a null pointer: the
--- scripts guard their pointer chains with `if not x then return end` and would otherwise carry
--- the zero forward through `:Move()`/`:GetPointer()` and hand a garbage address to the game
--- (khronos.pointers.GetMissionPointer() yielded 0x41308B70 while the game had no mission core at
--- all, and GetGlobalFlag crashed on it).
-function MemoryMT:GetPointer()
-    local pointer = N.read32(self.ptr)
-    if pointer == 0 then
-        return nil
-    end
-    return Memory(pointer)
+-- The getters take an optional offset, which the Khronos scripts use as a
+-- shorthand for `:Move(offset):Get...()` (khronos.collision.GetGroundNormal
+-- reads `posture:GetFLOAT("0x3B0")`).
+function MemoryMT:GetPointer(offset) return newMemory(N.read32(memoryAddress(self, offset)), 0) end
+function MemoryMT:GetBYTE(offset) return N.read8(memoryAddress(self, offset)) end
+function MemoryMT:GetDWORD(offset) return N.read32(memoryAddress(self, offset)) end
+function MemoryMT:GetFLOAT(offset) return N.readfloat(memoryAddress(self, offset)) end
+
+function MemoryMT:GetVector(offset)
+    local address = memoryAddress(self, offset)
+    return newVector(N.readfloat(address), N.readfloat(address + 4),
+        N.readfloat(address + 8), N.readfloat(address + 12))
 end
-function MemoryMT:SetPointer(value) N.write32(self.ptr, toNumber(value)) return self end
+
+local function pointerValue(value)
+    if type ~= nil and type(value) == "table" then
+        return memoryAddress(value)
+    end
+
+    return toNumber(value)
+end
+
+function MemoryMT:SetPointer(a, b)
+    local address, value = setterArgs(self, a, b)
+    N.write32(address, pointerValue(value))
+    return self
+end
 MemoryMT.SetPointerValue = MemoryMT.SetPointer
 
-function MemoryMT:GetBYTE() return N.read8(self.ptr) end
-function MemoryMT:GetDWORD() return N.read32(self.ptr) end
-function MemoryMT:GetFLOAT() return N.readfloat(self.ptr) end
-
-function MemoryMT:SetBYTE(value) N.write8(self.ptr, toNumber(value)) end
-function MemoryMT:SetDWORD(value) N.write32(self.ptr, toNumber(value)) end
-function MemoryMT:SetFLOAT(value) N.writefloat(self.ptr, toNumber(value)) end
-
-function MemoryMT:GetVector()
-    return newVector(N.readfloat(self.ptr), N.readfloat(self.ptr + 4),
-        N.readfloat(self.ptr + 8), N.readfloat(self.ptr + 12))
+function MemoryMT:SetBYTE(a, b)
+    local address, value = setterArgs(self, a, b)
+    N.write8(address, toNumber(value))
 end
 
-function MemoryMT:SetVector(vector)
-    N.writefloat(self.ptr, vectorComponent(vector, 1, "x"))
-    N.writefloat(self.ptr + 4, vectorComponent(vector, 2, "y"))
-    N.writefloat(self.ptr + 8, vectorComponent(vector, 3, "z"))
-    N.writefloat(self.ptr + 12, vectorComponent(vector, 4, "w"))
+function MemoryMT:SetDWORD(a, b)
+    local address, value = setterArgs(self, a, b)
+    N.write32(address, toNumber(value))
+end
+
+function MemoryMT:SetFLOAT(a, b)
+    local address, value = setterArgs(self, a, b)
+    N.writefloat(address, toNumber(value))
+end
+
+function MemoryMT:SetVector(a, b)
+    local address, vector = setterArgs(self, a, b)
+    N.writefloat(address, vectorComponent(vector, 1, "x"))
+    N.writefloat(address + 4, vectorComponent(vector, 2, "y"))
+    N.writefloat(address + 8, vectorComponent(vector, 3, "z"))
+    N.writefloat(address + 12, vectorComponent(vector, 4, "w"))
 end
 
 -- Lua 5.0: the extra arguments of a vararg function live in `arg`, and `...`
 -- is only accepted after a named parameter.
 function MemoryMT.CallFunc(self, ...)
-    return callArgsWithFirst(N.callfunc, self.ptr, arg)
+    return callArgsWithFirst(N.callfunc, memoryAddress(self), arg)
 end
 
 function MemoryMT:GetActorID() return N.read32(self.ptr + 84) end
@@ -1995,6 +2043,37 @@ end
 function MemoryMT:GetName() return N.playername(self.ptr) end
 function MemoryMT:GetStateID() return N.playerstate(self.ptr) end
 function MemoryMT:SetStateID(state) N.setplayerstate(self.ptr, toNumber(state)) end
+
+-- The player's position. Khronos' GetPosition reads `[self + 0xDC]`
+-- (Sonicteam::Player::Object::m_spPostureControl) and returns
+-- `Vector(...)` of `+ 0xB0` (IPostureControl::m_Position); SetPosition writes
+-- the same 16-byte vector (x,y,z,w), defaulting w to 1. Scripts read the
+-- result as pos[1..3] (`khronos.player.GetPlayerPosition`) and as .x/.y/.z.
+function MemoryMT:GetPosition()
+    local posture = N.read32(self.ptr + 220)
+
+    if posture == 0 then
+        return newVector(0, 0, 0, 1)
+    end
+
+    return Memory(posture + 176):GetVector()
+end
+
+function MemoryMT:SetPosition(x, y, z, w)
+    local posture = N.read32(self.ptr + 220)
+
+    if posture == 0 then
+        return
+    end
+
+    local position = Memory(posture + 176)
+
+    if type(x) == "table" then
+        position:SetVector(x)
+    else
+        position:SetVector(newVector(toNumber(x or 0), toNumber(y or 0), toNumber(z or 0), w or 1))
+    end
+end
 
 -- Player --------------------------------------------------------------------
 
@@ -2281,6 +2360,34 @@ check("player raw stick number", type(player.GetPlayerRawInput(0).LStickX) == "n
 check("player no input", player.GetPlayerInput(nil) == 0)
 check("player raw no buttons", bit.AND(player.GetPlayerRawInput(0).Buttons, 2) == 0)
 check("player print", type(player.print) == "function")
+
+-- Player position: Memory(0) has no posture control (+0xDC), so GetPosition returns
+-- a zero Vector instead of erroring and SetPosition is a no-op.
+local zeroPosition = Memory(0):GetPosition()
+check("position zero", zeroPosition[1] == 0 and zeroPosition[2] == 0 and zeroPosition[3] == 0)
+check("position named", zeroPosition.x == 0 and zeroPosition.y == 0 and zeroPosition.z == 0)
+Memory(0):SetPosition(1, 2, 3)
+
+-- Memory follows the DLL: Move() grows `move` and leaves `ptr` (and __eq) alone,
+-- accessors use ptr + move, FMove() folds, and a null field reads as Memory(0).
+local cell = __khronos_native.alloc(16)
+__khronos_native.write32(cell, 0)
+__khronos_native.write32(cell + 4, cell)
+local base = Memory(cell)
+check("memory move keeps ptr", base:Move(4).ptr == cell and base:Move(4).move == 4)
+check("memory move eq", base:Move(4) == base)
+check("memory null pointer", base:GetPointer() == Memory(0))
+check("memory null pointer not nil", base:GetPointer() ~= nil)
+check("memory move pointer", base:Move(4):GetPointer().ptr == cell)
+check("memory getter offset", base:Move(2):GetDWORD(2) == cell)
+check("memory fmove", base:FMove(4).ptr == cell + 4 and base:FMove(4).move == 0)
+base:Move(8):SetFLOAT(2.5)
+check("memory setter move", __khronos_native.readfloat(cell + 8) == 2.5)
+base:SetDWORD(12, 77)
+check("memory setter offset", __khronos_native.read32(cell + 12) == 77)
+check("memory valid", base:IsValidPTR() and not Memory(0):IsValidPTR())
+check("memory null chain", Memory(0):GetPointer("0x180"):Move("0x8"):GetPointer() == Memory(0))
+__khronos_native.free(cell)
 
 return problems
 )KHRONOS";
