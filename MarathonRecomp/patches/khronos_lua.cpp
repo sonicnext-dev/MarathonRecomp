@@ -2955,8 +2955,10 @@ SetTemporaryFlag(scratch, 21, 1234)
 check("temporary flag round trip", GetTemporaryFlag(scratch, 21) == 1234)
 check("temporary flag address", __khronos_native.read32(scratch + 536) == 1234)
 
--- Mission global flags: a zeroed mission has no message receiver at +4, so the calls are no-ops
--- instead of errors (the game's C functions would fault on the pointer argument).
+-- Mission global flags: a mission with no message receiver at +4 makes the calls no-ops instead
+-- of errors (the game's C functions would fault on the pointer argument). alloc does not zero,
+-- and a stale pointer left at +4 would get a real MsgSetGlobalFlag.
+__khronos_native.write32(scratch + 4, 0)
 check("global flag no mission", GetGlobalFlag(nil, 123) == 0)
 check("global flag no receiver", GetGlobalFlag(scratch, 123) == 0)
 SetGlobalFlag(scratch, 123, 1)
