@@ -2971,8 +2971,10 @@ check("player table", type(player) == "table")
 check("player input number", type(player.GetPlayerInput(0)) == "number")
 check("player raw buttons number", type(player.GetPlayerRawInput(0).Buttons) == "number")
 check("player raw stick number", type(player.GetPlayerRawInput(0).LStickX) == "number")
-check("player no input", player.GetPlayerInput(nil) == 0)
-check("player raw no buttons", bit.AND(player.GetPlayerRawInput(0).Buttons, 2) == 0)
+-- Index 4 never has a player (GameImp::GetPlayer takes 0..3); nil and 0 are the real player,
+-- whose buttons may be held.
+check("player no input", player.GetPlayerInput(4) == 0)
+check("player raw no buttons", player.GetPlayerRawInput(4).Buttons == 0)
 check("player print", type(player.print) == "function")
 
 -- Missing-binding reporting: names outside the DLL list read as nil, silently.
