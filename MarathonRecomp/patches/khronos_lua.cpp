@@ -649,9 +649,15 @@ namespace
     // SouthReleased, 1 << 5 SouthDoublePressed, 1 << 8 WestPressed2 (x down), 1 << 9 WestDown
     // (x hold), 1 << 10 WestReleased1, 1 << 16 RightTriggerPressed, 1 << 17 RightTriggerDown,
     // 1 << 18 RightTriggerReleased, 1 << 19 RightTriggerDoublePressed, 1 << 20 DPadRightPressed
-    // and 1 << 21 DPadLeftPressed. Khronos' GetPlayerInput walks [app+0x180]->m_pDocMode->+0x6C
-    // and searches the player's plug-ins for an Input::IListener; the on-foot listener is the
-    // state context's ListenerNormal.
+    // and 1 << 21 DPadLeftPressed. Like Khronos' GetPlayerInput (0x88079420): the first of the
+    // player's plug-ins (+0x114) that dynamic_casts from IPlugIn to Input::IListener, then that
+    // listener's virtual +0x14 (ListenerNormal: m_State; ListenerVehicle etc. on vehicles).
+    // The DLL casts with its own CRT copy and RTTI; the game's __RTDynamicCast and type
+    // descriptors are the same thing. 0 when there is no player or no listener.
+    constexpr uint32_t kRTDynamicCast = 0x826DF418;
+    constexpr uint32_t kTypeDescriptorIPlugIn = 0x82B175E0;   // .?AVIPlugIn@Player@Sonicteam@@
+    constexpr uint32_t kTypeDescriptorIListener = 0x82B17524; // .?AVIListener@Input@Player@Sonicteam@@
+
     int NativePlayerInput(lua_State* in_pState)
     {
         const auto index = static_cast<uint32_t>(ToNumber(in_pState, 1));
@@ -660,13 +666,23 @@ namespace
 
         if (const auto pPlayer = FindPlayerObject(index))
         {
-            if (const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>())
+            for (auto& spPlugIn : pPlayer->m_PlugIns)
             {
-                if (const auto pContext = pStateMachine->GetContext<Sonicteam::Player::State::CommonContext>())
-                {
-                    if (const auto pListener = pContext->m_spInputListenerNormal.get())
-                        result = pListener->m_State;
-                }
+                if (spPlugIn.get() == nullptr)
+                    continue;
+
+                const auto listener = GuestToHostFunction<uint32_t>(kRTDynamicCast,
+                    g_memory.MapVirtual(spPlugIn.get()), 0, kTypeDescriptorIPlugIn, kTypeDescriptorIListener, 0);
+
+                if (listener == 0)
+                    continue;
+
+                const auto function = ReadU32(ReadU32(listener) + 0x14);
+
+                if (function >= PPC_CODE_BASE && function < PPC_CODE_BASE + PPC_CODE_SIZE && g_memory.FindFunction(function) != nullptr)
+                    result = GuestToHostFunction<uint32_t>(function, listener);
+
+                break;
             }
         }
 
