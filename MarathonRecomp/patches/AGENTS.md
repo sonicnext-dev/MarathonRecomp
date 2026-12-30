@@ -15,9 +15,11 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 - `MainMenuTask_patches.{h,cpp}`, `TitleTask_patches.cpp`, `SaveDataTask_patches.cpp` — menu/title/save task overrides.
 - `movie_patches.{h,cpp}`, `video_patches.cpp` — movie/cutscene and video settings.
 - `lua_patches.cpp` — Lua scripting hooks (`luaG_errormsg` logging, `LuaSystem::Callback`).
+- `lua_flag_patches.{h,cpp}` — `MissionFlagAccess`: the mission temporary/global flag access shared by the Lua flag API overrides and `khronos_lua.cpp`. Temporary flags are inline (`VirtualMachine::m_TemporaryFlags` at +0x1C4, 32 big-endian words); global flags are message based (`[vm + 4]` is the mission's `SoX::MessageReceiver`, `MsgGetGlobalFlag` 0x1E004 / `MsgSetGlobalFlag` 0x1E005). Overrides the game's four flag Lua C functions (`sub_82515570` GetTemporaryFlag, `sub_825154E8` SetTemporaryFlag, `sub_825156B0` GetGlobalFlag, `sub_82515600` SetGlobalFlag) so they accept **both** conventions: a userdata argument runs the untouched original (the game's own scripts), a number is the mission VM pointer itself (Khronos' scripts, which pass `khronos.pointers.GetMissionPointer()` results). Before this, `GetGlobalFlag(mission, id)` from a Khronos script in the mission state ran the game's function on a null userdata and faulted at guest address 4 (`lwz r11,4(r31)`); a receiver that is not inside the recompiled code range (garbage from a broken pointer chain) is rejected and logged rather than called.
 - `khronos_lua.{h,cpp}` — native implementation of the Khronos mod's Lua API (normally a PowerPC DLL
-  loaded with `XexLoadImage`): 32 host primitives registered once as guest function pointers at
-  `0x82B0A000` (trampolines through `g_memory.InsertFunction`), and a Lua-5.0 bootstrap chunk
+  loaded with `XexLoadImage`): 38 host functions (37 `__khronos_native` primitives plus the chunk
+  reader) registered once as guest function pointers at `0x82B0A000` (trampolines through
+  `g_memory.InsertFunction`), and a Lua-5.0 bootstrap chunk
   (Memory/Vector/Player/CsdObject/Buffer/DebugLabel/GetDirectoryARC/string) loaded in every
   `lua_open` override (`sub_825DAAA0`). `InstallState` also opens the game's standard libraries
   (base, coroutine, table, math via `sub_825D9660`/`sub_825D7D18`/`sub_825DB498`) because the
@@ -28,11 +30,16 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   `lua_pushlstring` takes a *guest* pointer, and passing a `std::string`'s host pointer silently
   gives the script a wrong string (`string.format` returned garbage until the self-test caught
   it). The bootstrap also supplies the Khronos DLL globals the scripts assume: the `bit` table
-  (`AND`/`OR`/`XOR`/`NOT`, 32-bit unsigned) and `GetTemporaryFlag`/`SetTemporaryFlag` (the mission
-  VM's flag array, `VirtualMachine::m_TemporaryFlags` at +0x1C4). Each missing one aborted
-  `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and crashing the
-  stage load. `EnsureInitialized()` is lazy because the game creates its first Lua state before
-  `InitPatches()`. Documented in `docs/khronos_lua.md`.
+  (`AND`/`OR`/`XOR`/`NOT`, 32-bit unsigned), `GetTemporaryFlag`/`SetTemporaryFlag` (the mission
+  VM's flag array, `VirtualMachine::m_TemporaryFlags` at +0x1C4) and
+  `GetGlobalFlag`/`SetGlobalFlag` (primitives `getglobalflag`/`setglobalflag` over
+  `MissionFlagAccess`) for the states that never get the game's mission API. Each missing one
+  aborted `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and
+  crashing the stage load. `MemoryMT:GetPointer()` returns **nil** for a null word, not
+  `Memory(0)`: `khronos.pointers` chains guard with `if not x then return end`, and with a zero
+  wrapper the mission pointer chain produced a garbage address while no mission was loaded.
+  `EnsureInitialized()` is lazy because the game creates its first Lua state before `InitPatches()`.
+  Documented in `docs/khronos_lua.md`.
 - `misc_patches.cpp`, `debug_patches.cpp`, `lib_patches.cpp`, `ui_toggle_listener.cpp` — miscellaneous, debug menu and library overrides.
 - `point_light_patches.cpp` — the Legacy of Solaris "Point Light Fixes", as host overrides of the light class' activate (`sub_821A2E88`) and deactivate (`sub_821A2EF0`) vtable methods: on top of the vanilla bodies they raise/lower the object (`0xE5`) and terrain (`0xF0`) point light draw flags together with the active byte (`0x248`) on the light instance `[this+0xC]`, mirroring the sibling light class (`0x821A2930` / `0x821A29A0`). The mod's own `patch.mlua` cannot do this: it writes its replacement code into the light constructor `sub_824F2B10` where `r31` is 0 and clobbers that constructor's join path, so `LoS-Port` drops those three patches and this file replaces them. Both overrides fall through to the original implementation unless `ModLoader::IsModLoaded("Legacy of Solaris - Physics Compatible")`.
 - `hook_event.h` — `IHookEvent` / `IContextHookEvent<T>` interfaces for patch events.

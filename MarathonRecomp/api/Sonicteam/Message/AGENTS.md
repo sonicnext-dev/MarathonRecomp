@@ -9,7 +9,7 @@ Groups:
 - `Game/` — `MsgRegisterPlayer`, `MsgTextCardAction`.
 - `HUDButtonWindow/`, `HUDGoldMedal/`, `HUDLoading/`, `HUDMessageWindow/`, `HUDPause/` — `MsgChangeState` variants.
 - `HUDMainMenu/` — `MsgChangeState`, `MsgSetCursor`, `MsgTransition`.
-- `Mission/` — `MsgGetGlobalFlag`, `VirtualMachine/MsgGetShortMission`.
+- `Mission/` — `MsgGetGlobalFlag`, `MsgSetGlobalFlag`, `VirtualMachine/MsgGetShortMission`.
 - `ObjJump123/` — `MsgGetNextPoint`.
 - `PauseAdapter/` — `MsgGetText`.
 - `Player/` — `MsgAmigoChange`, `MsgSuckPlayer`.

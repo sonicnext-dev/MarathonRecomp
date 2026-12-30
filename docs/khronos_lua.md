@@ -13,9 +13,9 @@ the subset of that API the mod's scripts call, in two layers.
 call table. Each slot is a `PPCFunc` trampoline that reads `ctx.r3` as a `lua_State*` and calls the
 `int(lua_State*)` host function, storing its return value in `r3`.
 
-There are 32 slots, registered **once** (`EnsureInitialized`, called lazily from `Init()` and from
-`InstallState` because the game creates its first Lua state before `InitPatches()` runs) and shared
-by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
+There are 38 slots (37 `__khronos_native` primitives plus the chunk reader), registered **once**
+(`EnsureInitialized`, called lazily from `Init()` and from `InstallState` because the game creates
+its first Lua state before `InitPatches()` runs) and shared by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
 (Release builds compile the `assert` out) overwrite the static data after it — `g_moviePlayers` and
 `g_moviePlayersMutex`, which made `pthread_mutex_lock` abort.
 
@@ -42,6 +42,7 @@ The primitives form the `__khronos_native` table installed in every state:
 | `strsub(s, i [, j])`, `strlen(s)`, `strrep(s, n)`, `strbyte(s [, i [, j]])`, `strchar(...)` | The rest of the Lua 5.0 string surface the scripts touch; negative indices count from the end. |
 | `strlower(s)`, `strupper(s)` | ASCII case conversion. |
 | `bitand`, `bitor`, `bitxor`, `bitnot` | The `bit` table Khronos' DLL installed (`bit.AND`/`bit.OR` on the mission's flag words); 32-bit unsigned ops on Lua numbers, results returned unsigned. |
+| `getglobalflag(mission, flagId)`, `setglobalflag(mission, flagId, value)` | Mission global flags by message: `MissionFlagAccess::Get/SetGlobalFlag` (`patches/lua_flag_patches.cpp`) validates the mission pointer, sends `MsgGetGlobalFlag` / `MsgSetGlobalFlag` through the receiver at `[mission + 4]` and returns 0 / stops silently when the receiver is missing or invalid. Khronos' scripts pass the mission pointer as a number, where the game's own Lua C functions (registered only in the mission VM's state) expect a userdata; `lua_flag_patches.cpp` overrides those four functions to accept both. |
 
 ## Installation and self-test
 
@@ -117,7 +118,11 @@ only accepted after a named parameter. It defines:
 - `Memory(pointer)` — pointer wrapper (`GetPTR`, `IsValidPTR`, `Move`/`FMove`/`ADD`,
   `GetPointer`/`SetPointer`/`SetPointerValue`, `GetBYTE`/`GetDWORD`/`GetFLOAT`/`SetBYTE`/`SetDWORD`/
   `SetFLOAT`, `GetVector`/`SetVector`, `CallFunc`, `GetActorID` at 0x54, `GetIPluginByName`,
-  `GetName`, `GetStateID`, `SetStateID`, `__eq`, `__tostring`).
+  `GetName`, `GetStateID`, `SetStateID`, `__eq`, `__tostring`). `GetPointer` returns **nil** for a
+  null word, not `Memory(0)`: the Khronos scripts guard their pointer chains with
+  `if not x then return end`, and with a zero object the chain carried `0` through `:Move()` /
+  `:GetPointer()` and produced a garbage mission pointer while no mission was loaded
+  (`khronos.pointers.GetMissionPointer()` handed 0x41308B70 to `GetGlobalFlag`, which faulted).
 - `Vector(x, y, z, w)` — table `{x, y, z, w}` with `__add`/`__sub`/`__tostring`.
 - `Player(id, is_amigo)` — `Memory(playerptr(id, is_amigo))`.
 - `CsdObject(pointer)` — currently a `Memory` wrapper.
@@ -131,6 +136,11 @@ only accepted after a named parameter. It defines:
   Khronos' DLL helpers over the mission VM's flag array
   (`Sonicteam::Mission::VirtualMachine::m_TemporaryFlags`, 64 big-endian ints at +0x1C4);
   `flag_manager.lub` reserves handles 21 and 22.
+- `GetGlobalFlag(mission_ptr, flagId)` / `SetGlobalFlag(mission_ptr, flagId, value)` — the global
+  flag counterparts, for the states that never get the game's mission API (the mission VM
+  registers its own C functions under these names later, and `lua_flag_patches.cpp` makes those
+  accept a numeric mission pointer as well). Both go through `MissionFlagAccess`; a null or
+  receiver-less mission is a no-op returning 0.
 
 ## DLL-provided globals the scripts rely on
 
@@ -142,6 +152,11 @@ which left `InitText` nil and made `ActionStage.Setup` hit the panic path):
 - `bit` (fixed — see above): without it `flag_manager.lub:75` failed on `bit.AND`.
 - `GetTemporaryFlag` / `SetTemporaryFlag` (fixed — see above): without them the same line failed
   on `GetTemporaryFlag` right after `bit` was added.
+- `GetGlobalFlag` / `SetGlobalFlag` (fixed — see above): `medal_data.lub:397` and `gem_quest.lub`
+  call them with the mission pointer as a number. In the mission VM's state the game's own C
+  functions (`sub_825156B0` / `sub_82515600`) were registered under those names and read the
+  argument as a userdata, so the call faulted (`lwz r11,4(r31)` with `r31 = 0`) while using the
+  shop in the Town hub; states without the mission API had neither global at all.
 
 ## Still missing
 

@@ -162,6 +162,7 @@ set(MARATHON_RECOMP_PATCHES_CXX_SOURCES
     "patches/khronos_lua.cpp"
     "patches/lib_patches.cpp"
     "patches/loading_patches.cpp"
+    "patches/lua_flag_patches.cpp"
     "patches/lua_patches.cpp"
     "patches/MainMenuTask_patches.cpp"
     "patches/misc_patches.cpp"

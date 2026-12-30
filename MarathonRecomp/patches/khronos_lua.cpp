@@ -4,6 +4,7 @@
 #include <kernel/io/file_system.h>
 #include <os/logger.h>
 #include <patches/khronos_lua.h>
+#include <patches/lua_flag_patches.h>
 
 #include <algorithm>
 #include <array>
@@ -1683,6 +1684,25 @@ namespace
         return 1;
     }
 
+    // Mission global flags. The game's own GetGlobalFlag/SetGlobalFlag Lua C functions only exist
+    // in the mission VM's state (and expect a userdata); Khronos' scripts call them from every
+    // state with the mission pointer. See patches/lua_flag_patches.cpp.
+    int NativeGetGlobalFlag(lua_State* in_pState)
+    {
+        uint32_t value = 0;
+
+        MissionFlagAccess::GetGlobalFlag(ToAddress(in_pState, 1), ToAddress(in_pState, 2), value);
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(value));
+        return 1;
+    }
+
+    int NativeSetGlobalFlag(lua_State* in_pState)
+    {
+        MissionFlagAccess::SetGlobalFlag(ToAddress(in_pState, 1), ToAddress(in_pState, 2), ToAddress(in_pState, 3));
+        return 0;
+    }
+
     // ---------------------------------------------------------------------
     // Bootstrap chunk: the Lua side of the Khronos API
     // ---------------------------------------------------------------------
@@ -1797,7 +1817,18 @@ function MemoryMT:Move(offset) return Memory(self.ptr + toNumber(offset)) end
 MemoryMT.FMove = MemoryMT.Move
 MemoryMT.ADD = MemoryMT.Move
 
-function MemoryMT:GetPointer() return Memory(N.read32(self.ptr)) end
+-- Dereferences a pointer field. Khronos returns nil (not Memory(0)) for a null pointer: the
+-- scripts guard their pointer chains with `if not x then return end` and would otherwise carry
+-- the zero forward through `:Move()`/`:GetPointer()` and hand a garbage address to the game
+-- (khronos.pointers.GetMissionPointer() yielded 0x41308B70 while the game had no mission core at
+-- all, and GetGlobalFlag crashed on it).
+function MemoryMT:GetPointer()
+    local pointer = N.read32(self.ptr)
+    if pointer == 0 then
+        return nil
+    end
+    return Memory(pointer)
+end
 function MemoryMT:SetPointer(value) N.write32(self.ptr, toNumber(value)) return self end
 MemoryMT.SetPointerValue = MemoryMT.SetPointer
 
@@ -1977,6 +2008,29 @@ function SetTemporaryFlag(mission_ptr, handle, value)
     N.write32(mission_ptr + MISSION_TEMPORARY_FLAGS + handle * 4, value or 0)
 end
 
+-- Mission global flags --------------------------------------------------------
+-- The game's own GetGlobalFlag/SetGlobalFlag Lua C functions (0x825156B0 / 0x82515600) only exist
+-- in the mission VM's state, and they take the mission as a userdata. Khronos' scripts call these
+-- names from every state with the mission pointer as a number, so the states that never get the
+-- game's mission API need them from here. The primitives dispatch MsgGetGlobalFlag /
+-- MsgSetGlobalFlag through the receiver at [mission + 4] (patches/lua_flag_patches.cpp).
+
+function GetGlobalFlag(mission_ptr, flag_id)
+    if mission_ptr == nil or mission_ptr == 0 or flag_id == nil then
+        return 0
+    end
+
+    return N.getglobalflag(toNumber(mission_ptr), toNumber(flag_id))
+end
+
+function SetGlobalFlag(mission_ptr, flag_id, value)
+    if mission_ptr == nil or mission_ptr == 0 or flag_id == nil then
+        return
+    end
+
+    N.setglobalflag(toNumber(mission_ptr), toNumber(flag_id), toNumber(value))
+end
+
 -- Khronos' math aliases (khr_utilities.lua normally defines these, but the
 -- helpers they replace are used by scripts that run before it).
 )KHRONOS";
@@ -2038,6 +2092,13 @@ check("temporary flag reads zero", GetTemporaryFlag(scratch, 21) == 0)
 SetTemporaryFlag(scratch, 21, 1234)
 check("temporary flag round trip", GetTemporaryFlag(scratch, 21) == 1234)
 check("temporary flag address", __khronos_native.read32(scratch + 536) == 1234)
+
+-- Mission global flags: a zeroed mission has no message receiver at +4, so the calls are no-ops
+-- instead of errors (the game's C functions would fault on the pointer argument).
+check("global flag no mission", GetGlobalFlag(nil, 123) == 0)
+check("global flag no receiver", GetGlobalFlag(scratch, 123) == 0)
+SetGlobalFlag(scratch, 123, 1)
+SetGlobalFlag(nil, 123, 1)
 __khronos_native.free(scratch)
 
 return problems
@@ -2331,6 +2392,8 @@ return problems
         { "bitor", &NativeBitOr, 0 },
         { "bitxor", &NativeBitXor, 0 },
         { "bitnot", &NativeBitNot, 0 },
+        { "getglobalflag", &NativeGetGlobalFlag, 0 },
+        { "setglobalflag", &NativeSetGlobalFlag, 0 },
     };
 
     // Registers the host function slots. The game creates its first Lua state
