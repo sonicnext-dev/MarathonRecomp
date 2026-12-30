@@ -643,6 +643,22 @@ namespace
         return pGame->GetPlayer(in_index);
     }
 
+    // swapplayer(player, name): Khronos' SWAP (0x88092088) passes Memory.ptr and
+    // lua_tostring(2) to 0x82195D20, the game's own character package swap. A nil name
+    // is passed on as 0 like the DLL does (the game function takes another path then).
+    constexpr uint32_t kPlayerSwap = 0x82195D20;
+
+    int NativeSwapPlayer(lua_State* in_pState)
+    {
+        const auto playerAddress = ToAddress(in_pState, 1);
+        const auto* pName = lua50::lua_tostring(in_pState, 2);
+
+        if (IsValidGuestAddress(playerAddress))
+            GuestToHostFunction<void>(kPlayerSwap, playerAddress, pName != nullptr ? g_memory.MapVirtual(pName) : 0u);
+
+        return 0;
+    }
+
     // playerinput(id) -> the input listener's state flags
     // (Sonicteam::Player::Input::ListenerNormal::m_State). Its ListenerState enum is the bit
     // layout input_detection.lub tests: 1 << 0 SouthPressed, 1 << 1 SouthDown, 1 << 2
@@ -2409,6 +2425,11 @@ function MemoryMT:SetStateID(...)
     N.setplayerstate(self.ptr, toNumber(arg[1]), mode)
 end
 
+-- Character swap (super_manager, physics_manager). The DLL does nothing with no argument.
+function MemoryMT:SWAP(...)
+    if arg.n >= 1 then N.swapplayer(self.ptr, arg[1]) end
+end
+
 -- The player's position. Khronos' GetPosition reads `[self + 0xDC]`
 -- (Sonicteam::Player::Object::m_spPostureControl) and returns
 -- `Vector(...)` of `+ 0xB0` (IPostureControl::m_Position); SetPosition writes
@@ -2916,6 +2937,8 @@ local zeroPosition = Memory(0):GetPosition()
 check("position zero", zeroPosition[1] == 0 and zeroPosition[2] == 0 and zeroPosition[3] == 0)
 check("position named", zeroPosition.x == 0 and zeroPosition.y == 0 and zeroPosition.z == 0)
 Memory(0):SetPosition(1, 2, 3)
+check("swap method", type(Memory(0).SWAP) == "function")
+Memory(0):SWAP("sonic_new")
 
 -- Memory follows the DLL: Move() grows `move` and leaves `ptr` (and __eq) alone,
 -- accessors use ptr + move, FMove() folds, and a null field reads as Memory(0).
@@ -3227,6 +3250,7 @@ return problems
         { "playername", &NativePlayerName, 0 },
         { "playerstate", &NativePlayerState, 0 },
         { "setplayerstate", &NativeSetPlayerState, 0 },
+        { "swapplayer", &NativeSwapPlayer, 0 },
         { "playerinput", &NativePlayerInput, 0 },
         { "playerrawinput", &NativePlayerRawInput, 0 },
         { "csdproject", &NativeCsdProject, 0 },

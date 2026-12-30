@@ -13,7 +13,7 @@ the subset of that API the mod's scripts call, in two layers.
 call table. Each slot is a `PPCFunc` trampoline that reads `ctx.r3` as a `lua_State*` and calls the
 `int(lua_State*)` host function, storing its return value in `r3`.
 
-There are 48 slots (47 `__khronos_native` primitives plus the chunk reader), registered **once**
+There are 49 slots (48 `__khronos_native` primitives plus the chunk reader), registered **once**
 (`EnsureInitialized`, called lazily from `Init()` and from `InstallState` because the game creates
 its first Lua state before `InitPatches()` runs) and shared by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
 (Release builds compile the `assert` out) overwrite the static data after it — `g_moviePlayers` and
@@ -41,7 +41,8 @@ The primitives form the `__khronos_native` table installed in every state:
 | `playername(playerPtr)` | `Player::Object::m_Name` (guest `stdx::string`). |
 | `playerstate(playerPtr)` | `Machine2::m_StateID` (0x50), what the DLL's `GetStateID` gets from the `IMachine` virtual `+0x20`. |
 | `setplayerstate(playerPtr, id, mode)` | Like the DLL's `SetStateID` (0x88092748): calls the `IMachine` (`[player+0xE4]`) virtual for `mode` (0 -> `+0x0C`, 1 -> `+0x10`, 3 -> `+0x1C`, others nothing). For `Machine2`, `+0x0C` queues `id` as the pending state (+0x54) if a state object is registered for it, and the machine switches on its next step. `MemoryMT:SetStateID` passes a mode only when called with 3+ arguments (the DLL checks `lua_gettop >= 4`). An earlier version wrote `m_StateID` directly, which relabelled the running state without a transition. |
-| `playerinput(id)` | The player's input listener state flags: `Machine2::GetContext<CommonContext>()->m_spInputListenerNormal->m_State` (`ListenerNormal::m_State`, 0x48). Bit layout matches `input_detection.lub`'s `button_to_id`: 1 = a down, 2 = a hold, 4 = a released, 32 = a double press, 256 = x down, 512 = x hold, 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released, 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left. Khronos' `GetPlayerInput` walks `[app+0x180]->m_pDocMode->+0x6C` and the player's plug-ins for an `Input::IListener`; the on-foot listener is that state context's `ListenerNormal`. 0 when there is no player or context. |
+| `swapplayer(playerPtr, name)` | Like the DLL's `SWAP` (0x88092088): calls the game's character package swap `0x82195D20(player, name)`. A nil name is passed as 0, as the DLL does (the game function then takes its no-name path). Used by `khronos.player.Swap` for the Super transformation (`super_manager.lub`) and the custom Mach speed character (`physics_manager.lub`). |
+| `playerinput(id)` | The player's input listener state flags, as the DLL's `GetPlayerInput` (0x88079420) gets them: the first of the player's plug-ins (`Object::m_PlugIns`, 0x114) that `__RTDynamicCast`s (the game's, `0x826DF418`, with its type descriptors `IPlugIn@Player` 0x82B175E0 -> `IListener@Input@Player` 0x82B17524) to an `Input::IListener`, then that listener's virtual `+0x14`. On foot that is `ListenerNormal` (vtable 0x8200BD5C, `+0x14` = `m_State` at 0x48; checked equal to the old `CommonContext::m_spInputListenerNormal` read); on vehicles it is that vehicle's listener. Bit layout matches `input_detection.lub`'s `button_to_id`: 1 = a down, 2 = a hold, 4 = a released, 32 = a double press, 256 = x down, 512 = x hold, 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released, 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left. 0 when there is no player or listener (the DLL pushes 0.0 then). |
 | `playerrawinput(id, field)` | The player's pad state (`Sonicteam::SoX::Input::Manager::PadState`) as a number: field 0 is `Buttons` (`PadButton`: 2 = b, 16 = y, 64/128/256/512 = dpad up/down/left/right, 1024 = start, 2048 = select, 4096/8192 = lb/rb, 16384 = lt, 32768 = rt, 65536/131072 = l3/r3), fields 1–4 are the `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY` floats (-1..1; the scripts compare against 0.1/0.3). Khronos' `GetPlayerRawInput` reads the same fields from the doc virtuals (`mgr + 0x10` Buttons, `+0x20`/`+0x24`/`+0x2C`/`+0x30` the sticks). |
 | `callfunc(address, ...)` | Calls the recompiled guest function at `address` with up to 8 integer arguments (`r3`–`r10`, a fresh `PPCContext` keeping `r1/r13/fpscr`), returns its `r3`. |
 | `message(id, ...)` | Packs the arguments into a 0x200-byte guest buffer: numbers as 32-bit big-endian words, tables (`Vector`) as four floats at +0,+4,+8,+12, in order; returns the buffer address. |
@@ -204,8 +205,11 @@ Names outside the list (game globals, script typos) are not reported. To find th
   script uses them — and there is no string metatable, so method syntax (`("x"):upper()`) is not
   available either (also unused). `math.lerp`/`math.slerp` are *not* missing:
   `scripts/stage/khronos/math_utilities.lub` defines them on top of the math library.
-- DLL bindings a static scan finds in the scripts but the port lacks: the scene lights
-  (`GetSceneParamManager`, `GetSceneParam`, `GetAmbientLight`, `GetDirectionalLightMain/Sub`,
-  `player_states.lub`), the Super transform helpers (`OpenPackage`, `RemovePlugin`, `OpenModel`,
-  `IDynamicLink`, `IVariable`, `OpenOther`, `player_utilites.lub`), `SWAP`, `GetActorPTR`,
-  `SetActorPTR`, `OpenEffect`, `ReloadScene`, `SetMode`. Reaching one is logged as above.
+- DLL bindings the scripts name but never reach, so they are not implemented (reaching one is
+  logged as above): the scene lights (`GetSceneParamManager`, `GetSceneParam`, `GetAmbientLight`,
+  `GetDirectionalLightMain/Sub`) are only used by `player_states.lub`'s `AdjustLightOverTime`,
+  defined as process `"AL"` but never started; `OpenPackage`, `RemovePlugin`, `OpenModel`,
+  `OpenEffect`, `OpenOther`, `IDynamicLink`, `IVariable` only by `player_utilites.lub`'s
+  `HalfSwapSonic`/`HalfSwapSuper`, which nothing calls. `GetActorPTR`/`SetActorPTR` have no
+  callers. `SetMode`/`OpenEffect` in object and player scripts are the game's own Lua API, not
+  the DLL's.

@@ -34,8 +34,9 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   VM's flag array, `VirtualMachine::m_TemporaryFlags` at +0x1C4) and
   `GetGlobalFlag`/`SetGlobalFlag` (primitives `getglobalflag`/`setglobalflag` over
   `MissionFlagAccess`) for the states that never get the game's mission API, and the `player`
-  input table (`GetPlayerInput` = the common context's `ListenerNormal::m_State` via
-  `Machine2::GetContext<CommonContext>()`, `GetPlayerRawInput` = the input manager's `PadState`
+  input table (`GetPlayerInput` = virtual `+0x14` of the first player plug-in that the game's
+  `__RTDynamicCast` (0x826DF418) makes an `Input::IListener`, as the DLL does; on foot
+  `ListenerNormal::m_State`), `GetPlayerRawInput` = the input manager's `PadState`
   fields, `print` -> `N.log`; primitives `playerinput`/`playerrawinput`; read by
   `input_detection.lub` every frame). Each missing one
   aborted `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and
