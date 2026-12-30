@@ -30,8 +30,11 @@ file(RELATIVE_PATH XENON_RECOMP_OUT_DIR_REL "${XENON_RECOMP_OUT_CONFIG_DIR}" "${
 # substitutes the paths above and drops the mid-asm hooks listed in
 # private/midasm_hooks.txt. A port that recompiles a patched image writes that
 # list for the hooks whose code its patches replace, because the hooks are
-# written against the vanilla executable's instruction layout.
+# written against the vanilla executable's instruction layout. It also adds the
+# function entries listed in private/extra_functions.txt (patch-written code
+# reached only through a pointer).
 set(XENON_RECOMP_PATCHED_HOOKS "${CMAKE_CURRENT_SOURCE_DIR}/private/midasm_hooks.txt")
+set(XENON_RECOMP_EXTRA_FUNCTIONS "${CMAKE_CURRENT_SOURCE_DIR}/private/extra_functions.txt")
 set(XENON_RECOMP_CONFIG_SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/config/generate_recompiler_config.cmake")
 set(XENON_RECOMP_CONFIG_DEPENDS
     "${XENON_RECOMP_IN_CONFIG}"
@@ -39,6 +42,9 @@ set(XENON_RECOMP_CONFIG_DEPENDS
 )
 if(EXISTS "${XENON_RECOMP_PATCHED_HOOKS}")
     list(APPEND XENON_RECOMP_CONFIG_DEPENDS "${XENON_RECOMP_PATCHED_HOOKS}")
+endif()
+if(EXISTS "${XENON_RECOMP_EXTRA_FUNCTIONS}")
+    list(APPEND XENON_RECOMP_CONFIG_DEPENDS "${XENON_RECOMP_EXTRA_FUNCTIONS}")
 endif()
 
 add_custom_command(
@@ -49,6 +55,7 @@ add_custom_command(
         "-DXENON_RECOMP_IN_CONFIG=${XENON_RECOMP_IN_CONFIG}"
         "-DXENON_RECOMP_OUT_CONFIG=${XENON_RECOMP_OUT_CONFIG}"
         "-DXENON_RECOMP_PATCHED_HOOKS=${XENON_RECOMP_PATCHED_HOOKS}"
+        "-DXENON_RECOMP_EXTRA_FUNCTIONS=${XENON_RECOMP_EXTRA_FUNCTIONS}"
         "-DXENON_RECOMP_IN_XEX_REL=${XENON_RECOMP_IN_XEX_REL}"
         "-DXENON_RECOMP_OUT_DIR_REL=${XENON_RECOMP_OUT_DIR_REL}"
         "-DXENON_RECOMP_IN_SWITCH_TABLE_REL=${XENON_RECOMP_IN_SWITCH_TABLE_REL}"

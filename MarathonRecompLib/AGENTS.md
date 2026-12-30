@@ -26,10 +26,16 @@ for are gone (and a hook's `jump_address_on_true`/`jump_address` target may no l
 the function it lands in, which fails the generated C++ compile). Without the file the config is the
 template with its paths substituted, exactly as before.
 
+It may also write `private/extra_functions.txt`: one `<address hex> <size hex> <source>` per line,
+for patch-written code reached only through a pointer (e.g. a vtable slot redirected into a code
+cave). XenonRecomp only makes functions at branch targets and `.pdata` entries, so without an entry
+`PPC_CALL_INDIRECT_FUNC` resolves such a pointer to null. The entries are inserted at the top of the
+generated `functions` array.
+
 ## Directory map
 
 - `config/Marathon.toml.in` — XenonRecomp settings: input/output paths, register localisation options, special function addresses (`longjmp`, `setjmp`, rest/save GPR/FPR/VMX helpers), extra function list, and all `[[midasm_hook]]` entries (hook name, address, registers, optional jump targets). Hook names correspond to C++ functions in `MarathonRecomp/patches/` and `MarathonRecomp/`.
-- `config/generate_recompiler_config.cmake` — turns `Marathon.toml.in` into `Marathon.toml` in the build directory (path substitution plus dropping the hooks listed in `private/midasm_hooks.txt`).
+- `config/generate_recompiler_config.cmake` — turns `Marathon.toml.in` into `Marathon.toml` in the build directory (path substitution, dropping the hooks listed in `private/midasm_hooks.txt`, adding the functions listed in `private/extra_functions.txt`).
 - `config/switch_table.toml` — switch/jump-table descriptions.
 - `shader/shader_cache.h` — interface shared with generated `shader_cache.cpp`.
 

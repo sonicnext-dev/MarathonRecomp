@@ -10,12 +10,20 @@
 # for are gone, and a hook's jump target may no longer be a block of the
 # function it lands in.
 #
+# A patched image can also store a code pointer to an address no branch reaches
+# (a vtable slot redirected into patch-written code). XenonRecomp only makes
+# functions at branch targets and .pdata entries, so the guest would resolve
+# that pointer to nothing. The porting pipeline lists such entry points in
+# private/extra_functions.txt ("<address hex> <size hex> <source>" per line) and
+# they are added to the template's functions array here.
+#
 # Run from MarathonRecompLib/CMakeLists.txt:
 #
 #   cmake
 #       -DXENON_RECOMP_IN_CONFIG=<Marathon.toml.in>
 #       -DXENON_RECOMP_OUT_CONFIG=<Marathon.toml>
 #       -DXENON_RECOMP_PATCHED_HOOKS=<private/midasm_hooks.txt>
+#       -DXENON_RECOMP_EXTRA_FUNCTIONS=<private/extra_functions.txt>
 #       -DXENON_RECOMP_IN_XEX_REL=...          # @...@ substitutions used by
 #       -DXENON_RECOMP_OUT_DIR_REL=...         # the template
 #       -DXENON_RECOMP_IN_SWITCH_TABLE_REL=...
@@ -36,6 +44,21 @@ if(EXISTS "${XENON_RECOMP_PATCHED_HOOKS}")
         if(line MATCHES "^0[xX][0-9A-Fa-f]+")
             math(EXPR address "${CMAKE_MATCH_0}")
             list(APPEND patched_addresses "${address}")
+        endif()
+    endforeach()
+endif()
+
+# Function entries the recompiled image's patches add, as TOML array lines.
+set(extra_functions "")
+set(extra_function_count 0)
+if(EXISTS "${XENON_RECOMP_EXTRA_FUNCTIONS}")
+    file(STRINGS "${XENON_RECOMP_EXTRA_FUNCTIONS}" function_lines)
+    foreach(line IN LISTS function_lines)
+        string(STRIP "${line}" line)
+        if(line MATCHES "^0[xX]([0-9A-Fa-f]+)[ \t]+0[xX]([0-9A-Fa-f]+)")
+            string(APPEND extra_functions
+                "    { address = 0x${CMAKE_MATCH_1}, size = 0x${CMAKE_MATCH_2} },\n")
+            math(EXPR extra_function_count "${extra_function_count} + 1")
         endif()
     endforeach()
 endif()
@@ -102,6 +125,9 @@ while(NOT rest STREQUAL "")
         set(block_name "")
     else()
         string(APPEND output "${line}\n")
+        if(line MATCHES "^functions[ \t]*=[ \t]*\\[")
+            string(APPEND output "${extra_functions}")
+        endif()
     endif()
 endwhile()
 
@@ -111,6 +137,10 @@ endif()
 
 file(WRITE "${XENON_RECOMP_OUT_CONFIG}" "${output}")
 file(REMOVE "${substituted}")
+
+if(extra_function_count GREATER 0)
+    message(STATUS "Added ${extra_function_count} function(s) from ${XENON_RECOMP_EXTRA_FUNCTIONS}")
+endif()
 
 if(dropped GREATER 0)
     message(STATUS "Dropped ${dropped} mid-asm hook(s) replaced by patches to the recompiled image")
