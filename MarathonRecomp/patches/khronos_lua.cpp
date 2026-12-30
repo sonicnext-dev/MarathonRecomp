@@ -548,18 +548,43 @@ namespace
         return 1;
     }
 
+    // setplayerstate(player, state, mode): Khronos' SetStateID (0x88092748) calls a virtual
+    // of the player's IMachine (`[player + 0xE4]`) picked by mode: 0 -> +0x0C, 1 -> +0x10,
+    // 3 -> +0x1C, others nothing. For Machine2, +0x0C (0x8221DF20) queues the state as the
+    // pending id (+0x54) if a state object is registered for it, and the machine switches
+    // on its next step. Writing m_StateID (+0x50) directly relabels the running state
+    // without a transition.
     int NativeSetPlayerState(lua_State* in_pState)
     {
         const auto playerAddress = ToAddress(in_pState, 1);
-        const auto stateId = static_cast<uint32_t>(ToNumber(in_pState, 2));
+        const auto stateId = static_cast<int32_t>(ToNumber(in_pState, 2));
+        const auto mode = static_cast<int32_t>(ToNumber(in_pState, 3));
 
-        if (IsValidGuestAddress(playerAddress))
+        if (!IsValidGuestAddress(playerAddress))
+            return 0;
+
+        uint32_t slot;
+
+        switch (mode)
         {
-            auto* pPlayer = reinterpret_cast<Sonicteam::Player::Object*>(g_memory.base + playerAddress);
-
-            if (const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>())
-                pStateMachine->m_StateID = stateId;
+            case 0: slot = 0x0C; break;
+            case 1: slot = 0x10; break;
+            case 3: slot = 0x1C; break;
+            default: return 0;
         }
+
+        const uint32_t machine = *reinterpret_cast<be<uint32_t>*>(g_memory.base + playerAddress + 0xE4);
+
+        if (!IsValidGuestAddress(machine))
+            return 0;
+
+        const uint32_t vtable = *reinterpret_cast<be<uint32_t>*>(g_memory.base + machine);
+        const uint32_t function = IsValidGuestAddress(vtable)
+            ? static_cast<uint32_t>(*reinterpret_cast<be<uint32_t>*>(g_memory.base + vtable + slot))
+            : 0;
+
+        if (function >= PPC_CODE_BASE && function < PPC_CODE_BASE + PPC_CODE_SIZE && g_memory.FindFunction(function) != nullptr)
+            GuestToHostFunction<uint32_t>(function, machine, stateId);
 
         return 0;
     }
@@ -653,7 +678,11 @@ namespace
 
         uint32_t result = 0;
 
-        if (auto* pFunction = g_memory.FindFunction(address); pFunction != nullptr)
+        PPCFunc* pFunction = address >= PPC_CODE_BASE && address < PPC_CODE_BASE + PPC_CODE_SIZE
+            ? g_memory.FindFunction(address)
+            : nullptr;
+
+        if (pFunction != nullptr)
         {
             auto& rCurrentCtx = *GetPPCContext();
 
@@ -2042,7 +2071,12 @@ end
 
 function MemoryMT:GetName() return N.playername(self.ptr) end
 function MemoryMT:GetStateID() return N.playerstate(self.ptr) end
-function MemoryMT:SetStateID(state) N.setplayerstate(self.ptr, toNumber(state)) end
+-- The DLL reads the mode (stack index 3) only when lua_gettop >= 4.
+function MemoryMT:SetStateID(...)
+    local mode = 0
+    if arg.n >= 3 then mode = toNumber(arg[2]) end
+    N.setplayerstate(self.ptr, toNumber(arg[1]), mode)
+end
 
 -- The player's position. Khronos' GetPosition reads `[self + 0xDC]`
 -- (Sonicteam::Player::Object::m_spPostureControl) and returns
