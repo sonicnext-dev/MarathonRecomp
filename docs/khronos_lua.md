@@ -13,7 +13,7 @@ the subset of that API the mod's scripts call, in two layers.
 call table. Each slot is a `PPCFunc` trampoline that reads `ctx.r3` as a `lua_State*` and calls the
 `int(lua_State*)` host function, storing its return value in `r3`.
 
-There are 38 slots (37 `__khronos_native` primitives plus the chunk reader), registered **once**
+There are 40 slots (39 `__khronos_native` primitives plus the chunk reader), registered **once**
 (`EnsureInitialized`, called lazily from `Init()` and from `InstallState` because the game creates
 its first Lua state before `InitPatches()` runs) and shared by every Lua state. Registering per state would exhaust the 128-entry `g_hostFunctions` array and
 (Release builds compile the `assert` out) overwrite the static data after it — `g_moviePlayers` and
@@ -34,6 +34,8 @@ The primitives form the `__khronos_native` table installed in every state:
 | `plugin(playerPtr, name)` | Guest address of the named `IPlugIn` (`Player::Object::FindPlugIn`), or 0. |
 | `playername(playerPtr)` | `Player::Object::m_Name` (guest `stdx::string`). |
 | `playerstate(playerPtr)` / `setplayerstate(playerPtr, id)` | Reads/writes `Machine2::m_StateID` (0x50) of the player's state machine. |
+| `playerinput(id)` | The player's input listener state flags: `Machine2::GetContext<CommonContext>()->m_spInputListenerNormal->m_State` (`ListenerNormal::m_State`, 0x48). Bit layout matches `input_detection.lub`'s `button_to_id`: 1 = a down, 2 = a hold, 4 = a released, 32 = a double press, 256 = x down, 512 = x hold, 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released, 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left. Khronos' `GetPlayerInput` walks `[app+0x180]->m_pDocMode->+0x6C` and the player's plug-ins for an `Input::IListener`; the on-foot listener is that state context's `ListenerNormal`. 0 when there is no player or context. |
+| `playerrawinput(id, field)` | The player's pad state (`Sonicteam::SoX::Input::Manager::PadState`) as a number: field 0 is `Buttons` (`PadButton`: 2 = b, 16 = y, 64/128/256/512 = dpad up/down/left/right, 1024 = start, 2048 = select, 4096/8192 = lb/rb, 16384 = lt, 32768 = rt, 65536/131072 = l3/r3), fields 1–4 are the `LeftStickX`, `LeftStickY`, `RightStickX`, `RightStickY` floats (-1..1; the scripts compare against 0.1/0.3). Khronos' `GetPlayerRawInput` reads the same fields from the doc virtuals (`mgr + 0x10` Buttons, `+0x20`/`+0x24`/`+0x2C`/`+0x30` the sticks). |
 | `callfunc(address, ...)` | Calls the recompiled guest function at `address` with up to 8 integer arguments (`r3`–`r10`, a fresh `PPCContext` keeping `r1/r13/fpscr`), returns its `r3`. |
 | `message(id, ...)` | Packs the arguments into a 0x200-byte guest buffer: numbers as 32-bit big-endian words, tables (`Vector`) as four floats at +0,+4,+8,+12, in order; returns the buffer address. |
 | `directoryarc(path, ext)` | Lists a U8 archive directory: resolves `scripts.arc` for the path's root through `FileSystem::ResolvePath` (the mod overlay means the highest-priority mod's archive is listed), parses the U8 tree, and returns a Lua table of file basenames whose full path starts with the directory prefix and ends with the extension. |
@@ -125,6 +127,11 @@ only accepted after a named parameter. It defines:
   (`khronos.pointers.GetMissionPointer()` handed 0x41308B70 to `GetGlobalFlag`, which faulted).
 - `Vector(x, y, z, w)` — table `{x, y, z, w}` with `__add`/`__sub`/`__tostring`.
 - `Player(id, is_amigo)` — `Memory(playerptr(id, is_amigo))`.
+- `player` — the input helper table Khronos' DLL installed (not defined by any `.lub`):
+  `GetPlayerInput(id)` (the listener state flags, `N.playerinput`), `GetPlayerRawInput(id)`
+  (`{Buttons, LStickX, LStickY, RStickX, RStickY}` from `N.playerrawinput`; numbers, never nil, so
+  `khronos.input`'s `bit.AND` works with no player present) and `print(text)` (`N.log`), which
+  `flag_manager.lub` / `player_utilites.lub` call.
 - `CsdObject(pointer)` — currently a `Memory` wrapper.
 - `Buffer(...)` — one argument: a owned-by-others wrapper around that pointer; more arguments: a
   packed `message(...)` buffer with `Free()`, `GetSize()` (at +4), `GetErrorCode()` (0).
@@ -157,6 +164,11 @@ which left `InitText` nil and made `ActionStage.Setup` hit the panic path):
   functions (`sub_825156B0` / `sub_82515600`) were registered under those names and read the
   argument as a userdata, so the call faulted (`lwz r11,4(r31)` with `r31 = 0`) while using the
   shop in the Town hub; states without the mission API had neither global at all.
+- `player.GetPlayerInput` / `player.GetPlayerRawInput` / `player.print` (fixed — see above):
+  `input_detection.lub` (every stage's input polling, and the drop dash trigger in
+  `sonic_physics_states.lub`) called them on every frame, and the log filled with `attempt to
+  call method 'GetPlayerRawInput' (a nil value)`. `player.print` is a global Khronos DLL function
+  the scripts call unbound (`player.print("…")`); bootstrap maps it to `N.log`.
 
 ## Still missing
 

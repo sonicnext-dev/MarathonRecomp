@@ -517,6 +517,87 @@ namespace
         return 0;
     }
 
+    Sonicteam::Player::Object* FindPlayerObject(uint32_t in_index)
+    {
+        const auto pApp = AppMarathonRecomp::GetInstance();
+
+        if (pApp == nullptr)
+            return nullptr;
+
+        const auto pGame = pApp->GetGame();
+
+        if (pGame == nullptr || pGame->m_spActorManager.get() == nullptr)
+            return nullptr;
+
+        return pGame->GetPlayer(in_index);
+    }
+
+    // playerinput(id) -> the input listener's state flags
+    // (Sonicteam::Player::Input::ListenerNormal::m_State). Its ListenerState enum is the bit
+    // layout input_detection.lub tests: 1 << 0 SouthPressed, 1 << 1 SouthDown, 1 << 2
+    // SouthReleased, 1 << 5 SouthDoublePressed, 1 << 8 WestPressed2 (x down), 1 << 9 WestDown
+    // (x hold), 1 << 10 WestReleased1, 1 << 16 RightTriggerPressed, 1 << 17 RightTriggerDown,
+    // 1 << 18 RightTriggerReleased, 1 << 19 RightTriggerDoublePressed, 1 << 20 DPadRightPressed
+    // and 1 << 21 DPadLeftPressed. Khronos' GetPlayerInput walks [app+0x180]->m_pDocMode->+0x6C
+    // and searches the player's plug-ins for an Input::IListener; the on-foot listener is the
+    // state context's ListenerNormal.
+    int NativePlayerInput(lua_State* in_pState)
+    {
+        const auto index = static_cast<uint32_t>(ToNumber(in_pState, 1));
+
+        uint32_t result = 0;
+
+        if (const auto pPlayer = FindPlayerObject(index))
+        {
+            if (const auto pStateMachine = pPlayer->GetStateMachine<Sonicteam::Player::State::Machine2>())
+            {
+                if (const auto pContext = pStateMachine->GetContext<Sonicteam::Player::State::CommonContext>())
+                {
+                    if (const auto pListener = pContext->m_spInputListenerNormal.get())
+                        result = pListener->m_State;
+                }
+            }
+        }
+
+        lua50::lua_pushnumber(in_pState, static_cast<double>(result));
+        return 1;
+    }
+
+    // playerrawinput(id, field) -> the player's pad state
+    // (Sonicteam::SoX::Input::Manager::PadState): 0 is Buttons, 1..4 are the LeftStickX,
+    // LeftStickY, RightStickX and RightStickY floats (the -1..1 values the scripts compare
+    // against 0.1/0.3). Khronos' GetPlayerRawInput reads the same fields from the input
+    // manager the doc's virtuals resolve for the player (`mgr + 0x10` Buttons, `mgr + 0x20` /
+    // `+ 0x24` / `+ 0x2C` / `+ 0x30` the sticks).
+    int NativePlayerRawInput(lua_State* in_pState)
+    {
+        const auto index = static_cast<uint32_t>(ToNumber(in_pState, 1));
+        const auto field = static_cast<uint32_t>(ToNumber(in_pState, 2));
+
+        double result = 0.0;
+
+        if (const auto pPlayer = FindPlayerObject(index))
+        {
+            if (const auto pManager = pPlayer->GetInputManager())
+            {
+                const auto& rPadState = pManager->PadState;
+
+                switch (field)
+                {
+                    case 0: result = static_cast<double>(rPadState.Buttons.get()); break;
+                    case 1: result = static_cast<double>(rPadState.LeftStickX.get()); break;
+                    case 2: result = static_cast<double>(rPadState.LeftStickY.get()); break;
+                    case 3: result = static_cast<double>(rPadState.RightStickX.get()); break;
+                    case 4: result = static_cast<double>(rPadState.RightStickY.get()); break;
+                    default: break;
+                }
+            }
+        }
+
+        lua50::lua_pushnumber(in_pState, result);
+        return 1;
+    }
+
     // callfunc(address, ...) -> r3 of the callee
     int NativeCallFunction(lua_State* in_pState)
     {
@@ -1874,6 +1955,49 @@ function Player(id, is_amigo)
     return Memory(N.playerptr(toNumber(id or 0), is_amigo == true))
 end
 
+-- player table ----------------------------------------------------------------
+-- Khronos' DLL installed a global `player` table of input helpers that none of the
+-- scripts define: input_detection.lub calls player.GetPlayerInput(id) and
+-- player.GetPlayerRawInput(id), and flag_manager.lub / player_utilites.lub call
+-- player.print(text).
+
+player = player or {}
+
+if player.GetPlayerInput == nil then
+    -- The player's input listener state flags (ListenerNormal::m_State). The bit
+    -- layout is the listener's ListenerState enum, e.g. 1 = a down, 2 = a hold,
+    -- 4 = a released, 32 = a double press, 256 = x down, 512 = x hold,
+    -- 1024 = x released, 65536 = rt down, 131072 = rt hold, 262144 = rt released,
+    -- 524288 = rt double press, 1048576 = dpad right, 2097152 = dpad left.
+    player.GetPlayerInput = function(player_id)
+        return N.playerinput(toNumber(player_id or 0))
+    end
+end
+
+if player.GetPlayerRawInput == nil then
+    -- The player's pad state: Buttons is the PadButton mask (2 = b, 16 = y,
+    -- 64/128/256/512 = dpad up/down/left/right, 1024 = start, 2048 = select,
+    -- 4096/8192 = lb/rb, 16384 = lt, 32768 = rt, 65536/131072 = l3/r3); the sticks
+    -- are -1..1 floats.
+    player.GetPlayerRawInput = function(player_id)
+        local id = toNumber(player_id or 0)
+
+        return {
+            Buttons = N.playerrawinput(id, 0),
+            LStickX = N.playerrawinput(id, 1),
+            LStickY = N.playerrawinput(id, 2),
+            RStickX = N.playerrawinput(id, 3),
+            RStickY = N.playerrawinput(id, 4),
+        }
+    end
+end
+
+if player.print == nil then
+    player.print = function(text)
+        N.log(text)
+    end
+end
+
 -- CsdObject ----------------------------------------------------------------
 
 function CsdObject(pointer)
@@ -2100,6 +2224,16 @@ check("global flag no receiver", GetGlobalFlag(scratch, 123) == 0)
 SetGlobalFlag(scratch, 123, 1)
 SetGlobalFlag(nil, 123, 1)
 __khronos_native.free(scratch)
+
+-- The `player` table: a state with no player yet reads zero (the queries return numbers,
+-- never nil, so khronos.input's bit.AND calls work whether or not a player exists).
+check("player table", type(player) == "table")
+check("player input number", type(player.GetPlayerInput(0)) == "number")
+check("player raw buttons number", type(player.GetPlayerRawInput(0).Buttons) == "number")
+check("player raw stick number", type(player.GetPlayerRawInput(0).LStickX) == "number")
+check("player no input", player.GetPlayerInput(nil) == 0)
+check("player raw no buttons", bit.AND(player.GetPlayerRawInput(0).Buttons, 2) == 0)
+check("player print", type(player.print) == "function")
 
 return problems
 )KHRONOS";
@@ -2376,6 +2510,8 @@ return problems
         { "playername", &NativePlayerName, 0 },
         { "playerstate", &NativePlayerState, 0 },
         { "setplayerstate", &NativeSetPlayerState, 0 },
+        { "playerinput", &NativePlayerInput, 0 },
+        { "playerrawinput", &NativePlayerRawInput, 0 },
         { "callfunc", &NativeCallFunction, 0 },
         { "message", &NativeMessage, 0 },
         { "directoryarc", &NativeDirectoryARC, 0 },

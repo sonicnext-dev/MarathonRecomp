@@ -17,7 +17,7 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 - `lua_patches.cpp` — Lua scripting hooks (`luaG_errormsg` logging, `LuaSystem::Callback`).
 - `lua_flag_patches.{h,cpp}` — `MissionFlagAccess`: the mission temporary/global flag access shared by the Lua flag API overrides and `khronos_lua.cpp`. Temporary flags are inline (`VirtualMachine::m_TemporaryFlags` at +0x1C4, 32 big-endian words); global flags are message based (`[vm + 4]` is the mission's `SoX::MessageReceiver`, `MsgGetGlobalFlag` 0x1E004 / `MsgSetGlobalFlag` 0x1E005). Overrides the game's four flag Lua C functions (`sub_82515570` GetTemporaryFlag, `sub_825154E8` SetTemporaryFlag, `sub_825156B0` GetGlobalFlag, `sub_82515600` SetGlobalFlag) so they accept **both** conventions: a userdata argument runs the untouched original (the game's own scripts), a number is the mission VM pointer itself (Khronos' scripts, which pass `khronos.pointers.GetMissionPointer()` results). Before this, `GetGlobalFlag(mission, id)` from a Khronos script in the mission state ran the game's function on a null userdata and faulted at guest address 4 (`lwz r11,4(r31)`); a receiver that is not inside the recompiled code range (garbage from a broken pointer chain) is rejected and logged rather than called.
 - `khronos_lua.{h,cpp}` — native implementation of the Khronos mod's Lua API (normally a PowerPC DLL
-  loaded with `XexLoadImage`): 38 host functions (37 `__khronos_native` primitives plus the chunk
+  loaded with `XexLoadImage`): 40 host functions (39 `__khronos_native` primitives plus the chunk
   reader) registered once as guest function pointers at `0x82B0A000` (trampolines through
   `g_memory.InsertFunction`), and a Lua-5.0 bootstrap chunk
   (Memory/Vector/Player/CsdObject/Buffer/DebugLabel/GetDirectoryARC/string) loaded in every
@@ -33,7 +33,11 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   (`AND`/`OR`/`XOR`/`NOT`, 32-bit unsigned), `GetTemporaryFlag`/`SetTemporaryFlag` (the mission
   VM's flag array, `VirtualMachine::m_TemporaryFlags` at +0x1C4) and
   `GetGlobalFlag`/`SetGlobalFlag` (primitives `getglobalflag`/`setglobalflag` over
-  `MissionFlagAccess`) for the states that never get the game's mission API. Each missing one
+  `MissionFlagAccess`) for the states that never get the game's mission API, and the `player`
+  input table (`GetPlayerInput` = the common context's `ListenerNormal::m_State` via
+  `Machine2::GetContext<CommonContext>()`, `GetPlayerRawInput` = the input manager's `PadState`
+  fields, `print` -> `N.log`; primitives `playerinput`/`playerrawinput`; read by
+  `input_detection.lub` every frame). Each missing one
   aborted `ActionStage.constructor` before `debug_suite.lua` ran, leaving `InitText` nil and
   crashing the stage load. `MemoryMT:GetPointer()` returns **nil** for a null word, not
   `Memory(0)`: `khronos.pointers` chains guard with `if not x then return end`, and with a zero
