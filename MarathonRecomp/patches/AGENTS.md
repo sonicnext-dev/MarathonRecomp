@@ -5,7 +5,7 @@ Host-side fixes, quality-of-life features and hooks into original game functions
 ## Files
 
 - `patches.h` — `InitPatches()`; calls `AspectRatioPatches::Init()`, `CameraPatches::Init()` and `KhronosLua::Init()`.
-- `aspect_ratio_patches.{h,cpp}` — dynamic aspect ratio, widescreen offsets, CSD (UI) node stretching; loads `res/csd_modifiers.json` via `CsdModifierManager`; overrides many `sub_...` functions.
+- `aspect_ratio_patches.{h,cpp}` — dynamic aspect ratio, widescreen offsets, CSD (UI) node stretching; loads `res/csd_modifiers.json` via `CsdModifierManager`, then a `csd_modifiers.json` (same format) from each mod include directory, lowest priority first, so a later mod wins on a shared path. Mods that add CSD scenes need this: an unlisted scene is centred, so on a non-16:9 window LoS' `sprite/maindisplay/gem_swapper`/`gem_selector_bg` stayed put while the edge-aligned `power` bar moved over them. Overrides many `sub_...` functions.
 - `csd_modifier.{h,cpp}`, `csd_modifier_manager.{h,cpp}` — JSON-described per-node UI modifiers (alignment, stretch, scale) for CSD elements; `DrawDebug` overlay.
 - `camera_patches.{h,cpp}` — camera behaviour fixes (FOV, mouse look, inversion, orbit, collision fallback), `SonicCameraEx` extension.
 - `audio_patches.{h,cpp}` — audio attenuation/volume updates, power-up jingle duration, language selection hooks.

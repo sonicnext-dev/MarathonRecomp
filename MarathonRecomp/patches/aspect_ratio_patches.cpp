@@ -1,6 +1,7 @@
 #include "aspect_ratio_patches.h"
 #include <gpu/video.h>
 #include <hid/hid.h>
+#include <mod/mod_loader.h>
 #include <patches/csd_modifier.h>
 #include <patches/csd_modifier_manager.h>
 #include <patches/hook_event.h>
@@ -141,6 +142,30 @@ static float ComputeScale(float aspectRatio)
 void AspectRatioPatches::Init()
 {
     CsdModifierManager::Read();
+
+    // A mod that adds CSD scenes has no entry for them in the built-in table, so
+    // they would be centred while the vanilla scenes beside them are aligned to
+    // the screen edges. Each mod may ship a csd_modifiers.json (same format);
+    // they are read lowest priority first, so later mods win on a shared path.
+    for (size_t i = ModLoader::GetModCount(); i-- > 0;)
+    {
+        for (const auto& rIncludeDir : *ModLoader::GetIncludeDirectories(i))
+        {
+            const auto path = rIncludeDir / "csd_modifiers.json";
+            std::error_code ec;
+
+            if (!std::filesystem::is_regular_file(path, ec))
+                continue;
+
+            const auto status = CsdModifierManager::Read(path);
+
+            if (status == CsdModifierManager::Status::Success)
+                LOGF_IMPL(os::logger::ELogType::Info, "CSD Modifier Manager", "Loaded {}", path.string());
+            else
+                LOGF_IMPL(os::logger::ELogType::Error, "CSD Modifier Manager", "{}: {}", path.string(), CsdModifierManager::GetStatusMessage(status));
+        }
+    }
+
     MainMenuTaskPatches::s_events.push_back(&g_chevronAnimResetEvent);
 }
 
