@@ -31,20 +31,17 @@ struct FindHandle : KernelObject
                 }
             };
 
-        std::string_view pathNoPrefix = path;
-        size_t index = pathNoPrefix.find(":\\");
-        if (index != std::string_view::npos)
-            pathNoPrefix.remove_prefix(index + 2);
+        // Same path normalisation as ResolvePath, so "game:\\", "game:/" and
+        // "game://" directory listings all find the modded files.
+        const std::string pathStr = SplitGuestPath(path).relative;
 
         // Force add a work folder to let the game see the files in mods,
         // if by some rare chance the user has no DLC or update files.
-        if (pathNoPrefix.empty())
+        if (pathStr.empty())
             searchResult.emplace(u8"work", std::make_pair(0, true));
 
         // Mod files take priority over the vanilla game directory: add mod
         // folders first (highest priority first) so that emplace() keeps them.
-        std::string pathStr(pathNoPrefix);
-        std::replace(pathStr.begin(), pathStr.end(), '\\', '/');
 
         for (size_t i = 0; ; i++)
         {
@@ -400,27 +397,24 @@ std::filesystem::path FileSystem::ResolvePath(const std::string_view& path, bool
     thread_local std::string builtPath;
     builtPath.clear();
 
-    size_t index = path.find(":\\");
-    if (index != std::string::npos)
+    // "game:\\file", "game:/file" and "game://file" all name the same file: the
+    // guest CRT hands over the slash forms for paths the game builds with '/'
+    // separators (Lua's dofile, for one). SplitGuestPath normalises them.
+    const GuestPath guestPath = SplitGuestPath(path);
+
+    if (guestPath.rooted)
     {
         // rooted folder, handle direction
-        const std::string_view root = path.substr(0, index);
-        const auto newRoot = XamGetRootPath(root);
+        const auto newRoot = XamGetRootPath(guestPath.root);
 
         if (!newRoot.empty())
         {
             builtPath += newRoot;
             builtPath += '/';
         }
-        
-        builtPath += path.substr(index + 2);
-    }
-    else
-    {
-        builtPath += path;
     }
 
-    std::replace(builtPath.begin(), builtPath.end(), '\\', '/');
+    builtPath += guestPath.relative;
 
     return std::u8string_view((const char8_t*)builtPath.c_str());
 }
