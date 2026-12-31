@@ -14,6 +14,18 @@ void OnRegisterPlayerActor(PPCRegister& r25)
         pUser->BroadcastMessage<HID::MsgSetCharacterLED>(pPlayer->m_Name.c_str());
 }
 
+// Sonicteam::Player::Object::Object
+// The constructor zeroes +0x200..+0x20C and +0x218 but not +0x214, then loads the first package,
+// which passes that word to the plug-ins as flags; only the restart (vtable slot 2, sub_82195500)
+// clears it. Heap garbage with bit 0x8 made AmigoChange push a FixCamera that was never popped,
+// leaving the camera detached until the player died.
+PPC_FUNC_IMPL(__imp__sub_82194D88);
+PPC_FUNC(sub_82194D88)
+{
+    *reinterpret_cast<be<uint32_t>*>(base + ctx.r3.u32 + 0x214) = 0;
+    __imp__sub_82194D88(ctx, base);
+}
+
 // Sonicteam::Player::State::TailsContext::Update
 PPC_FUNC_IMPL(__imp__sub_8221A7D8);
 PPC_FUNC(sub_8221A7D8)
