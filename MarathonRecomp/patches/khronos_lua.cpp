@@ -38,8 +38,11 @@ namespace
     using lua_State = lua50::lua_State;
 
     // Host functions are published to the guest as ordinary function pointers
-    // at the end of the recompiled code range (the game's own code ends well
-    // below this; nothing calls these addresses except the Lua VM, indirectly).
+    // near the end of the recompiled code range, inside the body of the last
+    // function (sub_82B08A00) where no mapping entry exists; nothing calls these
+    // addresses except the Lua VM, indirectly. Every slot must stay below
+    // PPC_CODE_BASE + PPC_CODE_SIZE (0x82B0ABB8): the lookup table has no range
+    // check and callfunc refuses addresses past it.
     constexpr uint32_t kHostFunctionBase = 0x82B0A000;
     constexpr uint32_t kHostFunctionStride = 4;
     constexpr uint32_t kMaxHostFunctions = 128;
@@ -185,7 +188,7 @@ namespace
 
     // Buffer for C strings handed to the guest Lua API (which expects pointers
     // into guest memory). Lua copies the string when pushed, so one buffer can
-    // be reused.
+    // be reused, but two results passed to the same call alias each other.
     constexpr uint32_t kStringScratchSize = 0x400;
     uint32_t g_stringScratchAddress = 0;
 
@@ -2168,11 +2171,9 @@ namespace
     // Bootstrap chunk: the Lua side of the Khronos API
     // ---------------------------------------------------------------------
 
-    // Keep in sync with the primitives registered in Init(). The chunk only
-    // uses Lua syntax and __khronos_native at load time, and the functions it
-    // defines must not rely on the base library: the game opens it (and sets
-    // its own panic handler) after lua_open returns, and not every state it
-    // creates gets one at all - a script calling Memory() in such a state got
+    // Keep in sync with g_nativeEntries (registered in EnsureInitialized()).
+    // InstallState opens the standard libraries before running this chunk, so
+    // it may use them; before that, a state without a base library failed with
     // "attempt to call global `type' (a nil value)" and took the game's
     // panic/exit path.
     constexpr const char* kBootstrapSource = R"KHRONOS(
@@ -2823,8 +2824,9 @@ if bit.NOT == nil then bit.NOT = N.bitnot end
 
 -- Mission temporary flags -----------------------------------------------------
 -- GetTemporaryFlag/SetTemporaryFlag are Khronos' DLL helpers over the mission
--- VM's flag array (Sonicteam::Mission::VirtualMachine::m_TemporaryFlags, 64
--- big-endian ints at +0x1C4). flag_manager.lub reserves handles 21 and 22.
+-- VM's flag array (Sonicteam::Mission::VirtualMachine::m_TemporaryFlags,
+-- big-endian ints at +0x1C4; the game bounds the index at 32). flag_manager.lub
+-- reserves handles 21 and 22.
 
 local MISSION_TEMPORARY_FLAGS = 452 -- 0x1C4
 
@@ -3138,8 +3140,9 @@ return problems
     // The mission VM state (sub_8249FB78) opens them itself: luaL_openlibs
     // (sub_825D9660: base, coroutine and _LOADED), luaopen_table (sub_825D7D18)
     // and luaopen_math (sub_825DB498). The LuaSystem state (sub_825ED208) that
-    // Khronos' scripts run in only calls lua_open/lua_atpanic/lua_settop, so
-    // its scripts had no setmetatable/type/unpack at all. Khronos' Core.xex
+    // Khronos' loading-screen scripts run in only calls
+    // lua_open/lua_atpanic/lua_settop, so its scripts had no
+    // setmetatable/type/unpack at all. Khronos' Core.xex
     // shipped a complete Lua runtime, so its scripts assume these exist.
     //
     // All three are safe to call in every state: luaI_openlib (sub_825D6700)
@@ -3157,10 +3160,8 @@ return problems
 
     // Exercises a host primitive through its guest closure (the guest indirect
     // call -> trampoline chain) and checks __khronos_native is the table the
-    // bootstrap expects. The bootstrap itself only uses the primitives (it runs
-    // in states without a base library on the original game), but here the
-    // standard libraries have been opened already and the Khronos scripts
-    // depend on them.
+    // bootstrap expects. The standard libraries have been opened already and
+    // the Khronos scripts depend on them, so their absence is a failure.
     bool RunSelfTest(lua_State* in_pState)
     {
         PushString(in_pState, "setmetatable");
