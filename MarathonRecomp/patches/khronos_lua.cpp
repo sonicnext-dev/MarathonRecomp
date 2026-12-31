@@ -3103,10 +3103,12 @@ return problems
         g_chunkLength = strlen(in_source);
         g_chunkOffset = 0;
 
-        // lua_load's `data' argument is forwarded to the reader; it has to be a
-        // valid guest pointer (the reader ignores it).
+        // lua_load forwards `data' to the reader, which ignores it, but it must be
+        // a guest pointer. Reuse the name: a second GuestString call would
+        // overwrite it in the shared buffer.
+        const auto pName = GuestString(in_name);
         const auto loadResult = lua50::lua_load(in_pState, lua50::lua_Chunkreader{ g_chunkReaderAddress },
-            static_cast<void*>(GuestString("")), GuestString(in_name));
+            static_cast<void*>(pName), pName);
 
         if (loadResult != 0)
         {

@@ -98,8 +98,8 @@ this: `string.format`/`lower`/`upper`/`rep`/`char` failed while `find`/`sub`/`le
 The same holds for every `const char*` the guest Lua API takes, `lua_pushstring` and C string
 literals included: push with `PushString` (`NativeBuffer`'s `lua_pushstring(L, "n")` read a wrong
 key until d52ba54). `GuestString` always returns the same buffer, so two calls feeding one API
-call alias each other (`RunChunk` passes `GuestString("")` and `GuestString(in_name)` to
-`lua_load`).
+call alias each other. `RunChunk` used to pass `GuestString("")` and `GuestString(in_name)` to
+`lua_load`; it now calls it once and passes the name as both `data` and chunk name.
 
 ### Standard libraries
 

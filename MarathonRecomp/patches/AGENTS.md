@@ -34,8 +34,8 @@ Host-side fixes, quality-of-life features and hooks into original game functions
   `PushHostString` or `GuestString`. A host pointer silently gives the script a wrong string
   (`string.format` returned garbage until the self-test caught it; `NativeBuffer`'s `"n"` key had
   the same bug, d52ba54). `GuestString` returns one shared 0x400-byte buffer, so two results in
-  one call alias: `RunChunk`'s `lua_load` gets `GuestString("")` and `GuestString(in_name)`, and
-  which survives depends on argument evaluation order. `print()` reaches the host log through an
+  one call alias, so call it once per API call (`RunChunk` passes its one result as both
+  `lua_load`'s `data` and chunk name). `print()` reaches the host log through an
   override of `luaB_print` (`sub_825D7D50`, `LogPrintArguments`); a bootstrap-level wrapper does
   not survive because the mission VM calls `luaL_openlibs` after `lua_open`. The bootstrap also
   supplies the Khronos DLL globals the scripts assume: the `bit` table
