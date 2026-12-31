@@ -18,3 +18,5 @@ Subdirectories:
 | `Math/` | `Vector*`, `Matrix`, `Quaternion`, `Transform`, `Distance`, `Math`. |
 
 The `Task` class here is fundamental: game tasks are linked into a tree walked by `Doc`/`GTask`, and host code hooks `Task::Update` in `app.cpp`.
+
+`RefCountObject` (vtable 0x82001358): the game's release is `sub_82581E38` (decrement +0x04, at zero call vtable slot 0 with flag 1); `RefSharedPointer` stores call it.

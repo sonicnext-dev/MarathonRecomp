@@ -44,7 +44,21 @@ cmake . --preset linux-release
 cmake --build ./out/build/linux-release --target MarathonRecomp
 ```
 
-Presets: `linux-{debug,relwithdebinfo,release}`, `macos-{...}`, `x64-Clang-{...}`, `arm64-Clang-{...}`. `VCPKG_ROOT` must be defined or CMake fails in the top-level `CMakeLists.txt`.
+Presets: `linux-{debug,relwithdebinfo,release}`, `macos-{...}`, `x64-Clang-{...}`, `arm64-Clang-{...}`. `VCPKG_ROOT` must be defined or CMake fails in the top-level `CMakeLists.txt:3`.
+
+Build traps:
+
+- The presets set `VCPKG_ROOT` only for `cmake --preset`. When `cmake --build` re-runs configure on its own (after a CMakeLists or template change) it is not set and configure fails, so `export VCPKG_ROOT=$PWD/thirdparty/vcpkg` first.
+- `cmake --build … | tail` returns `tail`'s exit code; use `set -o pipefail` or check the log for the link step.
+- Fedora 44 toolbox: on top of the dnf list in `docs/BUILDING.md`, SDL3's configure needs `libXScrnSaver-devel libX11-devel libXext-devel libXcursor-devel libXi-devel libXfixes-devel libXrandr-devel libXrender-devel libXtst-devel libxkbcommon-devel wayland-devel alsa-lib-devel pulseaudio-libs-devel` (fails on XSCRNSAVER without them), and vcpkg needs `ccache zip unzip tar autoconf automake libtool`. Bootstrap with `thirdparty/vcpkg/bootstrap-vcpkg.sh -disableMetrics`.
+- Host build without Flatpak (cmake exists only in the toolbox): `cmake -S MarathonRecomp -B <dir outside the repo> -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON -DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE=<repo>/toolchains/linux-clang.cmake -DCMAKE_{C,CXX}_COMPILER_LAUNCHER=ccache -DMARATHON_RECOMP_SAVE_DIRECTORY=save-los -DMARATHON_RECOMP_GAME_DIRECTORY=.var/app/io.github.sonicnext_dev.marathonrecomp/data/MarathonRecomp`. Keep the build dir and any vcpkg copy out of the repo: the Legacy of Solaris Flatpak manifest copies the whole tree (`"type": "dir", "path": "../"`). Copy vcpkg with `cp -r --no-preserve=context` (`cp -a` fails on SELinux contexts).
+
+## Debugging crashes (Linux)
+
+- Recompiled functions show as `__imp__sub_XXXXXXXX` (or `sub_XXXXXXXX`) with `ppc_recomp.N.cpp:line`. Guest registers are `p/x ctx.r31.u32`, `ctx.ctr.u32`; at function entry `PPCContext&` is in `rdi` and `r3` is its first field. One `PPCContext` is shared by every frame of a thread, so outer frames show current register values, not those at their call. `KeBugCheck` is `__builtin_debugtrap()` (SIGTRAP).
+- Guest memory is at `g_memory.base`, normally host 0x100000000 (`kernel/memory.cpp:5`), so guest address A is at `0x100000000 + A`. `x/wx` prints host-endian words: `0xfc9b0382` is guest `0x82039bfc`.
+- A toolbox (host) build is non-PIE, so `nm -C --numeric-sort` gives run-time addresses. Flatpak builds are PIE; add the load base (`info proc mappings`).
+- Cores: `coredumpctl dump <pid> --output=core`, then `gdb -iex "set debuginfod enabled off" <binary> core`. The log tail is often lost (see `MarathonRecomp/os/linux/AGENTS.md`); unprotected Lua errors can be read from the core with `LC_ALL=C grep -a -o 'attempt to[^\x00]*' core`. Cores are ~8 GB; delete them after use.
 
 ## Conventions and constraints
 

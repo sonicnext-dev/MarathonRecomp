@@ -27,5 +27,6 @@ Host GPU backend: translates the guest Xenos/D3D9-style render calls used by the
 
 - Compile-time switches in `video.h`: `ASYNC_PSO_DEBUG`, `PSO_CACHING`, `PSO_CACHING_CLEANUP`.
 - Guest shaders arrive as D3DXB bytecode and are recompiled into the cache by XenosRecomp at build time; `GetOrCreateShader`/`GetOrLinkShader` select the right variant.
+- `Shader not found by hash: <h>` is followed by `__builtin_trap()` (`guest_shader.cpp:288`). The key is `XXH3_64bits` over the whole container, `virtualSize + physicalSize` bytes (`guest_shader.cpp:324`). XenosRecomp only picks up containers with `(flags & 0xFFFFFF00) == 0x102A1100`, `field1C == 0` and `field20 == 0` (`tools/XenosRecomp/XenosRecomp/main.cpp:134`). To find which file a hash should come from, hash the containers in the shipped `.fxo` files the same way; each entry in generated `shader/shader_cache.cpp` names its source file. A miss usually means the shader archives used at build time differ from the ones loaded at run time (see `MarathonRecompLib/private/AGENTS.md`).
 - GPU resources reference guest memory (`GuestTexture::mappedMemory`), so memory synchronisation with `kernel/memory.cpp` matters.
 - Backend-specific behaviour is guarded by `MARATHON_RECOMP_D3D12` / `MARATHON_RECOMP_METAL`.

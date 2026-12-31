@@ -2,7 +2,7 @@
 
 Guest file system emulation.
 
-- `file_system.{h,cpp}` — translation of guest (Xbox 360) file paths to host paths/content roots, path normalisation and case-insensitive lookup, file handles, directory enumeration, and hooks for guest `Nt*` file APIs. Also integrates `ModLoader` path resolution/include directories. `BuildPathCache`, `XamRootCreate`/`XamGetRootPath` (declared in `kernel/xam.h`) are implemented here.
+- `file_system.{h,cpp}` — translation of guest (Xbox 360) file paths to host paths/content roots, path normalisation and case-insensitive lookup, file handles, directory enumeration, and `GUEST_FUNCTION_HOOK`s on the game's own X* file functions (`file_system.cpp:422-430`: `sub_82537400` XCreateFileA, `sub_826FD090` XGetFileSizeA, `sub_826FDC88` XGetFileSizeExA, `sub_82537118` XReadFile, `sub_825372B8` XSetFilePointer, `sub_826F2570` XFindFirstFileA, `sub_826FD2B8` XFindNextFileA, `sub_826FD250` XGetFileAttributesA, `sub_826FCBD0` XWriteFile). Also integrates `ModLoader` path resolution/include directories. `BuildPathCache`, `XamRootCreate`/`XamGetRootPath` (declared in `kernel/xam.h`) are implemented here.
 
 Guest paths use drive/root prefixes (e.g. `game:`, `D:`, `save:`); content roots are registered through XAM (`XamRegisterContent`) at startup in `main.cpp` (`KiSystemStartup`).
 

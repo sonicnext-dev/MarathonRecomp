@@ -31,3 +31,5 @@ Subdirectories:
 | `System/` | `Singleton`, `CreateStatic`, and peripheral manager implementations (`Peripheral/ManagerImpXenon`). |
 
 Follow `api/AGENTS.md`: map only what is researched, prefix members `m_`, use `be<T>`/`xpointer<T>`, add offset/size static asserts, keep class layout assertions in sync with runtime hooks (patches cast and subclass these types).
+
+`MainMenuTask` (vtable 0x82039C08, 0x2F8 bytes allocated at 0x824A72C8, ctor `sub_82505040` called at 0x824A72DC) has two slots `MainMenuTask.h` leaves as padding: +0x78 `HUDOption` (vtable 0x82038914, ctor `sub_824ECD30`) and +0x7C `HUDRanking` (vtable 0x82038D48, 532 bytes, ctor `sub_824F2B10` called at 0x82506D30, deleting dtor `sub_824F1E28`). Both are `RefSharedPointer`s; the ctor tail from 0x825070AC dereferences +0x7C..+0x88 without null checks. LoS nops the HUDRanking ctor call: `LoS-Port/docs/PORTING_NOTES.md`, "Patch script operations" (HUDRanking).
