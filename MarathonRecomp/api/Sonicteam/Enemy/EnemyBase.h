@@ -7,11 +7,13 @@
 
 namespace Sonicteam::Enemy
 {
+    class EnemyContext;
+    
     class EnemyBase : public Actor
     {
     public:
-        MARATHON_INSERT_PADDING(0x4);
-        xpointer<SoX::AI::StateMachine<void>> m_pStateMachine; // Enemy::EnemyContext
+        MARATHON_INSERT_PADDING(0x04);
+        xpointer<SoX::AI::StateMachine<EnemyContext>> m_pStateMachine;
         MARATHON_INSERT_PADDING(0x20);
     };
 
