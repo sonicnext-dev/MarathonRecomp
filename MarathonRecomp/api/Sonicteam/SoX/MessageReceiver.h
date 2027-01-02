@@ -35,5 +35,5 @@ namespace Sonicteam::SoX
     };
 
     MARATHON_ASSERT_OFFSETOF(MessageReceiver, m_pVftable, 0x00);
-    MARATHON_ASSERT_SIZEOF(MessageReceiver, 4);
+    MARATHON_ASSERT_SIZEOF(MessageReceiver, 0x04);
 }

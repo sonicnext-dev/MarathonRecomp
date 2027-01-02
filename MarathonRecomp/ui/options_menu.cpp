@@ -993,42 +993,56 @@ void OptionsMenu::Draw()
         {
             if (s_commonMenu.IsOpen())
             {
-                for (auto& spInputManager : AppMarathonRecomp::GetInstance()->m_pDoc->m_InputManagers)
+                const auto processInputs = [&](const Sonicteam::SoX::Input::Manager* in_pInputManager)
                 {
-                    auto& rPadState = spInputManager->PadState;
+                    const auto& rPadState = in_pInputManager->m_State;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadUp) || -rPadState.LeftStickY > 0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadUp) || -rPadState.LeftStickY > 0.5f)
                         upIsHeld = true;
 
                     if (!g_upWasHeld && upIsHeld)
                         g_up = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadDown) || -rPadState.LeftStickY < -0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadDown) || -rPadState.LeftStickY < -0.5f)
                         downIsHeld = true;
 
                     if (!g_downWasHeld && downIsHeld)
                         g_down = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadLeft) || -rPadState.LeftStickX > 0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadLeft) || -rPadState.LeftStickX > 0.5f)
                         leftIsHeld = true;
 
                     if (!g_leftWasHeld && leftIsHeld)
                         g_left = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadRight) || -rPadState.LeftStickX < -0.5f)
+                    if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadRight) || -rPadState.LeftStickX < -0.5f)
                         rightIsHeld = true;
 
                     if (!g_rightWasHeld && rightIsHeld)
                         g_right = true;
 
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_South))
+                    if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_South))
                         g_isAccepted = true;
 
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+                    if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
                         g_isDeclined = true;
 
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_West))
+                    if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_West))
                         g_isReset = true;
+                };
+
+                const auto pApp = AppMarathonRecomp::GetInstance();
+
+                if (pApp->GetGame())
+                {
+                    // Allow any gamepad to control the options menu in-game.
+                    for (const auto& spInputManager : pApp->m_pDoc->m_InputManagers)
+                        processInputs(spInputManager.get());
+                }
+                else
+                {
+                    // Only accept inputs from the primary gamepad at the main menu.
+                    processInputs(pApp->m_pDoc->GetUserInputManager());
                 }
             }
 

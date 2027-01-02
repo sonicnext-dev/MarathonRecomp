@@ -6,6 +6,8 @@
 #include <Sonicteam/SoX/Engine/Doc.h>
 #include <Sonicteam/SoX/Engine/DocMode.h>
 #include <Sonicteam/SoX/Graphics/FrameSynchronizer.h>
+#include <Sonicteam/SoX/Input/Listener.h>
+#include <Sonicteam/SoX/Input/Manager.h>
 #include <Sonicteam/SoX/Scenery/Camera.h>
 #include <Sonicteam/SoX/Scenery/CameraType.h>
 #include <Sonicteam/SoX/LinkedList.h>
@@ -40,7 +42,9 @@ namespace Sonicteam
             MARATHON_INSERT_PADDING(0x08);
             be<uint32_t> fpGetMainCamera;
             be<uint32_t> fpGetParticleManager;
-            MARATHON_INSERT_PADDING(0x10);
+            be<uint32_t> fpGetInputManager;
+            MARATHON_INSERT_PADDING(0x08);
+            be<uint32_t> fpAttachInputListener;
             be<uint32_t> fpGetShaderContainer;
             be<uint32_t> fpGetRenderTargetContainer;
             be<uint32_t> fpGetSFXAgent;
@@ -75,10 +79,10 @@ namespace Sonicteam
             MARATHON_INSERT_PADDING(0x10);
             be<uint32_t> fpGetDownloadContext;
             MARATHON_INSERT_PADDING(0x0C);
-            be<uint32_t> fpSetPrimaryPadID;
-            be<uint32_t> fpGetPrimaryPadID;
-            be<uint32_t> fpSetPadID;
-            be<uint32_t> fpGetPadID;
+            be<uint32_t> fpSetPrimaryPeripheralID;
+            be<uint32_t> fpGetPrimaryPeripheralID;
+            be<uint32_t> fpSetPeripheralID;
+            be<uint32_t> fpGetPeripheralID;
             MARATHON_INSERT_PADDING(0x14);
             be<uint32_t> fpSetShaderQuality;
             MARATHON_INSERT_PADDING(0x04);
@@ -134,6 +138,16 @@ namespace Sonicteam
         void* GetParticleManager()
         {
             return GuestToHostFunction<void*>(static_cast<Vftable*>(m_pVftable.get())->fpGetParticleManager, this);
+        }
+
+        SoX::Input::Manager* GetInputManager(const uint32_t in_peripheralId = 0)
+        {
+            return GuestToHostFunction<SoX::Input::Manager*>(static_cast<Vftable*>(m_pVftable.get())->fpGetInputManager, this, in_peripheralId);
+        }
+
+        void AttachInputListener(const SoX::Input::Listener* in_pListener, const uint32_t in_peripheralId = 0)
+        {
+            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpAttachInputListener, this, in_pListener, in_peripheralId);
         }
 
         ShaderContainer* GetShaderContainer()
@@ -295,24 +309,24 @@ namespace Sonicteam
             return GuestToHostFunction<DownloadContext*>(static_cast<Vftable*>(m_pVftable.get())->fpGetDownloadContext, this);
         }
 
-        void SetPrimaryPadID(const uint32_t in_id)
+        void SetPrimaryPeripheralID(const uint32_t in_peripheralId)
         {
-            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpSetPrimaryPadID, this, in_id);
+            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpSetPrimaryPeripheralID, this, in_peripheralId);
         }
 
-        uint32_t GetPrimaryPadID()
+        uint32_t GetPrimaryPeripheralID()
         {
-            return GuestToHostFunction<uint32_t>(static_cast<Vftable*>(m_pVftable.get())->fpGetPrimaryPadID, this);
+            return GuestToHostFunction<uint32_t>(static_cast<Vftable*>(m_pVftable.get())->fpGetPrimaryPeripheralID, this);
         }
 
-        void SetPadID(const uint32_t in_index, const uint32_t in_id)
+        void SetPeripheralID(const uint32_t in_userIndex, const uint32_t in_peripheralId)
         {
-            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpSetPadID, this, in_index, in_id);
+            GuestToHostFunction<void>(static_cast<Vftable*>(m_pVftable.get())->fpSetPeripheralID, this, in_userIndex, in_peripheralId);
         }
 
-        uint32_t GetPadID(const uint32_t in_index)
+        uint32_t GetPeripheralID(const uint32_t in_userIndex)
         {
-            return GuestToHostFunction<uint32_t>(static_cast<Vftable*>(m_pVftable.get())->fpGetPadID, this, in_index);
+            return GuestToHostFunction<uint32_t>(static_cast<Vftable*>(m_pVftable.get())->fpGetPeripheralID, this, in_userIndex);
         }
 
         void SetShaderQuality(const ShaderQuality in_quality)
@@ -357,10 +371,10 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetSaveFlag, 0x10C);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetLanguageName, 0x110);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetDownloadContext, 0x124);
-    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetPrimaryPadID, 0x134);
-    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetPrimaryPadID, 0x138);
-    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetPadID, 0x13C);
-    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetPadID, 0x140);
+    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetPrimaryPeripheralID, 0x134);
+    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetPrimaryPeripheralID, 0x138);
+    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetPeripheralID, 0x13C);
+    MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpGetPeripheralID, 0x140);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetShaderQuality, 0x158);
     MARATHON_ASSERT_OFFSETOF(DocMarathon::Vftable, fpSetMainMode, 0x160);
     MARATHON_ASSERT_SIZEOF(DocMarathon::Vftable, 0x164);

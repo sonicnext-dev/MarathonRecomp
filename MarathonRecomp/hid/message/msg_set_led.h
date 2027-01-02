@@ -5,6 +5,9 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to a peripheral to set its LED colour to the specified colour.
+    /// 
     class MsgSetLED : public Message<MsgSetLED>
     {
     public:

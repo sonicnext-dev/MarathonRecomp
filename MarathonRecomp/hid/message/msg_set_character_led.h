@@ -7,6 +7,10 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to a peripheral to set its LED colour to one pertaining
+    /// to the specified character by name.
+    /// 
     class MsgSetCharacterLED : public Message<MsgSetCharacterLED>
     {
     private:

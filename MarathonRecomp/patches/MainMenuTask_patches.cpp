@@ -15,8 +15,11 @@ PPC_FUNC_IMPL(__imp__sub_824FFCF8);
 PPC_FUNC(sub_824FFCF8)
 {
     const auto pMainMenuTask = reinterpret_cast<Sonicteam::MainMenuTask*>(base + ctx.r3.u32);
-    const auto pHUDMainMenu = pMainMenuTask->m_spHUDMainMenu;
+    const auto pHUDMainMenu = pMainMenuTask->m_spHUDMainMenu.Get();
     const auto pDoc = pMainMenuTask->GetDoc<Sonicteam::DocMarathonState>();
+
+    const auto pInputManager = pDoc->GetUserInputManager();
+    const auto& rPadState = pInputManager->m_State;
 
 #ifdef MARATHON_RECOMP_OPTIONS_MENU
     if (pHUDMainMenu)
@@ -71,10 +74,8 @@ PPC_FUNC(sub_824FFCF8)
 
         case Sonicteam::MainMenuTask::MainMenuState_Multiplayer:
         {
-            const auto& rPadState = pDoc->m_InputManagers[0]->PadState;
-
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_South) ||
-                rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_West))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_South) ||
+                rPadState.IsPressed(Sonicteam::SoX::Input::Button_West))
             {
                 const auto pMutator = HID::GetManager()->GetMutator();
 
@@ -82,7 +83,7 @@ PPC_FUNC(sub_824FFCF8)
                 if (pMutator && pMutator->GetType() != HID::PeripheralType::Gamepad)
                 {
                     HID::GetManager()->ProcessMessage<HID::MsgSetKeyboardUser>(0);
-                    HID::GetManager()->GetUser(0)->Lock();
+                    HID::GetManager()->FindUser(0)->Lock();
                     g_isMultiplayerP1KeyboardUser = true;
                 }
             }
@@ -93,13 +94,13 @@ PPC_FUNC(sub_824FFCF8)
         case Sonicteam::MainMenuTask::MainMenuState_Tag:
         case Sonicteam::MainMenuTask::MainMenuState_Battle:
         {
-            if (pDoc->m_InputManagers[0]->PadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+            if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
             {
                 if (g_isMultiplayerP1KeyboardUser)
                 {
                     // Restore original gamepad locations from keyboard assignment.
                     HID::GetManager()->ProcessMessage<HID::MsgPopGamepads>(0);
-                    HID::GetManager()->GetUser(0)->Unlock();
+                    HID::GetManager()->FindUser(0)->Unlock();
                     g_isMultiplayerP1KeyboardUser = false;
                 }
             }

@@ -81,11 +81,11 @@ static bool GetRelativeMouseForPlayer(const uint32_t in_playerIndex, float* out_
     bool result{};
     float x{}, y{};
 
-    const auto pUser = HID::GetManager()->GetUser(in_playerIndex);
+    const auto pUser = HID::GetManager()->FindUser(in_playerIndex);
 
     if (pUser)
     {
-        if (const auto pMouse = static_cast<HID::Mouse*>(pUser->Find(HID::Mouse::ID)))
+        if (const auto pMouse = static_cast<HID::Mouse*>(pUser->FindPeripheral(HID::Mouse::ID)))
         {
             // Scale sensitivity exponentially to make increments a little less egregious in the upper half.
             const auto sensitivity = std::lerp(0.01f, 1.0f, std::powf(Config::MouseSensitivity, 3.0f));
@@ -361,7 +361,7 @@ void SonicCamera_MouseLook(PPCRegister& r31, PPCRegister& r5, PPCRegister& in_de
 
         case SonicCameraEx::MouseState_Enabled:
         {
-            const auto pMutator = HID::GetManager()->GetUser(playerIndex)->GetMutator();
+            const auto pMutator = HID::GetManager()->FindUser(playerIndex)->GetMutator();
 
             if (pMutator && pMutator->GetType() == HID::PeripheralType::Gamepad)
             {

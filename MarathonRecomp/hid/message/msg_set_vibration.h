@@ -5,6 +5,9 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to a peripheral to set the vibration state.
+    /// 
     class MsgSetVibration : public Message<MsgSetVibration>
     {
     public:

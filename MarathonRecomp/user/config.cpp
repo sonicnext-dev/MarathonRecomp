@@ -927,7 +927,7 @@ EControllerIcons Config::GetPreferredControllerIcons(uint32_t in_userId)
     if (pApp && pApp->GetGame())
         return lastIcons;
 
-    if (const auto pMutator = HID::GetManager()->GetUser(in_userId)->GetMutator())
+    if (const auto pMutator = HID::GetManager()->FindUser(in_userId)->GetMutator())
     {
         if (pMutator->GetVendor() == HID::PeripheralVendor::PlayStation)
             return lastIcons = EControllerIcons::PlayStation;

@@ -6,6 +6,9 @@
 
 namespace HID
 {
+    /// 
+    /// A message that signals to the peripheral manager to acquire the users of the specified peripheral.
+    /// 
     class MsgGetPeripheralUsers : public Message<MsgGetPeripheralUsers>
     {
     public:

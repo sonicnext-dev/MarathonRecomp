@@ -132,14 +132,22 @@ namespace Sonicteam
         SaveData m_SaveDataBackup;
         DownloadContext m_DownloadContext;
         MARATHON_INSERT_PADDING(0x04);
-        be<uint32_t> m_PrimaryPadID;
-        SoX::Array<be<uint32_t>, 4> m_PadIDs;
+        be<uint32_t> m_PrimaryPeripheralID;
+        SoX::Array<be<uint32_t>, 4> m_PeripheralIDs;
         SoX::RefSharedPointer<SoX::ArcHandle> m_spShaderArcHandle;
         stdx::vector<SoX::RefSharedPointer<SoX::ArcHandle>> m_ArcHandles;
         SoX::RefSharedPointer<PackageBinary> m_spArchivePackage;
         MARATHON_INSERT_PADDING(0x0C);
         SoX::RefSharedPointer<SoX::ArcHandle> m_spCacheArcHandle;
         SoX::RefSharedPointer<SoX::ArcHandle> m_spParticleDataArcHandle;
+
+        SoX::Input::Manager* GetUserInputManager(uint32_t in_userIndex = 0)
+        {
+            if (in_userIndex >= m_PeripheralIDs.Capacity())
+                in_userIndex = 0;
+
+            return m_InputManagers[m_PeripheralIDs[in_userIndex]].get();
+        }
     };
 
     MARATHON_ASSERT_SIZEOF(DocMarathonImp::AudioPlayerXenon::MyCue, 0x2C);
@@ -200,8 +208,8 @@ namespace Sonicteam
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_SaveData, 0x3BC);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_SaveDataBackup, 0x2AFCC);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_DownloadContext, 0x55BDC);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PrimaryPadID, 0x55C28);
-    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PadIDs, 0x55C2C);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PrimaryPeripheralID, 0x55C28);
+    MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_PeripheralIDs, 0x55C2C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spShaderArcHandle, 0x55C3C);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_ArcHandles, 0x55C40);
     MARATHON_ASSERT_OFFSETOF(DocMarathonImp, m_spArchivePackage, 0x55C50);

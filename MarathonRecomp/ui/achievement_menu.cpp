@@ -335,51 +335,48 @@ void AchievementMenu::Draw()
     s_commonMenu.Draw();
 
     const auto pApp = AppMarathonRecomp::GetInstance();
+    const auto pInputManager = pApp->m_pDoc->GetUserInputManager();
+    const auto& rPadState = pInputManager->m_State;
 
     if (s_pMainMenuTask && s_pMainMenuTask->m_State == Sonicteam::MainMenuTask::MainMenuState_GoldMedalResults)
     {
-        if (auto& spInputManager = pApp->m_pDoc->m_InputManagers[0])
+        if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_East))
         {
-            auto& rPadState = spInputManager->PadState;
+            AchievementMenu::Close();
+            ButtonWindow::Close();
+        }
 
-            if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_East))
+        switch (AchievementMenu::s_state)
+        {
+            case AchievementMenuState::GoldMedals:
             {
-                AchievementMenu::Close();
-                ButtonWindow::Close();
+                if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_North))
+                {
+                    AchievementMenu::SetState(AchievementMenuState::Achievements);
+                    ButtonWindow::Open("Button_GoldMedalsBack");
+                    SetGoldMedalResultsVisible(false);
+                    Game_PlaySound("window_open");
+                    g_hasSwitched = true;
+                }
+
+                break;
             }
 
-            switch (AchievementMenu::s_state)
+            case AchievementMenuState::Achievements:
             {
-                case AchievementMenuState::GoldMedals:
-                {
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_North))
-                    {
-                        AchievementMenu::SetState(AchievementMenuState::Achievements);
-                        ButtonWindow::Open("Button_GoldMedalsBack");
-                        SetGoldMedalResultsVisible(false);
-                        Game_PlaySound("window_open");
-                        g_hasSwitched = true;
-                    }
+                // Discard all buttons besides B.
+                if ((s_pMainMenuTask->m_PressedButtons.get() & 0x20) == 0)
+                    s_pMainMenuTask->m_PressedButtons = 0;
 
-                    break;
+                if (rPadState.IsPressed(Sonicteam::SoX::Input::Button_North))
+                {
+                    AchievementMenu::SetState(AchievementMenuState::GoldMedals);
+                    ButtonWindow::Open("Button_AchievementsBack");
+                    SetGoldMedalResultsVisible(true);
+                    Game_PlaySound("window_close");
                 }
 
-                case AchievementMenuState::Achievements:
-                {
-                    // Discard all buttons besides B.
-                    if ((s_pMainMenuTask->m_PressedButtons.get() & 0x20) == 0)
-                        s_pMainMenuTask->m_PressedButtons = 0;
-
-                    if (rPadState.IsPressed(Sonicteam::SoX::Input::PadButton_North))
-                    {
-                        AchievementMenu::SetState(AchievementMenuState::GoldMedals);
-                        ButtonWindow::Open("Button_AchievementsBack");
-                        SetGoldMedalResultsVisible(true);
-                        Game_PlaySound("window_close");
-                    }
-
-                    break;
-                }
+                break;
             }
         }
     }
@@ -449,22 +446,17 @@ void AchievementMenu::Draw()
                 auto upIsHeld = false;
                 auto downIsHeld = false;
 
-                for (auto& spInputManager : pApp->m_pDoc->m_InputManagers)
-                {
-                    auto& rPadState = spInputManager->PadState;
+                if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadUp) || -rPadState.LeftStickY > 0.5f)
+                    upIsHeld = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadUp) || -rPadState.LeftStickY > 0.5f)
-                        upIsHeld = true;
+                if (!g_upWasHeld && upIsHeld)
+                    g_up = true;
 
-                    if (!g_upWasHeld && upIsHeld)
-                        g_up = true;
+                if (rPadState.IsDown(Sonicteam::SoX::Input::Button_DPadDown) || -rPadState.LeftStickY < -0.5f)
+                    downIsHeld = true;
 
-                    if (rPadState.IsDown(Sonicteam::SoX::Input::PadButton_DPadDown) || -rPadState.LeftStickY < -0.5f)
-                        downIsHeld = true;
-
-                    if (!g_downWasHeld && downIsHeld)
-                        g_down = true;
-                }
+                if (!g_downWasHeld && downIsHeld)
+                    g_down = true;
 
                 MoveCursor(g_selectedIndex, 0, g_rowCount);
 
