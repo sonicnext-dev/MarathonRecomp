@@ -12,4 +12,5 @@ namespace Sonicteam::Message::Player
     };
 
     MARATHON_ASSERT_OFFSETOF(MsgSuckPlayer, Point, 0x10);
+    MARATHON_ASSERT_SIZEOF(MsgSuckPlayer, 0x20);
 }

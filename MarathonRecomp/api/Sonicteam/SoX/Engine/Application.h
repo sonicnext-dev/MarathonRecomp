@@ -16,7 +16,7 @@ namespace Sonicteam::SoX::Engine
         struct Vftable : Object::Vftable
         {
             be<uint32_t> fpRun;
-            be<uint32_t> fpProcessMessage;
+            be<uint32_t> fpProcessEvent;
             be<uint32_t> fpConfigureShaderRegisters;
             be<uint32_t> fpPresent;
             be<uint32_t> fpIsUnfocused;
@@ -44,17 +44,17 @@ namespace Sonicteam::SoX::Engine
         }
 
         /// 
-        /// Processes a message with parameters.
+        /// Processes an event with parameters.
         /// 
-        /// @param in_messageId The ID of the message to process.
-        /// @param in_param0    The first parameter of the message.
-        /// @param in_param1    The second parameter of the message.
+        /// @param in_eventId The ID of the event to process.
+        /// @param in_param0  The first parameter of the event.
+        /// @param in_param1  The second parameter of the event.
         /// 
         /// @returns `true` if the operation was successful. Otherwise, `false`.
         /// 
-        bool ProcessMessage(const uint32_t in_messageId, const uint32_t in_param0 = 0, const uint32_t in_param1 = 0)
+        bool ProcessEvent(const uint32_t in_eventId, const uint32_t in_param0 = 0, const uint32_t in_param1 = 0)
         {
-            return GuestToHostFunction<int>(static_cast<Vftable*>(Object::m_pVftable.get())->fpProcessMessage, this, in_messageId, in_param0, in_param1);
+            return GuestToHostFunction<int>(static_cast<Vftable*>(Object::m_pVftable.get())->fpProcessEvent, this, in_eventId, in_param0, in_param1);
         }
 
         bool ConfigureShaderRegisters()
